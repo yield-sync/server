@@ -24,6 +24,10 @@ class InitializationError extends
 	Error
 {}
 
+class WebsocketStockFeedError extends
+	Error
+{}
+
 
 if (
 	!config.app.database.host ||
@@ -53,10 +57,9 @@ const MYSQL_POOL: mysql.Pool = mysql.createPool({
 	console.error("MySQL Create Pool Error:", err);
 });
 
-webSocketStockFeed(MYSQL_POOL).then(() => {}).catch((err) =>
+webSocketStockFeed(MYSQL_POOL).catch((err) =>
 {
-	console.error("❌ WebSocket Stock Feed Error:", err);
-	process.exit(1);
+	throw new WebsocketStockFeedError(`❌ WebSocket Stock Feed Error: ${err}`);
 });
 
 http.createServer(
