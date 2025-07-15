@@ -6,10 +6,8 @@ import bodyParser from "body-parser";
 import history from "connect-history-api-fallback";
 import cors from "cors";
 import express from "express";
-import fs from "fs";
 import http from "http";
 import mysql from "mysql2";
-import path from "path";
 
 import config from "./config";
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "./constants";
@@ -108,19 +106,10 @@ http.createServer(
 		"*",
 		(req: express.Request, res: express.Response) =>
 		{
-			const filePath = path.join(__dirname, "frontend", "dist", "index.html");
-
-			if (!fs.existsSync(filePath))
-			{
-				res.status(HTTPStatus.INTERNAL_SERVER_ERROR).json({
-					message: INTERNAL_SERVER_ERROR,
-					error: `${filePath} does not exist`,
-				});
-
-				return;
-			}
-
-			res.sendFile(filePath);
+			res.status(HTTPStatus.INTERNAL_SERVER_ERROR).json({
+				message: INTERNAL_SERVER_ERROR,
+				error: `Route not found: ${req.originalUrl}`,
+			});
 		}
 	)
 ).listen(
