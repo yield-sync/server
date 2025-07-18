@@ -90,7 +90,7 @@ export default async (mySQLPool: mysql.Pool) =>
 						await mySQLPool.promise().query(
 							`
 								INSERT INTO
-									stock_1m_candle (symbol, open, close, high, low, volume, start, end)
+									stock_candle_1m (symbol, open, close, high, low, volume, start, end)
 								VALUES
 									(?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
 								;
@@ -110,7 +110,7 @@ export default async (mySQLPool: mysql.Pool) =>
 						await mySQLPool.promise().query(
 						`
 							DELETE FROM
-								stock_1m_candle
+								stock_candle_1m
 							WHERE
 								symbol = ?
 							AND id NOT IN (
@@ -118,7 +118,7 @@ export default async (mySQLPool: mysql.Pool) =>
 									SELECT
 										id
 									FROM
-										stock_1m_candle
+										stock_candle_1m
 									WHERE
 										symbol = ?
 									ORDER BY

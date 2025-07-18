@@ -15,6 +15,7 @@ import routeApiPortfolioAllocationSector from "./route/api/portfolio-allocation-
 import routeApiPortfolioAsset from "./route/api/portfolio-asset";
 import routeApiSector from "./route/api/sector";
 import routeApiStock from "./route/api/stock";
+import routeApiStockCandle1m from "./route/api/stock_candle_1m";
 import routeApiUser from "./route/api/user";
 
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "./constants";
@@ -103,11 +104,14 @@ http.createServer(
 		"/api/portfolio-asset",
 		routeApiPortfolioAsset(MYSQL_POOL)
 	).use(
+		"/api/sector",
+		routeApiSector(MYSQL_POOL)
+	).use(
 		"/api/stock",
 		routeApiStock(MYSQL_POOL)
 	).use(
-		"/api/sector",
-		routeApiSector(MYSQL_POOL)
+		"/api/stock_candle_1m",
+		routeApiStockCandle1m(MYSQL_POOL)
 	).use(
 		"/api/user",
 		routeApiUser(MYSQL_POOL)

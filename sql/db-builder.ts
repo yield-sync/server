@@ -55,7 +55,7 @@ const queries: string[] = [
 	`,
 	// stock_candles
 	`
-		CREATE TABLE IF NOT EXISTS stock_1m_candle (
+		CREATE TABLE IF NOT EXISTS stock_candle_1m (
 			id BIGINT AUTO_INCREMENT PRIMARY KEY,
 			symbol VARCHAR(16) NOT NULL,
 			open DOUBLE NOT NULL,
