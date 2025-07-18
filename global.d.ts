@@ -105,6 +105,21 @@ declare global
 		refreshed_on: string;
 	}
 
+	interface IStockCandle1m extends
+		RowDataPacket,
+		OkPacket
+	{
+		id: string;
+		symbol: string;
+		open: string;
+		close: string;
+		high: string;
+		low: string;
+		volume: string;
+		start: string;
+		end: string;
+	}
+
 	// Interfaces
 	interface IQueryCryptocurrency extends
 		RowDataPacket,

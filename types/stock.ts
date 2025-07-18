@@ -13,6 +13,10 @@ type StockSearchQuery = {
 	dBStockWithExSymbolFound: boolean,
 }
 
+type ResponseStockCandle1m = {
+
+}
+
 type StockDelete = Load & {
 	stock_isin: string,
 }
