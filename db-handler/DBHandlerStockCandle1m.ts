@@ -16,7 +16,26 @@ export default class DBHandlerStockCandle1m
 		let [
 			stocks,
 		] = await this.mySQLPool.promise().query<any[]>(
-			"SELECT * FROM stock_candle_1m WHERE symbol = ?;",
+			`
+				SELECT
+					open,
+					close,
+					high,
+					low,
+					volume,
+					start,
+					end
+				FROM
+					stock_candle_1m
+				WHERE
+					symbol = ?
+				ORDER BY
+					start
+				DESC
+				LIMIT
+					43200
+				;
+			`,
 			[
 				symbol,
 			]
