@@ -3,7 +3,7 @@ import axios from "axios";
 import config from "../config";
 
 
-const { uRL, key, } = config.api.financialModelingPrep;
+const { uRL: fURL, key: fKey, } = config.api.financialModelingPrep;
 
 
 // Classes
@@ -12,12 +12,28 @@ class ExternalRequestError extends
 {}
 
 
-const _getStockProfileBySymbol = async (symbol: string): Promise<IStock | null> =>
+const getStockProfileByCik = async (cik: string): Promise<IStock | null> =>
+{
+	try
+	{
+		const symbol = await getStockTickerFromCik(cik);
+
+		if (!symbol) throw new Error("Invalid CIK passed");
+
+		return await getStockProfileBySymbol(symbol);
+	}
+	catch (error)
+	{
+		throw new ExternalRequestError("[getStockProfileByCik] Error fetching from external API: " + error);
+	}
+}
+
+const getStockProfileBySymbol = async (symbol: string): Promise<IStock | null> =>
 {
 	try
 	{
 		const response = await axios.get(
-			`${uRL}/stable/profile?symbol=${symbol}&apikey=${key}`
+			`${fURL}/stable/profile?symbol=${symbol}&apikey=${fKey}`
 		);
 
 		if (response.data.length == 0)
@@ -53,7 +69,8 @@ const _getStockProfileBySymbol = async (symbol: string): Promise<IStock | null> 
 	}
 };
 
-const _getStockTickerFromCik = async (cik: string): Promise<string|null> =>
+// TODO possibly replace with polygon.io API
+const getStockTickerFromCik = async (cik: string): Promise<string|null> =>
 {
 	const { uRL: purl, key: pkey, } = config.api.polygonio;
 
@@ -80,54 +97,39 @@ const _getStockTickerFromCik = async (cik: string): Promise<string|null> =>
 	return res.data.results[0].ticker;
 };
 
+const queryForStockBySymbol = async (symbol: string): Promise<any[]> =>
+{
+	try
+	{
+		const response = await axios.get(
+			`${fURL}/stable/search-symbol?query=${symbol}&apikey=${fKey}`
+		);
+
+		let stocks: any[] = [
+		];
+
+		for (let i = 0; i < response.data.length; i++)
+		{
+			stocks.push(
+				{
+					name: response.data[i].name,
+					symbol: response.data[i].symbol,
+					exchange: response.data[i].exchange,
+				} as any
+			);
+		}
+
+		return stocks;
+	}
+	catch (error)
+	{
+		throw new ExternalRequestError("[queryForStockBySymbol] Error fetching from external API: " + error);
+	}
+}
+
 
 export default {
-	getStockProfileByCik: async (cik: string): Promise<IStock | null> =>
-	{
-		try
-		{
-			const symbol = await _getStockTickerFromCik(cik);
-
-			if (!symbol) throw new Error("Invalid CIK passed");
-
-			return await _getStockProfileBySymbol(symbol);
-		}
-		catch (error)
-		{
-			throw new ExternalRequestError("[getStockProfileByCik] Error fetching from external API: " + error);
-		}
-	},
-
-	getStockProfileBySymbol: _getStockProfileBySymbol,
-
-	// TODO possibly replace with polygon.io API
-	queryForStockBySymbol: async (symbol: string): Promise<any[]> =>
-	{
-		try
-		{
-			const response = await axios.get(
-				`${uRL}/stable/search-symbol?query=${symbol}&apikey=${key}`
-			);
-
-			let stocks: any[] = [
-			];
-
-			for (let i = 0; i < response.data.length; i++)
-			{
-				stocks.push(
-					{
-						name: response.data[i].name,
-						symbol: response.data[i].symbol,
-						exchange: response.data[i].exchange,
-					} as any
-				);
-			}
-
-			return stocks;
-		}
-		catch (error)
-		{
-			throw new ExternalRequestError("[queryForStockBySymbol] Error fetching from external API: " + error);
-		}
-	},
+	getStockProfileByCik,
+	getStockProfileBySymbol,
+	queryForStockBySymbol,
 };
