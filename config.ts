@@ -17,7 +17,7 @@ export default
 
 		},
 		financialModelingPrep: {
-			uRL: "https://financialmodelingprep.com/",
+			uRL: "https://financialmodelingprep.com",
 			key: process.env.API__FINANCIAL_MODELING_PREP__KEY,
 		},
 		polygonio: {
