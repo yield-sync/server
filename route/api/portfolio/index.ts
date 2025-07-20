@@ -114,7 +114,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 							portfolio_asset.percent_allocation,
 
 							-- Stock
-							stock.isin,
+							stock.cik,
 							stock.exchange,
 							stock.industry,
 							stock.price_on_refresh as price,
@@ -132,7 +132,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 						FROM
 							portfolio_asset
 						LEFT JOIN
-							stock ON portfolio_asset.stock_isin = stock.isin
+							stock ON portfolio_asset.stock_cik = stock.cik
 						LEFT JOIN
 							cryptocurrency ON portfolio_asset.cryptocurrency_id = cryptocurrency.id
 						WHERE

@@ -21,24 +21,24 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		{
 			const { balance, percent_allocation, portfolio_id, }: PortfolioAssetCreate = req.body.load;
 
-			const stock_isin = req.body.load.stock_isin ?? undefined;
+			const stock_cik = req.body.load.stock_cik ?? undefined;
 			const cryptocurrency_id = req.body.load.cryptocurrency_id ?? undefined;
 
 			try
 			{
-				if (!stock_isin && !cryptocurrency_id)
+				if (!stock_cik && !cryptocurrency_id)
 				{
 					res.status(HTTPStatus.BAD_REQUEST).send({
-						message: "❓ No stock_isin or cryptocurrency_id received",
+						message: "❓ No stock_cik or cryptocurrency_id received",
 					});
 
 					return;
 				}
 
-				if (stock_isin && cryptocurrency_id)
+				if (stock_cik && cryptocurrency_id)
 				{
 					res.status(HTTPStatus.BAD_REQUEST).send({
-						message: "❓ Both stock_isin AND cryptocurrency_id received",
+						message: "❓ Both stock_cik AND cryptocurrency_id received",
 					});
 
 					return;
@@ -132,20 +132,20 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 					return;
 				}
 
-				if (stock_isin)
+				if (stock_cik)
 				{
 					// Insert into portfolio_asset
 					await mySQLPool.promise().query(
 						`
 							INSERT INTO portfolio_asset
-								(portfolio_id, stock_isin, percent_allocation, balance)
+								(portfolio_id, stock_cik, percent_allocation, balance)
 							VALUES
 								(?, ?, ?, ?)
 							;
 						`,
 						[
 							portfolio_id,
-							stock_isin,
+							stock_cik,
 							percent_allocation,
 							balance,
 						]

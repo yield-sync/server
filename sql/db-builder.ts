@@ -90,7 +90,7 @@ const queries: string[] = [
 	// stock
 	`
 		CREATE TABLE IF NOT EXISTS stock (
-			isin VARCHAR(12) NOT NULL UNIQUE PRIMARY KEY,
+			cik VARCHAR(12) NOT NULL UNIQUE PRIMARY KEY,
 
 			symbol VARCHAR(12) NOT NULL UNIQUE,
 
@@ -148,7 +148,7 @@ const queries: string[] = [
 			id INT NOT NULL AUTO_INCREMENT,
 			portfolio_id INT NOT NULL,
 			cryptocurrency_id VARCHAR(255),
-			stock_isin VARCHAR(12),
+			stock_cik VARCHAR(12),
 			percent_allocation DECIMAL(5,2) NOT NULL DEFAULT 0.00 CHECK (percent_allocation BETWEEN 0.00 AND 100.00),
 			balance DECIMAL(20,8) NOT NULL DEFAULT 0 CHECK (balance >= 0),
 			created DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -157,10 +157,10 @@ const queries: string[] = [
 
 			FOREIGN KEY (portfolio_id) REFERENCES portfolio(id) ON DELETE CASCADE,
 			FOREIGN KEY (cryptocurrency_id) REFERENCES cryptocurrency(id) ON DELETE CASCADE,
-			FOREIGN KEY (stock_isin) REFERENCES stock(isin) ON DELETE CASCADE,
+			FOREIGN KEY (stock_cik) REFERENCES stock(cik) ON DELETE CASCADE,
 
 			UNIQUE KEY unique_portfolio_cryptocurrency (portfolio_id, cryptocurrency_id),
-			UNIQUE KEY unique_portfolio_stock (portfolio_id, stock_isin)
+			UNIQUE KEY unique_portfolio_stock (portfolio_id, stock_cik)
 		);
 	`,
 	// portfolio_allocation_sector

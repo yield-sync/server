@@ -71,7 +71,7 @@ describe("table: stock", () =>
 		{
 			await expect(
 				testMySQLPool.promise().query(
-					"INSERT INTO stock (symbol, name, isin, sector, industry) VALUES (?, ?, ?, ?, ?);",
+					"INSERT INTO stock (symbol, name, cik, sector, industry) VALUES (?, ?, ?, ?, ?);",
 					["AAPL", "Apple Inc.", "US0378331005", "Technology", "Consumer Electronics"]
 				)
 			).rejects.toThrow("Field 'exchange' doesn't have a default value");
@@ -81,30 +81,30 @@ describe("table: stock", () =>
 		{
 			await expect(
 				testMySQLPool.promise().query(
-					"INSERT INTO stock (symbol, name, exchange, isin, sector, industry) VALUES (?, ?, ?, ?, ?, ?);",
+					"INSERT INTO stock (symbol, name, exchange, cik, sector, industry) VALUES (?, ?, ?, ?, ?, ?);",
 					["AAPL", "Apple Inc.", "invalid", "US0378331005", "Technology", "Consumer Electronics"]
 				)
 			).rejects.toThrow(/CONSTRAINT `stock.exchange` failed/);
 		});
 
-		it("Should fail when inserting stock without ISIN..", async () =>
+		it("Should fail when inserting stock without CIK..", async () =>
 		{
 			await expect(
 				testMySQLPool.promise().query(
 					"INSERT INTO stock (symbol, name, exchange, sector, industry) VALUES (?, ?, ?, ?, ?);",
 					["AAPL", "Apple Inc.", "nasdaq", "Technology", "Consumer Electronics"]
 				)
-			).rejects.toThrow("Field 'isin' doesn't have a default value");
+			).rejects.toThrow("Field 'cik' doesn't have a default value");
 		});
 	});
 
 	describe("Expected Success", () =>
 	{
-		it("Should allows inserting a stock with ISIN..", async () =>
+		it("Should allows inserting a stock with CIK..", async () =>
 		{
 			await expect(
 				testMySQLPool.promise().query(
-					"INSERT INTO stock (symbol, name, exchange, isin, sector, industry) VALUES (?, ?, ?, ?, ?, ?);",
+					"INSERT INTO stock (symbol, name, exchange, cik, sector, industry) VALUES (?, ?, ?, ?, ?, ?);",
 					["AAPL", "Apple Inc.", "nasdaq", "US0378331005", "Technology", "Consumer Electronics"]
 				)
 			).resolves.not.toThrow();
@@ -113,17 +113,17 @@ describe("table: stock", () =>
 
 	describe("Expected Failure Part 2", () =>
 	{
-		it("Should fail when inserting duplicate ISIN..", async () =>
+		it("Should fail when inserting duplicate CIK..", async () =>
 		{
 			await testMySQLPool.promise().query(
-				"INSERT INTO stock (symbol, name, exchange, isin, sector, industry) VALUES (?, ?, ?, ?, ?, ?);",
+				"INSERT INTO stock (symbol, name, exchange, cik, sector, industry) VALUES (?, ?, ?, ?, ?, ?);",
 				["AAPL", "Apple Inc.", "nasdaq", "US0378331005", "Technology", "Consumer Electronics"]
 			)
 
-			// Even though the name and symbol are different, the isin already in use
+			// Even though the name and symbol are different, the cik already in use
 			await expect(
 				testMySQLPool.promise().query(
-					"INSERT INTO stock (symbol, name, exchange, isin, sector, industry) VALUES (?, ?, ?, ?, ?, ?);",
+					"INSERT INTO stock (symbol, name, exchange, cik, sector, industry) VALUES (?, ?, ?, ?, ?, ?);",
 					["MSFT", "Microsoft Corp.", "nasdaq", "US0378331005", "Technology", "Consumer Electronics"]
 				)
 			).rejects.toThrow(/Duplicate entry/);
@@ -232,7 +232,7 @@ describe("Table: portfolio_asset", () => {
 		await testMySQLPool.promise().query(
 			`
 				INSERT INTO stock
-					(isin, symbol, name, exchange, sector, industry)
+					(cik, symbol, name, exchange, sector, industry)
 				VALUES
 					(1, 'AAPL', 'Apple Inc.', 'nasdaq', 'Technology', 'Consumer Electronics')
 				;
@@ -240,17 +240,17 @@ describe("Table: portfolio_asset", () => {
 		);
 
 		const [stockRows]: any = await testMySQLPool.promise().query(
-			"SELECT isin FROM stock WHERE symbol = ?;",
+			"SELECT cik FROM stock WHERE symbol = ?;",
 			["AAPL"]
 		);
 
-		stockIdApple = stockRows[0].isin;
+		stockIdApple = stockRows[0].cik;
 
 		// Create a stock
 		await testMySQLPool.promise().query(
 			`
 				INSERT INTO stock
-					(isin, symbol, name, exchange, sector, industry)
+					(cik, symbol, name, exchange, sector, industry)
 				VALUES
 					(2, 'MSFT', 'Microsoft Inc.', 'nasdaq', 'Technology', 'Consumer Electronics')
 				;
@@ -258,11 +258,11 @@ describe("Table: portfolio_asset", () => {
 		);
 
 		const [stockRows2]: any = await testMySQLPool.promise().query(
-			"SELECT isin FROM stock WHERE symbol = ?;",
+			"SELECT cik FROM stock WHERE symbol = ?;",
 			["MSFT"]
 		);
 
-		stockIdMicrosoft = stockRows2[0].isin;
+		stockIdMicrosoft = stockRows2[0].cik;
 
 
 		// Create a cryptocurrency
@@ -299,7 +299,7 @@ describe("Table: portfolio_asset", () => {
 				testMySQLPool.promise().query(
 					`
 						INSERT INTO portfolio_asset
-							(portfolio_id, stock_isin, percent_allocation, balance)
+							(portfolio_id, stock_cik, percent_allocation, balance)
 						VALUES
 							(?, ?, 50, 0)
 						;
@@ -315,7 +315,7 @@ describe("Table: portfolio_asset", () => {
 				testMySQLPool.promise().query(
 					`
 						INSERT INTO portfolio_asset
-							(portfolio_id, stock_isin, percent_allocation)
+							(portfolio_id, stock_cik, percent_allocation)
 						VALUES
 							(?, ?, 50)
 						;
@@ -328,7 +328,7 @@ describe("Table: portfolio_asset", () => {
 				testMySQLPool.promise().query(
 					`
 						INSERT INTO portfolio_asset
-							(portfolio_id, stock_isin, percent_allocation)
+							(portfolio_id, stock_cik, percent_allocation)
 						VALUES
 							(?, ?, 50)
 						;
@@ -343,7 +343,7 @@ describe("Table: portfolio_asset", () => {
 				testMySQLPool.promise().query(
 					`
 						INSERT INTO portfolio_asset
-							(portfolio_id, stock_isin, percent_allocation, balance)
+							(portfolio_id, stock_cik, percent_allocation, balance)
 						VALUES
 							(?, ?, 50, -1)
 						;
@@ -355,13 +355,13 @@ describe("Table: portfolio_asset", () => {
 	});
 
 	describe("Expected Failure", () => {
-		it("Should fail to enter multiple entries of the same stock_isin within the same portfolio..", async () => {
+		it("Should fail to enter multiple entries of the same stock_cik within the same portfolio..", async () => {
 			// Insert portfolio assets within 100% allocation
 			await expect(
 				testMySQLPool.promise().query(
 					`
 						INSERT INTO portfolio_asset
-							(portfolio_id, stock_isin, percent_allocation)
+							(portfolio_id, stock_cik, percent_allocation)
 						VALUES
 							(?, ?, 50)
 						;
@@ -374,7 +374,7 @@ describe("Table: portfolio_asset", () => {
 				testMySQLPool.promise().query(
 					`
 						INSERT INTO portfolio_asset
-							(portfolio_id, stock_isin, percent_allocation)
+							(portfolio_id, stock_cik, percent_allocation)
 						VALUES
 							(?, ?, 50)
 						;
@@ -413,12 +413,12 @@ describe("Table: portfolio_asset", () => {
 			).rejects.toThrow("Duplicate entry '1-ethereum' for key 'unique_portfolio_cryptocurrency'");
 		});
 
-		it("Should fail to update an existing stock_isin to another stock_isin that is already within the portfolio..",async () => {
+		it("Should fail to update an existing stock_cik to another stock_cik that is already within the portfolio..",async () => {
 			// Insert Apple and Microsoft as separate assets
 			await testMySQLPool.promise().query(
 				`
 					INSERT INTO portfolio_asset
-						(portfolio_id, stock_isin, percent_allocation)
+						(portfolio_id, stock_cik, percent_allocation)
 					VALUES
 						(?, ?, ?);
 				`,
@@ -428,7 +428,7 @@ describe("Table: portfolio_asset", () => {
 			await testMySQLPool.promise().query(
 				`
 					INSERT INTO portfolio_asset
-						(portfolio_id, stock_isin, percent_allocation)
+						(portfolio_id, stock_cik, percent_allocation)
 					VALUES
 						(?, ?, ?);
 				`,
@@ -440,8 +440,8 @@ describe("Table: portfolio_asset", () => {
 				testMySQLPool.promise().query(
 					`
 						UPDATE portfolio_asset
-						SET stock_isin = ?
-						WHERE portfolio_id = ? AND stock_isin = ?;
+						SET stock_cik = ?
+						WHERE portfolio_id = ? AND stock_cik = ?;
 					`,
 					[stockIdApple, portfolioId, stockIdMicrosoft]
 				)
@@ -454,7 +454,7 @@ describe("Table: portfolio_asset", () => {
 				testMySQLPool.promise().query(
 					`
 						INSERT INTO portfolio_asset
-							(portfolio_id, stock_isin, percent_allocation)
+							(portfolio_id, stock_cik, percent_allocation)
 						VALUES
 							(?, ?, ?)
 						;
@@ -469,7 +469,7 @@ describe("Table: portfolio_asset", () => {
 				testMySQLPool.promise().query(
 					`
 						INSERT INTO portfolio_asset
-							(portfolio_id, stock_isin, percent_allocation)
+							(portfolio_id, stock_cik, percent_allocation)
 						VALUES
 							(?, ?, ?)
 						;
@@ -484,7 +484,7 @@ describe("Table: portfolio_asset", () => {
 			await testMySQLPool.promise().query(
 				`
 					INSERT INTO portfolio_asset
-						(portfolio_id, stock_isin, percent_allocation)
+						(portfolio_id, stock_cik, percent_allocation)
 					VALUES
 						(?, ?, ?);
 				`,
@@ -495,7 +495,7 @@ describe("Table: portfolio_asset", () => {
 			await testMySQLPool.promise().query(
 				`
 					INSERT INTO portfolio_asset
-						(portfolio_id, stock_isin, percent_allocation)
+						(portfolio_id, stock_cik, percent_allocation)
 					VALUES
 						(?, ?, ?);
 				`,
@@ -508,7 +508,7 @@ describe("Table: portfolio_asset", () => {
 					`
 						UPDATE portfolio_asset
 						SET percent_allocation = ?
-						WHERE portfolio_id = ? AND stock_isin = ?;
+						WHERE portfolio_id = ? AND stock_cik = ?;
 					`,
 					[95, portfolioId, stockIdApple]
 				)

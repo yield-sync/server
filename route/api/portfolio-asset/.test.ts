@@ -22,7 +22,7 @@ const PASSWORD: string = "testpassword!";
 const PORTFOLIO_NAME: string = "my-portfolio";
 
 let token: string;
-let stock_isin: string;
+let stock_cik: string;
 let portfolio_id: string;
 let app: express.Express;
 let mySQLPool: mysql.Pool;
@@ -109,7 +109,7 @@ beforeEach(async () =>
 	portfolio_id = portfolios[0].id;
 
 	await mySQLPool.promise().query(
-		"INSERT INTO stock (symbol, name, exchange, isin, sector, industry) VALUES (?, ?, ?, ?, ?, ?);",
+		"INSERT INTO stock (symbol, name, exchange, cik, sector, industry) VALUES (?, ?, ?, ?, ?, ?);",
 		[
 			ASSET_SYMBOL,
 			ASSET_NAME,
@@ -121,10 +121,10 @@ beforeEach(async () =>
 	);
 
 	const [assets]: MySQLQueryResult = await mySQLPool.promise().query(
-		"SELECT isin FROM stock WHERE name = ?;", [ASSET_NAME]
+		"SELECT cik FROM stock WHERE name = ?;", [ASSET_NAME]
 	);
 
-	stock_isin = assets[0].isin;
+	stock_cik = assets[0].cik;
 });
 
 
@@ -135,7 +135,7 @@ describe("Request: GET", () => {
 				await request(app).post("/api/portfolio-asset/create").send({
 					load: {
 						portfolio_id,
-						stock_isin,
+						stock_cik,
 					} as PortfolioAssetCreate
 				}).expect(401);
 
@@ -149,7 +149,7 @@ describe("Request: GET", () => {
 				expect(results.length).toBe(0);
 			});
 
-			it("Should fail if no portfolio stock_isin or cryptocurrency_id provided..", async () => {
+			it("Should fail if no portfolio stock_cik or cryptocurrency_id provided..", async () => {
 				const RES = await request(app).post("/api/portfolio-asset/create").set(
 					'authorization',
 					`Bearer ${token}`
@@ -159,7 +159,7 @@ describe("Request: GET", () => {
 					}
 				}).expect(HTTPStatus.BAD_REQUEST);
 
-				expect(RES.body.message).toBe("❓ No stock_isin or cryptocurrency_id received");
+				expect(RES.body.message).toBe("❓ No stock_cik or cryptocurrency_id received");
 
 				const [results]: MySQLQueryResult = await mySQLPool.promise().query("SELECT * FROM portfolio_asset;");
 
@@ -178,7 +178,7 @@ describe("Request: GET", () => {
 				).send({
 					load: {
 						portfolio_id,
-						stock_isin,
+						stock_cik,
 					}
 				}).expect(HTTPStatus.BAD_REQUEST);
 
@@ -201,7 +201,7 @@ describe("Request: GET", () => {
 				).send({
 					load: {
 						portfolio_id,
-						stock_isin,
+						stock_cik,
 						percent_allocation: 0,
 					}
 				}).expect(HTTPStatus.BAD_REQUEST);
@@ -227,7 +227,7 @@ describe("Request: GET", () => {
 				).send({
 					load: {
 						portfolio_id,
-						stock_isin,
+						stock_cik,
 						percent_allocation: 0,
 						balance: 0,
 					} as PortfolioAssetCreate
@@ -244,12 +244,12 @@ describe("Request: GET", () => {
 
 				expect(portfolioAssests.length).toBeGreaterThan(0);
 
-				if (!("stock_isin" in portfolioAssests[0]))
+				if (!("stock_cik" in portfolioAssests[0]))
 				{
-					throw new Error("Key 'stock_isin' not in portfolioAssets");
+					throw new Error("Key 'stock_cik' not in portfolioAssets");
 				}
 
-				expect(portfolioAssests[0].stock_isin).toBe(stock_isin);
+				expect(portfolioAssests[0].stock_cik).toBe(stock_cik);
 
 				if (!("portfolio_id" in portfolioAssests[0]))
 				{
@@ -268,7 +268,7 @@ describe("Request: GET", () => {
 				).send({
 					load: {
 						portfolio_id,
-						stock_isin,
+						stock_cik,
 						percent_allocation: 10_001,
 						balance: 0,
 					} as PortfolioAssetCreate
@@ -286,7 +286,7 @@ describe("Request: GET", () => {
 				).send({
 					load: {
 						portfolio_id,
-						stock_isin,
+						stock_cik,
 						percent_allocation: -1,
 						balance: 0,
 					} as PortfolioAssetCreate
@@ -361,7 +361,7 @@ describe("Request: GET", () => {
 					).send({
 						load: {
 							portfolio_id,
-							stock_isin,
+							stock_cik,
 							percent_allocation: 100,
 							balance: 0,
 						} as PortfolioAssetCreate
@@ -390,12 +390,12 @@ describe("Request: GET", () => {
 
 					expect(portfolioAssests.length).toBeGreaterThan(0);
 
-					if (!("stock_isin" in portfolioAssests[0]))
+					if (!("stock_cik" in portfolioAssests[0]))
 					{
-						throw new Error("Key 'stock_isin' not in portfolioAssets");
+						throw new Error("Key 'stock_cik' not in portfolioAssets");
 					}
 
-					expect(portfolioAssests[0].stock_isin).toBe(stock_isin);
+					expect(portfolioAssests[0].stock_cik).toBe(stock_cik);
 
 					if (!("portfolio_id" in portfolioAssests[0]))
 					{
