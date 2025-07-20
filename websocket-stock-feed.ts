@@ -31,7 +31,7 @@ export default async (mySQLPool: mysql.Pool) =>
 		console.log("🔵 [websocket-stock-feed] Polygon Websocket Stock Feed Running");
 
 		// create a 15-min delay websocket client using the polygon client-js library
-		const ws  = websocketClient(process.env.API__POLYGON__KEY, "wss://delayed.polygon.io").stocks();
+		const ws = websocketClient(process.env.API__POLYGON__KEY, "wss://delayed.polygon.io").stocks();
 
 		// register a handler to log errors
 		ws.onerror = (err) =>
