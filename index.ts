@@ -110,7 +110,7 @@ http.createServer(
 		"/api/stock",
 		routeApiStock(MYSQL_POOL)
 	).use(
-		"/api/stock_candle_1m",
+		"/api/stock-candle-1m",
 		routeApiStockCandle1m(MYSQL_POOL)
 	).use(
 		"/api/user",
