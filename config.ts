@@ -20,11 +20,6 @@ export default
 			uRL: "https://financialmodelingprep.com/",
 			key: process.env.API__FINANCIAL_MODELING_PREP__KEY,
 		},
-		openfigi: {
-			uRL: "https://api.openfigi.com/",
-			key: process.env.API__OPEN_FIGI__KEY,
-		},
-
 		polygonio: {
 			uRL: "https://api.polygon.io",
 			key: process.env.API__POLYGON__KEY,
