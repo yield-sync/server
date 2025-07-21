@@ -264,16 +264,29 @@ const queries: string[] = [
 			('Communication Services'),
 			('Consumer Cyclical'),
 			('Consumer Defensive'),
-			('Decentralized Protocol'),
 			('Energy'),
 			('Financial Services'),
 			('Healthcare'),
 			('Industrials'),
 			('Macro'),
-			('Other'),
 			('Real Estate'),
 			('Technology'),
-			('Utilities')
+			('Utilities'),
+
+			('Decentralized Exchange'),
+			('Decentralized Exchange Derivatives'),
+			('Decentralized Infrastructure'),
+			('Decentralized Insurance'),
+			('Decentralized Lending'),
+			('Decentralized Macro'),
+			('Layer Bridge'),
+			('Layer 1'),
+			('Layer 2'),
+			('Liquid Staked Derivatives'),
+			('Oracle'),
+			('Synthetic Assets'),
+
+			('Other')
 		;
 	`,
 	`
