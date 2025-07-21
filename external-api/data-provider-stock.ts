@@ -28,6 +28,7 @@ const getStockProfileByCik = async (cik: string): Promise<IStock | null> =>
 	}
 }
 
+// TODO possibly replace with polygon.io API
 const getStockProfileBySymbol = async (symbol: string): Promise<IStock | null> =>
 {
 	try
@@ -69,7 +70,6 @@ const getStockProfileBySymbol = async (symbol: string): Promise<IStock | null> =
 	}
 };
 
-// TODO possibly replace with polygon.io API
 const getStockTickerFromCik = async (cik: string): Promise<string|null> =>
 {
 	const { uRL: purl, key: pkey, } = config.api.polygonio;
@@ -97,6 +97,7 @@ const getStockTickerFromCik = async (cik: string): Promise<string|null> =>
 	return res.data.results[0].ticker;
 };
 
+// TODO possibly replace with polygon.io API
 const queryForStockBySymbol = async (symbol: string): Promise<any[]> =>
 {
 	try
