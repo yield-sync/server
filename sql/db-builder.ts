@@ -147,17 +147,23 @@ const queries: string[] = [
 		CREATE TABLE IF NOT EXISTS portfolio_asset (
 			id INT NOT NULL AUTO_INCREMENT,
 			portfolio_id INT NOT NULL,
+
 			cryptocurrency_id VARCHAR(255),
+
 			stock_cik VARCHAR(12),
+
 			percent_allocation DECIMAL(5,2) NOT NULL DEFAULT 0.00 CHECK (percent_allocation BETWEEN 0.00 AND 100.00),
 			balance DECIMAL(20,8) NOT NULL DEFAULT 0 CHECK (balance >= 0),
 			created DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+			sector_override VARCHAR(255) DEFAULT NULL,
 
 			PRIMARY KEY (id),
 
 			FOREIGN KEY (portfolio_id) REFERENCES portfolio(id) ON DELETE CASCADE,
 			FOREIGN KEY (cryptocurrency_id) REFERENCES cryptocurrency(id) ON DELETE CASCADE,
 			FOREIGN KEY (stock_cik) REFERENCES stock(cik) ON DELETE CASCADE,
+			FOREIGN KEY (sector_override) REFERENCES sector(sector) ON DELETE CASCADE,
 
 			UNIQUE KEY unique_portfolio_cryptocurrency (portfolio_id, cryptocurrency_id),
 			UNIQUE KEY unique_portfolio_stock (portfolio_id, stock_cik)

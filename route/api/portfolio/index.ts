@@ -112,6 +112,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 							portfolio_asset.id AS portfolio_asset_id,
 							portfolio_asset.balance,
 							portfolio_asset.percent_allocation,
+							portfolio_asset.sector_override,
 
 							-- Stock
 							stock.cik,
@@ -152,26 +153,39 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 				// Add up all the percent allocations by sector
 				for (let i = 0; i < sectors.length; i++)
 				{
-					const sector: ISector = sectors[i];
-
-					if (!(sector.sector in sectorAllocations))
+					if (!(sectors[i].sector in sectorAllocations))
 					{
-						sectorAllocations[sector.sector] = 0;
+						sectorAllocations[sectors[i].sector] = 0;
 					}
 
 					for (let ii = 0; ii < portfolioAssets.length; ii++)
 					{
-						const asset = portfolioAssets[ii];
-
-						if (asset.sector === sector.sector)
+						if (portfolioAssets[ii].sector_override !== null)
 						{
-							if (sector.sector in sectorAllocations)
+							if (portfolioAssets[ii].sector_override === sectors[i].sector)
 							{
-								sectorAllocations[sector.sector] += Number(asset.percent_allocation);
+								if (sectors[i].sector in sectorAllocations)
+								{
+									sectorAllocations[sectors[i].sector] += Number(portfolioAssets[ii].percent_allocation);
+								}
+								else
+								{
+									sectorAllocations[sectors[i].sector] = Number(portfolioAssets[ii].percent_allocation);
+								}
+							}
+
+							continue;
+						}
+
+						if (portfolioAssets[ii].sector === sectors[i].sector)
+						{
+							if (sectors[i].sector in sectorAllocations)
+							{
+								sectorAllocations[sectors[i].sector] += Number(portfolioAssets[ii].percent_allocation);
 							}
 							else
 							{
-								sectorAllocations[sector.sector] = Number(asset.percent_allocation);
+								sectorAllocations[sectors[i].sector] = Number(portfolioAssets[ii].percent_allocation);
 							}
 						}
 					}
