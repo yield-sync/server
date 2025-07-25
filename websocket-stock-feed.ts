@@ -14,7 +14,7 @@ const BLACK_LISTED_SYMBOLS = new Set<string>(["TpC", "TPC"]);
 
 export default async (mySQLPool: mysql.Pool) =>
 {
-	if (process.env.API__POLYGON__ENABLE_WEBSOCKET_STOCK_FEED !== "true")
+	if (process.env.ENABLE_POLYGON_WEBSOCKET_STOCK_FEED !== "true")
 	{
 		console.log("🔴 [websocket-stock-feed] Polygon Websocket Stock Feed Disabled");
 	}
