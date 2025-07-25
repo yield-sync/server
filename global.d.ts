@@ -4,7 +4,7 @@ import { FieldPacket, OkPacket, RowDataPacket } from "mysql2";
 declare global
 {
 	const ONE_WEEK_IN_MINUTES: number = 10080;
-	const ONE_WEEK_IN_MS: number = ONE_WEEK_IN_MINUTES * 60 * 100
+	const ONE_WEEK_IN_MS: number = ONE_WEEK_IN_MINUTES * 60 * 100;
 
 	// Wrappers
 	type FieldPacket = FieldPacket;
@@ -44,7 +44,7 @@ declare global
 		id: number;
 		portfolio_id: number;
 		cryptocurrency_id: number;
-		stock_isin: string;
+		stock_cik: string;
 		percent_allocation: number;
 		created: number;
 	}
@@ -77,7 +77,7 @@ declare global
 		RowDataPacket,
 		OkPacket
 	{
-		isin: string;
+		cik: string;
 		symbol: string;
 
 		exchange: string;
@@ -103,6 +103,21 @@ declare global
 		description: string;
 
 		refreshed_on: string;
+	}
+
+	interface IStockCandle1m extends
+		RowDataPacket,
+		OkPacket
+	{
+		id: string;
+		symbol: string;
+		open: string;
+		close: string;
+		high: string;
+		low: string;
+		volume: string;
+		start: string;
+		end: string;
 	}
 
 	// Interfaces

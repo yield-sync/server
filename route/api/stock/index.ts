@@ -9,7 +9,7 @@ import { sanitizeQuery, sanitizeSymbolQuery } from "../../../util/sanitizer";
 
 
 const ONE_WEEK_IN_MINUTES: number = 10080;
-const ONE_WEEK_IN_MS: number = ONE_WEEK_IN_MINUTES * 60 * 100
+const ONE_WEEK_IN_MS: number = ONE_WEEK_IN_MINUTES * 60 * 100;
 
 
 export default (mySQLPool: mysql.Pool): express.Router =>
@@ -17,61 +17,13 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 	const dBHandlerStock: DBHandlerStock = new DBHandlerStock(mySQLPool);
 	const routeFunctionsStock: RouteFunctionsStock = new RouteFunctionsStock(mySQLPool);
 
-	return express.Router().delete(
-		/**
-		* @route DELETE /api/stock/delete
-		* @desc Delete assset
-		* @access authorized:admin
-		*/
-		"/:isin",
-		userToken.userTokenDecodeAdmin(mySQLPool),
-		async (req: express.Request, res: express.Response) =>
-		{
-			const { isin, } = req.params;
-
-			try
-			{
-				if (!isin)
-				{
-					res.status(HTTPStatus.BAD_REQUEST).send("Stock ID is required");
-					return;
-				}
-
-				// Ensure stock exists
-				const existingStock = await dBHandlerStock.getStockByIsin(isin);
-
-				if ((existingStock as any[]).length === 0)
-				{
-					res.status(HTTPStatus.NOT_FOUND).send("Stock not found");
-					return;
-				}
-
-				await dBHandlerStock.deleteStock(isin);
-
-				res.status(HTTPStatus.OK).send("Deleted stock");
-			}
-			catch (error: Error | any)
-			{
-				if (error instanceof Error)
-				{
-					res.status(HTTPStatus.INTERNAL_SERVER_ERROR).json({
-						message: `${INTERNAL_SERVER_ERROR}: ${error.message}`,
-					});
-
-					return;
-				}
-
-				res.status(HTTPStatus.INTERNAL_SERVER_ERROR).json({
-					message: `${INTERNAL_SERVER_ERROR}: Unknown error`,
-				});
-			}
-		}
-	).get(
+	return express.Router().get(
 		/**
 		* @desc Get asset profile
 		* @param id {string}
 		*/
-		"/read/:isin",
+		"/read/:cik",
+		userToken.userTokenDecode(mySQLPool),
 		async (req: express.Request, res: express.Response) =>
 		{
 			const now: number = (new Date()).getTime();
@@ -84,14 +36,14 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 
 			try
 			{
-				const { isin, } = req.params;
+				const { cik, } = req.params;
 
-				const dBStocks: IStock[] = await dBHandlerStock.getStockByIsin(sanitizeQuery(isin));
+				const dBStocks: IStock[] = await dBHandlerStock.getStockByCik(sanitizeQuery(cik));
 
 				if (dBStocks.length == 0)
 				{
 					res.status(HTTPStatus.OK).json({
-					...response
+						...response,
 					});
 
 					return;
@@ -105,7 +57,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 				{
 					res.status(HTTPStatus.OK).json({
 						...response,
-						stock: (await dBHandlerStock.getStockByIsin(isin))[0],
+						stock: (await dBHandlerStock.getStockByCik(cik))[0],
 					});
 
 					return;
@@ -113,13 +65,13 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 
 				try
 				{
-					const { dBStockWithExSymbolFound, } = await routeFunctionsStock.refreshStock(dBStocks[0].isin);
+					const { dBStockWithExSymbolFound, } = await routeFunctionsStock.refreshStock(dBStocks[0].cik);
 
 					res.status(HTTPStatus.OK).json({
 						...response,
 						refreshed: true,
 						dBStockWithExSymbolFound,
-						stock: (await dBHandlerStock.getStockByIsin(isin))[0],
+						stock: (await dBHandlerStock.getStockByCik(cik))[0],
 					});
 
 					return;
@@ -155,6 +107,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		* @param query {string} to search for
 		*/
 		"/search/:query",
+		userToken.userTokenDecode(mySQLPool),
 		async (req: express.Request, res: express.Response) =>
 		{
 			let response: {
@@ -172,7 +125,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 
 				res.status(HTTPStatus.ACCEPTED).json({
 					...response,
-					stocks: searchResults
+					stocks: searchResults,
 				});
 			}
 			catch (error: Error | any)
@@ -196,18 +149,19 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		* @desc Create stock
 		* @notice EXTERNAL source utilized
 		* @route POST /api/stock/create
-		* @param isin {string}
+		* @param cik {string}
 		*/
 		"/create",
+		userToken.userTokenDecode(mySQLPool),
 		async (req: express.Request, res: express.Response) =>
 		{
 			try
 			{
-				const { isin, } = req.body.load;
+				const { cik, } = req.body.load;
 
 				try
 				{
-					const createdStock = await routeFunctionsStock.createNewStockByIsin(isin);
+					const createdStock = await routeFunctionsStock.createNewStockByCik(cik);
 
 					res.status(HTTPStatus.CREATED).json({
 						message: "✅ Created stock",
@@ -247,6 +201,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		* @param symbol {string}
 		*/
 		"/create-by-symbol",
+		userToken.userTokenDecode(mySQLPool),
 		async (req: express.Request, res: express.Response) =>
 		{
 			try

@@ -1,6 +1,6 @@
 type PortfolioAssetCreate = Load & {
 	portfolio_id: string,
-	stock_isin?: string,
+	stock_cik?: string,
 	cryptocurrency_id?: string,
 	percent_allocation: number,
 	balance: number;

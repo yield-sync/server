@@ -19,7 +19,7 @@ export default class DBHandlerStock
 				INSERT INTO
 					stock
 				(
-					isin,
+					cik,
 					symbol,
 					exchange,
 					industry,
@@ -43,7 +43,7 @@ export default class DBHandlerStock
 			`,
 			[
 
-				stock.isin,
+				stock.cik,
 				stock.symbol,
 				stock.exchange.toLowerCase(),
 				stock.industry,
@@ -67,28 +67,28 @@ export default class DBHandlerStock
 		);
 	};
 
-	public deleteStock = async (isin: string): Promise<IStock[]> =>
+	public deleteStock = async (cik: string): Promise<IStock[]> =>
 	{
 		let [
 			stocks,
 		] = await this.mySQLPool.promise().query<IStock[]>(
-			"DELETE FROM stock WHERE isin = ?;",
+			"DELETE FROM stock WHERE cik = ?;",
 			[
-				isin,
+				cik,
 			]
 		);
 
 		return stocks;
 	};
 
-	public getStockByIsin = async (isin: string): Promise<IStock[]> =>
+	public getStockByCik = async (cik: string): Promise<IStock[]> =>
 	{
 		let [
 			stocks,
 		] = await this.mySQLPool.promise().query<IStock[]>(
-			"SELECT * FROM stock WHERE isin = ?;",
+			"SELECT * FROM stock WHERE cik = ?;",
 			[
-				isin,
+				cik,
 			]
 		);
 
@@ -147,7 +147,7 @@ export default class DBHandlerStock
 				website = ?,
 				zip = ?
 			WHERE
-				isin = ?
+				cik = ?
 			;
 			`,
 			[
@@ -168,7 +168,7 @@ export default class DBHandlerStock
 				stock.state,
 				stock.website,
 				stock.zip,
-				stock.isin,
+				stock.cik,
 			]
 		);
 	};
@@ -176,20 +176,20 @@ export default class DBHandlerStock
 	public updateRefreshedOn = async (stock: IStock) =>
 	{
 		await this.mySQLPool.promise().query(
-			"UPDATE stock SET refreshed_on = ? WHERE isin = ?;",
+			"UPDATE stock SET refreshed_on = ? WHERE cik = ?;",
 			[
 				new Date(),
-				stock.isin,
+				stock.cik,
 			]
 		);
 	};
 
-	public markStockSymbolUnknown = async (isin: string) =>
+	public markStockSymbolUnknown = async (cik: string) =>
 	{
 		await this.mySQLPool.promise().query(
-			"UPDATE stock SET symbol = '0' WHERE isin = ?;",
+			"UPDATE stock SET symbol = '0' WHERE cik = ?;",
 			[
-				isin,
+				cik,
 			]
 		);
 	};

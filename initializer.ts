@@ -10,7 +10,7 @@ class InitializerError extends
 {}
 
 
-async function main(overwrite: boolean)
+async function main()
 {
 	if (!process.env.NO_CACHE || process.env.NO_CACHE != "1")
 	{
@@ -43,14 +43,20 @@ async function main(overwrite: boolean)
 		throw new InitializerError("Missing SQL database connection values");
 	}
 
-	await dBBuilderProduction(overwrite);
+	if (process.env.SKIP_DB_BUILDER === "1")
+	{
+		console.warn("[warn] Skipping DB Builder");
+		return;
+	}
+
+	await dBBuilderProduction();
 }
 
 if (require.main === module)
 {
 	try
 	{
-		main(process.argv.includes("--overwrite") ? true : false);
+		main();
 	}
 	catch (e)
 	{

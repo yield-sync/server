@@ -38,7 +38,7 @@ let optionalStockValues = {
 
 jest.mock("axios");
 jest.mock("../../../external-api/data-provider-stock", () => ({
-	getStockProfileByIsin: jest.fn(),
+	getStockProfileByCik: jest.fn(),
 	getStockProfileBySymbol: jest.fn(),
 	queryForStockBySymbol: jest.fn(),
 }));
@@ -55,7 +55,7 @@ const CONSTANTS = {
 			SYMBOL: "AAPL",
 			NAME: "Apple Inc.",
 			EXCHANGE: "nasdaq",
-			ISIN: "US0378331005",
+			CIK: "US0378331005",
 			SECTOR: "Technology",
 			INDUSTRY: "Consumer Electronics",
 		},
@@ -63,7 +63,7 @@ const CONSTANTS = {
 			SYMBOL: "BANANA",
 			NAME: "Banana Inc.",
 			EXCHANGE: "nasdaq",
-			ISIN: "abcdef123456",
+			CIK: "abcdef123456",
 			SECTOR: "Technology",
 			INDUSTRY: "Consumer Electronics",
 		},
@@ -75,14 +75,14 @@ const insertStock = async (
 	symbol: string,
 	name: string,
 	exchange: string,
-	isin: string,
+	cik: string,
 	sector: string,
 	industry: string,
 	updatedOn: Date = new Date()
 ) => {
 	await mySQLPool.promise().query(
-		"INSERT INTO stock (symbol, name, exchange, isin, sector, industry, refreshed_on) VALUES (?, ?, ?, ?, ?, ?, ?);",
-		[symbol, name, exchange, isin, sector, industry, updatedOn]
+		"INSERT INTO stock (symbol, name, exchange, cik, sector, industry, refreshed_on) VALUES (?, ?, ?, ?, ?, ?, ?);",
+		[symbol, name, exchange, cik, sector, industry, updatedOn]
 	);
 };
 
@@ -144,13 +144,13 @@ describe("Request: GET", () => {
 					CONSTANTS.STOCKS.APPLE.SYMBOL,
 					CONSTANTS.STOCKS.APPLE.NAME,
 					CONSTANTS.STOCKS.APPLE.EXCHANGE,
-					CONSTANTS.STOCKS.APPLE.ISIN,
+					CONSTANTS.STOCKS.APPLE.CIK,
 					CONSTANTS.STOCKS.APPLE.SECTOR,
 					CONSTANTS.STOCKS.APPLE.INDUSTRY,
 					futureDate,
 				);
 
-				const res = await request(app).get(`/api/stock/read/${CONSTANTS.STOCKS.APPLE.ISIN}`).set(
+				const res = await request(app).get(`/api/stock/read/${CONSTANTS.STOCKS.APPLE.CIK}`).set(
 					"authorization",
 					`Bearer ${token}`
 				);
@@ -165,7 +165,7 @@ describe("Request: GET", () => {
 						symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
 						name: CONSTANTS.STOCKS.APPLE.NAME,
 						exchange: CONSTANTS.STOCKS.APPLE.EXCHANGE,
-						isin: CONSTANTS.STOCKS.APPLE.ISIN,
+						cik: CONSTANTS.STOCKS.APPLE.CIK,
 						sector: CONSTANTS.STOCKS.APPLE.SECTOR,
 						industry: CONSTANTS.STOCKS.APPLE.INDUSTRY,
 						refreshed_on: expect.any(String),
@@ -182,7 +182,7 @@ describe("Request: GET", () => {
 					CONSTANTS.STOCKS.APPLE.SYMBOL,
 					CONSTANTS.STOCKS.APPLE.NAME,
 					CONSTANTS.STOCKS.APPLE.EXCHANGE,
-					CONSTANTS.STOCKS.APPLE.ISIN,
+					CONSTANTS.STOCKS.APPLE.CIK,
 					CONSTANTS.STOCKS.APPLE.SECTOR,
 					CONSTANTS.STOCKS.APPLE.INDUSTRY,
 				);
@@ -191,7 +191,7 @@ describe("Request: GET", () => {
 					CONSTANTS.STOCKS.BANANA.SYMBOL,
 					CONSTANTS.STOCKS.BANANA.NAME,
 					CONSTANTS.STOCKS.BANANA.EXCHANGE,
-					CONSTANTS.STOCKS.BANANA.ISIN,
+					CONSTANTS.STOCKS.BANANA.CIK,
 					CONSTANTS.STOCKS.BANANA.SECTOR,
 					CONSTANTS.STOCKS.BANANA.INDUSTRY,
 				);
@@ -202,22 +202,22 @@ describe("Request: GET", () => {
 
 				// Add a last_updated so far in the future that the external request cannot trigger
 				await mySQLPool.promise().query(
-					"UPDATE stock SET refreshed_on = ? WHERE isin = ?;",
-					[pastDate, CONSTANTS.STOCKS.APPLE.ISIN,]
+					"UPDATE stock SET refreshed_on = ? WHERE cik = ?;",
+					[pastDate, CONSTANTS.STOCKS.APPLE.CIK,]
 				);
 
 				// Mock the external API response
-				(extAPIDataProviderStock.getStockProfileByIsin as jest.Mock).mockResolvedValue({
+				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValue({
 					...optionalStockValues,
 					symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
 					name: CONSTANTS.STOCKS.APPLE.NAME,
 					exchange: CONSTANTS.STOCKS.APPLE.EXCHANGE,
-					isin: CONSTANTS.STOCKS.APPLE.ISIN,
+					cik: CONSTANTS.STOCKS.APPLE.CIK,
 					sector: CONSTANTS.STOCKS.APPLE.SECTOR,
 					industry: CONSTANTS.STOCKS.APPLE.INDUSTRY,
 				});
 
-				const res = await request(app).get(`/api/stock/read/${CONSTANTS.STOCKS.APPLE.ISIN}`).set(
+				const res = await request(app).get(`/api/stock/read/${CONSTANTS.STOCKS.APPLE.CIK}`).set(
 					"authorization",
 					`Bearer ${token}`
 				);
@@ -226,34 +226,34 @@ describe("Request: GET", () => {
 
 				expect(res.body.refreshed).toBeTruthy();
 
-				expect(extAPIDataProviderStock.getStockProfileByIsin).toHaveBeenCalledTimes(2);
+				expect(extAPIDataProviderStock.getStockProfileByCik).toHaveBeenCalledTimes(2);
 			});
 
-			it("Should update stock name and symbol if ISIN found already in DB..", async () => {
+			it("Should update stock name and symbol if CIK found already in DB..", async () => {
 				const pastDate = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
 
 				await mySQLPool.promise().query(
-					"UPDATE stock SET symbol = ?, name = ?, refreshed_on = ? WHERE isin = ?;",
+					"UPDATE stock SET symbol = ?, name = ?, refreshed_on = ? WHERE cik = ?;",
 					[
 						"FB",
 						"Facebook Inc.",
 						pastDate,
-						CONSTANTS.STOCKS.APPLE.ISIN,
+						CONSTANTS.STOCKS.APPLE.CIK,
 					]
 				);
 
 				// Mock the external API response
-				(extAPIDataProviderStock.getStockProfileByIsin as jest.Mock).mockResolvedValueOnce({
+				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValueOnce({
 					...optionalStockValues,
 					symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
 					name: CONSTANTS.STOCKS.APPLE.NAME,
 					exchange: CONSTANTS.STOCKS.APPLE.EXCHANGE,
-					isin: CONSTANTS.STOCKS.APPLE.ISIN,
+					cik: CONSTANTS.STOCKS.APPLE.CIK,
 					sector: CONSTANTS.STOCKS.APPLE.SECTOR,
 					industry: CONSTANTS.STOCKS.APPLE.INDUSTRY,
 				});
 
-				const readRes = await request(app).get(`/api/stock/read/${CONSTANTS.STOCKS.APPLE.ISIN}`).set(
+				const readRes = await request(app).get(`/api/stock/read/${CONSTANTS.STOCKS.APPLE.CIK}`).set(
 					"authorization",
 					`Bearer ${token}`
 				);
@@ -262,18 +262,18 @@ describe("Request: GET", () => {
 
 				expect(readRes.body.dBStockWithExSymbolFound).toBe(false);
 
-				expect(extAPIDataProviderStock.getStockProfileByIsin).toHaveBeenCalledTimes(1);
+				expect(extAPIDataProviderStock.getStockProfileByCik).toHaveBeenCalledTimes(1);
 
 				const [updatedStock] = await mySQLPool.promise().query<IStock>(
-					"SELECT * FROM stock WHERE isin = ?;",
-					[CONSTANTS.STOCKS.APPLE.ISIN,]
+					"SELECT * FROM stock WHERE cik = ?;",
+					[CONSTANTS.STOCKS.APPLE.CIK,]
 				);
 
 				expect(updatedStock[0].symbol).toBe(CONSTANTS.STOCKS.APPLE.SYMBOL);
 
 				expect(updatedStock[0].name).toBe(CONSTANTS.STOCKS.APPLE.NAME);
 
-				expect(updatedStock[0].isin).toBe(CONSTANTS.STOCKS.APPLE.ISIN);
+				expect(updatedStock[0].cik).toBe(CONSTANTS.STOCKS.APPLE.CIK);
 
 				expect(updatedStock[0].sector).toBe(CONSTANTS.STOCKS.APPLE.SECTOR);
 
@@ -292,17 +292,17 @@ describe("Request: GET", () => {
 				const pastDate = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000);
 
 				await mySQLPool.promise().query(
-					"UPDATE stock SET refreshed_on = ? WHERE isin = ?;",
+					"UPDATE stock SET refreshed_on = ? WHERE cik = ?;",
 					[
 						pastDate,
-						CONSTANTS.STOCKS.APPLE.ISIN,
+						CONSTANTS.STOCKS.APPLE.CIK,
 					]
 				);
 
 				// Mock the external API response
-				(extAPIDataProviderStock.getStockProfileByIsin as jest.Mock).mockResolvedValueOnce({
+				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValueOnce({
 					...optionalStockValues,
-					isin: CONSTANTS.STOCKS.APPLE.ISIN,
+					cik: CONSTANTS.STOCKS.APPLE.CIK,
 					symbol: CONSTANTS.STOCKS.BANANA.SYMBOL,
 					name: CONSTANTS.STOCKS.BANANA.NAME,
 					exchange: CONSTANTS.STOCKS.APPLE.EXCHANGE,
@@ -310,7 +310,7 @@ describe("Request: GET", () => {
 					industry: CONSTANTS.STOCKS.APPLE.INDUSTRY,
 				}).mockResolvedValueOnce({
 					...optionalStockValues,
-					isin: CONSTANTS.STOCKS.BANANA.ISIN,
+					cik: CONSTANTS.STOCKS.BANANA.CIK,
 					symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
 					name: CONSTANTS.STOCKS.APPLE.NAME,
 					exchange: CONSTANTS.STOCKS.APPLE.EXCHANGE,
@@ -319,16 +319,16 @@ describe("Request: GET", () => {
 				});
 
 				const response = await request(app).get(
-					`/api/stock/read/${CONSTANTS.STOCKS.APPLE.ISIN}`
+					`/api/stock/read/${CONSTANTS.STOCKS.APPLE.CIK}`
 				).set("authorization", `Bearer ${token}`);
 
 				expect(response.status).toBe(HTTPStatus.OK);
 
-				expect(extAPIDataProviderStock.getStockProfileByIsin).toHaveBeenCalledTimes(2);
+				expect(extAPIDataProviderStock.getStockProfileByCik).toHaveBeenCalledTimes(2);
 
 				const [formallyAppleIncStock] = await mySQLPool.promise().query<IStock>(
-					"SELECT * FROM stock WHERE isin = ?;",
-					[CONSTANTS.STOCKS.APPLE.ISIN,]
+					"SELECT * FROM stock WHERE cik = ?;",
+					[CONSTANTS.STOCKS.APPLE.CIK,]
 				);
 
 				expect(formallyAppleIncStock[0].symbol).toBe(CONSTANTS.STOCKS.BANANA.SYMBOL);
@@ -340,8 +340,8 @@ describe("Request: GET", () => {
 				expect(formallyAppleIncStock[0].industry).toBe(CONSTANTS.STOCKS.BANANA.INDUSTRY);
 
 				const [formallyBananaIncStock] = await mySQLPool.promise().query<IStock>(
-					"SELECT * FROM stock WHERE isin = ?;",
-					[CONSTANTS.STOCKS.BANANA.ISIN]
+					"SELECT * FROM stock WHERE cik = ?;",
+					[CONSTANTS.STOCKS.BANANA.CIK]
 				);
 
 				expect(formallyBananaIncStock[0].symbol).toBe(CONSTANTS.STOCKS.APPLE.SYMBOL);
@@ -353,7 +353,7 @@ describe("Request: GET", () => {
 				expect(formallyBananaIncStock[0].industry).toBe(CONSTANTS.STOCKS.APPLE.INDUSTRY);
 			});
 
-			it("Should update the symbol and name of an EXISTING stock with an isin equal to the externally received isin..", async () => {
+			it("Should update the symbol and name of an EXISTING stock with an cik equal to the externally received cik..", async () => {
 				/**
 				* @dev Criteria for This Edgecase to Occur
 				* 1) Apple Inc. decides to change their name to Banana Inc.
@@ -368,17 +368,17 @@ describe("Request: GET", () => {
 				const oranceIncIndustry = "Consumer Electronics";
 
 				await mySQLPool.promise().query(
-					"UPDATE stock SET refreshed_on = ? WHERE isin = ?;",
+					"UPDATE stock SET refreshed_on = ? WHERE cik = ?;",
 					[
 						pastDate,
-						CONSTANTS.STOCKS.APPLE.ISIN,
+						CONSTANTS.STOCKS.APPLE.CIK,
 					]
 				);
 
 				// Mock the external API response
-				(extAPIDataProviderStock.getStockProfileByIsin as jest.Mock).mockResolvedValueOnce({
+				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValueOnce({
 					...optionalStockValues,
-					isin: CONSTANTS.STOCKS.APPLE.ISIN,
+					cik: CONSTANTS.STOCKS.APPLE.CIK,
 					symbol: CONSTANTS.STOCKS.BANANA.SYMBOL,
 					name: CONSTANTS.STOCKS.BANANA.NAME,
 					exchange: CONSTANTS.STOCKS.BANANA.EXCHANGE,
@@ -386,7 +386,7 @@ describe("Request: GET", () => {
 					industry: CONSTANTS.STOCKS.BANANA.INDUSTRY,
 				}).mockResolvedValueOnce({
 					...optionalStockValues,
-					isin: CONSTANTS.STOCKS.BANANA.ISIN,
+					cik: CONSTANTS.STOCKS.BANANA.CIK,
 					symbol: oranceIncSymbol,
 					name: oranceIncName,
 					exchange: CONSTANTS.STOCKS.APPLE.EXCHANGE,
@@ -394,21 +394,21 @@ describe("Request: GET", () => {
 					industry: CONSTANTS.STOCKS.BANANA.INDUSTRY,
 				});
 
-				await request(app).get(`/api/stock/read/${CONSTANTS.STOCKS.APPLE.ISIN}`).set(
+				await request(app).get(`/api/stock/read/${CONSTANTS.STOCKS.APPLE.CIK}`).set(
 					"authorization",
 					`Bearer ${token}`
 				).expect(
 					200
 				);
 
-				expect(extAPIDataProviderStock.getStockProfileByIsin).toHaveBeenCalledTimes(2);
+				expect(extAPIDataProviderStock.getStockProfileByCik).toHaveBeenCalledTimes(2);
 
 				const [formallyAppleIncStock] = await mySQLPool.promise().query<IStock>(
 					"SELECT * FROM stock WHERE symbol = ?;",
 					[CONSTANTS.STOCKS.BANANA.SYMBOL]
 				);
 
-				expect(formallyAppleIncStock[0].isin).toBe(CONSTANTS.STOCKS.APPLE.ISIN,);
+				expect(formallyAppleIncStock[0].cik).toBe(CONSTANTS.STOCKS.APPLE.CIK,);
 
 				expect(formallyAppleIncStock[0].symbol).toBe(CONSTANTS.STOCKS.BANANA.SYMBOL);
 
@@ -419,11 +419,11 @@ describe("Request: GET", () => {
 				expect(formallyAppleIncStock[0].industry).toBe(CONSTANTS.STOCKS.BANANA.INDUSTRY);
 
 				const [formallyBananaIncStock] = await mySQLPool.promise().query<IStock>(
-					"SELECT * FROM stock WHERE isin = ?;",
-					[CONSTANTS.STOCKS.BANANA.ISIN]
+					"SELECT * FROM stock WHERE cik = ?;",
+					[CONSTANTS.STOCKS.BANANA.CIK]
 				);
 
-				expect(formallyBananaIncStock[0].isin).toBe(CONSTANTS.STOCKS.BANANA.ISIN);
+				expect(formallyBananaIncStock[0].cik).toBe(CONSTANTS.STOCKS.BANANA.CIK);
 
 				expect(formallyBananaIncStock[0].symbol).toBe(oranceIncSymbol);
 
@@ -442,7 +442,7 @@ describe("Request: GET", () => {
 				CONSTANTS.STOCKS.APPLE.SYMBOL,
 				CONSTANTS.STOCKS.APPLE.NAME,
 				CONSTANTS.STOCKS.APPLE.EXCHANGE,
-				CONSTANTS.STOCKS.APPLE.ISIN,
+				CONSTANTS.STOCKS.APPLE.CIK,
 				CONSTANTS.STOCKS.APPLE.SECTOR,
 				CONSTANTS.STOCKS.APPLE.INDUSTRY,
 			);
@@ -451,7 +451,7 @@ describe("Request: GET", () => {
 				CONSTANTS.STOCKS.APPLE.SYMBOL.substring(0, 2),
 				"Fake Company Name",
 				CONSTANTS.STOCKS.APPLE.EXCHANGE,
-				"FAKE_ISIN",
+				"FAKE_CIK",
 				CONSTANTS.STOCKS.APPLE.SECTOR,
 				CONSTANTS.STOCKS.APPLE.INDUSTRY,
 			);
@@ -472,7 +472,7 @@ describe("Request: GET", () => {
 						symbol: CONSTANTS.STOCKS.APPLE.SYMBOL.substring(0, 2),
 						name: "Fake Company Name",
 						exchange: CONSTANTS.STOCKS.APPLE.EXCHANGE,
-						isin: "FAKE_ISIN",
+						cik: "FAKE_CIK",
 						sector: CONSTANTS.STOCKS.APPLE.SECTOR,
 						industry: CONSTANTS.STOCKS.APPLE.INDUSTRY,
 						refreshed_on: expect.any(String),
@@ -482,7 +482,7 @@ describe("Request: GET", () => {
 						symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
 						name: CONSTANTS.STOCKS.APPLE.NAME,
 						exchange: CONSTANTS.STOCKS.APPLE.EXCHANGE,
-						isin: CONSTANTS.STOCKS.APPLE.ISIN,
+						cik: CONSTANTS.STOCKS.APPLE.CIK,
 						sector: CONSTANTS.STOCKS.APPLE.SECTOR,
 						industry: CONSTANTS.STOCKS.APPLE.INDUSTRY,
 						refreshed_on: expect.any(String),
@@ -498,15 +498,15 @@ describe("Request: GET", () => {
 describe("Request: POST", () => {
 	describe("POST /api/stock/create", () => {
 		describe("Failure Cases", () => {
-			it("Should fail to create a stock if invalid ISIN passed (ticker not found)..", async () => {
-				(extAPIDataProviderStock.getStockProfileByIsin as jest.Mock).mockResolvedValue(null);
+			it("Should fail to create a stock if invalid CIK passed (ticker not found)..", async () => {
+				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValue(null);
 
 				const createRes = await request(app).post("/api/stock/create").set(
 					"authorization",
 					`Bearer ${token}`
 				).send({
 					load: {
-						isin: CONSTANTS.STOCKS.APPLE.ISIN
+						cik: CONSTANTS.STOCKS.APPLE.CIK
 					}
 				});
 
@@ -515,15 +515,15 @@ describe("Request: POST", () => {
 				expect(createRes.body.message).toBe("⚠️ Nothing returned from external source for symbol");
 			});
 
-			it("Should fail to create a stock if invalid ISIN passed (ticker not found)..", async () => {
-				(extAPIDataProviderStock.getStockProfileByIsin as jest.Mock).mockResolvedValue(null);
+			it("Should fail to create a stock if invalid CIK passed (ticker not found)..", async () => {
+				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValue(null);
 
 				const createRes = await request(app).post("/api/stock/create").set(
 					"authorization",
 					`Bearer ${token}`
 				).send({
 					load: {
-						isin: CONSTANTS.STOCKS.APPLE.ISIN
+						cik: CONSTANTS.STOCKS.APPLE.CIK
 					}
 				});
 
@@ -533,8 +533,8 @@ describe("Request: POST", () => {
 			});
 
 			it("Should fail to create a stock if already found in the database..", async () => {
-				(extAPIDataProviderStock.getStockProfileByIsin as jest.Mock).mockResolvedValue({
-					isin: CONSTANTS.STOCKS.APPLE.ISIN,
+				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValue({
+					cik: CONSTANTS.STOCKS.APPLE.CIK,
 					symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
 					name: CONSTANTS.STOCKS.APPLE.NAME,
 					exchange: CONSTANTS.STOCKS.APPLE.EXCHANGE,
@@ -546,7 +546,7 @@ describe("Request: POST", () => {
 					CONSTANTS.STOCKS.APPLE.SYMBOL,
 					CONSTANTS.STOCKS.APPLE.NAME,
 					CONSTANTS.STOCKS.APPLE.EXCHANGE,
-					CONSTANTS.STOCKS.APPLE.ISIN,
+					CONSTANTS.STOCKS.APPLE.CIK,
 					CONSTANTS.STOCKS.APPLE.SECTOR,
 					CONSTANTS.STOCKS.APPLE.INDUSTRY,
 				);
@@ -556,7 +556,7 @@ describe("Request: POST", () => {
 					`Bearer ${token}`
 				).send({
 					load: {
-						isin: CONSTANTS.STOCKS.APPLE.ISIN
+						cik: CONSTANTS.STOCKS.APPLE.CIK
 					}
 				});
 
@@ -568,9 +568,9 @@ describe("Request: POST", () => {
 
 		describe("Success Cases", () => {
 			it("Should create a stock if it doesnt exist already..", async () => {
-				(extAPIDataProviderStock.getStockProfileByIsin as jest.Mock).mockResolvedValue({
+				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValue({
 					...optionalStockValues,
-					isin: CONSTANTS.STOCKS.APPLE.ISIN,
+					cik: CONSTANTS.STOCKS.APPLE.CIK,
 					symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
 					name: CONSTANTS.STOCKS.APPLE.NAME,
 					exchange: CONSTANTS.STOCKS.APPLE.EXCHANGE,
@@ -583,7 +583,7 @@ describe("Request: POST", () => {
 					`Bearer ${token}`
 				).send({
 					load: {
-						isin: CONSTANTS.STOCKS.APPLE.ISIN
+						cik: CONSTANTS.STOCKS.APPLE.CIK
 					}
 				});
 
@@ -611,8 +611,8 @@ describe("Request: POST", () => {
 			});
 
 			it("Should fail to create a stock if already found in the database..", async () => {
-				(extAPIDataProviderStock.getStockProfileByIsin as jest.Mock).mockResolvedValue({
-					isin: CONSTANTS.STOCKS.APPLE.ISIN,
+				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValue({
+					cik: CONSTANTS.STOCKS.APPLE.CIK,
 					symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
 					name: CONSTANTS.STOCKS.APPLE.NAME,
 					exchange: CONSTANTS.STOCKS.APPLE.EXCHANGE,
@@ -624,7 +624,7 @@ describe("Request: POST", () => {
 					CONSTANTS.STOCKS.APPLE.SYMBOL,
 					CONSTANTS.STOCKS.APPLE.NAME,
 					CONSTANTS.STOCKS.APPLE.EXCHANGE,
-					CONSTANTS.STOCKS.APPLE.ISIN,
+					CONSTANTS.STOCKS.APPLE.CIK,
 					CONSTANTS.STOCKS.APPLE.SECTOR,
 					CONSTANTS.STOCKS.APPLE.INDUSTRY,
 				);
@@ -648,7 +648,7 @@ describe("Request: POST", () => {
 			it("Should create a stock if it doesnt exist already..", async () => {
 				(extAPIDataProviderStock.getStockProfileBySymbol as jest.Mock).mockResolvedValue({
 					...optionalStockValues,
-					isin: CONSTANTS.STOCKS.APPLE.ISIN,
+					cik: CONSTANTS.STOCKS.APPLE.CIK,
 					symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
 					name: CONSTANTS.STOCKS.APPLE.NAME,
 					exchange: CONSTANTS.STOCKS.APPLE.EXCHANGE,
@@ -668,46 +668,6 @@ describe("Request: POST", () => {
 				expect(createRes.body.message).toBe("✅ Created stock");
 
 				expect(createRes.statusCode).toBe(HTTPStatus.CREATED);
-			});
-		});
-	});
-
-	describe("DELETE /api/stock/:isin", () => {
-		beforeEach(async () => {
-			await insertStock(
-				CONSTANTS.STOCKS.APPLE.SYMBOL,
-				CONSTANTS.STOCKS.APPLE.NAME,
-				CONSTANTS.STOCKS.APPLE.EXCHANGE,
-				CONSTANTS.STOCKS.APPLE.ISIN,
-				CONSTANTS.STOCKS.APPLE.SECTOR,
-				CONSTANTS.STOCKS.APPLE.INDUSTRY,
-			);
-		});
-
-		describe("Failure Cases", () => {
-			it("requires authentication", async () => {
-				await request(app).delete("/api/stock/ISIN").send().expect(401);
-			});
-		});
-
-		describe("Success Cases", () => {
-			it("deletes stock successfully", async () => {
-				const [assets]: any[] = await mySQLPool.promise().query("SELECT * FROM stock;");
-
-				expect(assets.length).toBe(1);
-
-				const deleteRes = await request(app).delete(`/api/stock/${assets[0].isin}`).set(
-					"authorization",
-					`Bearer ${token}`
-				).send();
-
-				expect(deleteRes.text).toBe("Deleted stock");
-
-				expect(deleteRes.statusCode).toBe(HTTPStatus.OK);
-
-				const [deleted]: any[] = await mySQLPool.promise().query("SELECT * FROM stock;");
-
-				expect(deleted.length).toBe(0);
 			});
 		});
 	});

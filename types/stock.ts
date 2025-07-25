@@ -2,7 +2,7 @@
 
 type StockCreate = Load & {
 	exchange: string;
-	isin: string;
+	cik: string;
 	name?: string;
 	symbol?: string;
 };
@@ -13,6 +13,10 @@ type StockSearchQuery = {
 	dBStockWithExSymbolFound: boolean,
 }
 
+type ResponseStockCandle1m = {
+
+}
+
 type StockDelete = Load & {
-	stock_isin: string,
+	stock_cik: string,
 }

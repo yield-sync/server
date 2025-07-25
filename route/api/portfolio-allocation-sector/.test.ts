@@ -23,7 +23,7 @@ const PASSWORD: string = "testpassword!";
 const PORTFOLIO_NAME: string = "my-portfolio";
 
 let token: string;
-let stock_isin: string;
+let stock_cik: string;
 let portfolio_id: string;
 let app: express.Express;
 let mySQLPool: mysql.Pool;
@@ -111,7 +111,7 @@ beforeEach(async () => {
 	portfolio_id = portfolios[0].id;
 
 	await mySQLPool.promise().query(
-		"INSERT INTO stock (symbol, name, exchange, isin, sector, industry) VALUES (?, ?, ?, ?, ?, ?);",
+		"INSERT INTO stock (symbol, name, exchange, cik, sector, industry) VALUES (?, ?, ?, ?, ?, ?);",
 		[
 			ASSET_SYMBOL,
 			ASSET_NAME,
@@ -123,10 +123,10 @@ beforeEach(async () => {
 	);
 
 	const [assets]: MySQLQueryResult = await mySQLPool.promise().query(
-		"SELECT isin FROM stock WHERE name = ?;", [ASSET_NAME]
+		"SELECT cik FROM stock WHERE name = ?;", [ASSET_NAME]
 	);
 
-	stock_isin = assets[0].isin;
+	stock_cik = assets[0].cik;
 });
 
 afterAll(async () => {

@@ -53,6 +53,21 @@ const queries: string[] = [
 			UNIQUE(email)
 		)
 	`,
+	// stock_candles
+	`
+		CREATE TABLE IF NOT EXISTS stock_candle_1m (
+			id BIGINT AUTO_INCREMENT PRIMARY KEY,
+			symbol VARCHAR(16) NOT NULL,
+			open DOUBLE NOT NULL,
+			close DOUBLE NOT NULL,
+			high DOUBLE NOT NULL,
+			low DOUBLE NOT NULL,
+			volume BIGINT NOT NULL,
+			start DATETIME NOT NULL,
+			end DATETIME NOT NULL,
+			UNIQUE KEY unique_candle (symbol, start)
+		);
+	`,
 
 	/*
 	* ********************
@@ -75,7 +90,7 @@ const queries: string[] = [
 	// stock
 	`
 		CREATE TABLE IF NOT EXISTS stock (
-			isin VARCHAR(12) NOT NULL UNIQUE PRIMARY KEY,
+			cik VARCHAR(12) NOT NULL UNIQUE PRIMARY KEY,
 
 			symbol VARCHAR(12) NOT NULL UNIQUE,
 
@@ -132,20 +147,26 @@ const queries: string[] = [
 		CREATE TABLE IF NOT EXISTS portfolio_asset (
 			id INT NOT NULL AUTO_INCREMENT,
 			portfolio_id INT NOT NULL,
+
 			cryptocurrency_id VARCHAR(255),
-			stock_isin VARCHAR(12),
+
+			stock_cik VARCHAR(12),
+
 			percent_allocation DECIMAL(5,2) NOT NULL DEFAULT 0.00 CHECK (percent_allocation BETWEEN 0.00 AND 100.00),
 			balance DECIMAL(20,8) NOT NULL DEFAULT 0 CHECK (balance >= 0),
 			created DATETIME DEFAULT CURRENT_TIMESTAMP,
+
+			sector_override VARCHAR(255) DEFAULT NULL,
 
 			PRIMARY KEY (id),
 
 			FOREIGN KEY (portfolio_id) REFERENCES portfolio(id) ON DELETE CASCADE,
 			FOREIGN KEY (cryptocurrency_id) REFERENCES cryptocurrency(id) ON DELETE CASCADE,
-			FOREIGN KEY (stock_isin) REFERENCES stock(isin) ON DELETE CASCADE,
+			FOREIGN KEY (stock_cik) REFERENCES stock(cik) ON DELETE CASCADE,
+			FOREIGN KEY (sector_override) REFERENCES sector(sector) ON DELETE CASCADE,
 
 			UNIQUE KEY unique_portfolio_cryptocurrency (portfolio_id, cryptocurrency_id),
-			UNIQUE KEY unique_portfolio_stock (portfolio_id, stock_isin)
+			UNIQUE KEY unique_portfolio_stock (portfolio_id, stock_cik)
 		);
 	`,
 	// portfolio_allocation_sector
@@ -249,16 +270,29 @@ const queries: string[] = [
 			('Communication Services'),
 			('Consumer Cyclical'),
 			('Consumer Defensive'),
-			('Decentralized Protocol'),
 			('Energy'),
 			('Financial Services'),
 			('Healthcare'),
 			('Industrials'),
 			('Macro'),
-			('Other'),
 			('Real Estate'),
 			('Technology'),
-			('Utilities')
+			('Utilities'),
+
+			('Decentralized Exchange'),
+			('Decentralized Exchange Derivatives'),
+			('Decentralized Infrastructure'),
+			('Decentralized Insurance'),
+			('Decentralized Lending'),
+			('Decentralized Macro'),
+			('Layer Bridge'),
+			('Layer 1'),
+			('Layer 2'),
+			('Liquid Staked Derivatives'),
+			('Oracle'),
+			('Synthetic Assets'),
+
+			('Other')
 		;
 	`,
 	`
@@ -434,7 +468,7 @@ const queries: string[] = [
 			('Decentralized Protocol'),
 			('Stablecoin')
 		;
-	`
+	`,
 ];
 
 
@@ -468,11 +502,11 @@ export const dBBuilder = async (mySQLPool: mysql.Pool, dBName: string, reset: bo
 };
 
 /**
-* @notice This is the function to build the production SQL DB
+* @notice This is the function to build the SQL DB
 */
-export async function dBBuilderProduction(overwrite: boolean)
+export async function dBBuilderProduction()
 {
-	console.log("[dBBuilderProduction] Initializing production SQL database..");
+	console.log("[db-builder] Initializing SQL database..");
 
 	if (
 		!config.app.database.host ||
@@ -495,7 +529,7 @@ export async function dBBuilderProduction(overwrite: boolean)
 		queueLimit: 0,
 	}).on("connection", (connection) =>
 	{
-		console.log("[info] ✅ Successfully connected to the MySQL Database");
+		console.log("[db-builder] ✅ Successfully connected to the MySQL Database");
 	}).on("error", (err) =>
 	{
 		console.error("[error] MySQL Pool:", err);
@@ -503,20 +537,10 @@ export async function dBBuilderProduction(overwrite: boolean)
 
 	try
 	{
-		// Drop and recreate the database if overwrite is requested or if it doesn't exist
-		if (overwrite)
-		{
-			await mySQLPool.promise().query("DROP DATABASE IF EXISTS ??;", [
-				config.app.database.name,
-			]);
-
-			console.log(`[info] Database "${config.app.database.name}" dropped.`);
-		}
-
 		// Create the database and run the queries
 		await dBBuilder(mySQLPool, config.app.database.name);
 
-		console.log(`[info] Database "${config.app.database.name}" created.`);
+		console.log(`[db-builder] Database "${config.app.database.name}" created.`);
 	}
 	catch (error)
 	{

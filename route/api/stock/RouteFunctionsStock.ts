@@ -19,20 +19,20 @@ export default class RouteFunctionsStock
 
 
 	/**
-	* Create new stock by a provided ISIN
-	* @param isin {string}
+	* Create new stock by a provided CIK
+	* @param cik {string}
 	* @returns Promise object of stock
 	*/
-	public createNewStockByIsin = async (isin: string): Promise<IStock> =>
+	public createNewStockByCik = async (cik: string): Promise<IStock> =>
 	{
-		const dBAsset: IStock[] = await this.dBHandlerStock.getStockByIsin(isin);
+		const dBAsset: IStock[] = await this.dBHandlerStock.getStockByCik(cik);
 
 		if (dBAsset.length > 0)
 		{
 			throw new Error("Stock already exists");
 		}
 
-		const externalStock: IStock = await extAPIDataProviderStock.getStockProfileByIsin(isin);
+		const externalStock: IStock = await extAPIDataProviderStock.getStockProfileByCik(cik);
 
 		if (!externalStock)
 		{
@@ -73,12 +73,12 @@ export default class RouteFunctionsStock
 	/**
 	* Refresh the stock data
 	* @notice Utilizes external API
-	* @param isin {string}
+	* @param cik {string}
 	* @returns Promise object
 	*/
-	public refreshStock = async (isin: string): Promise<{dBStockWithExSymbolFound: boolean}> =>
+	public refreshStock = async (cik: string): Promise<{dBStockWithExSymbolFound: boolean}> =>
 	{
-		let externalStock: IStock = await extAPIDataProviderStock.getStockProfileByIsin(isin);
+		let externalStock: IStock = await extAPIDataProviderStock.getStockProfileByCik(cik);
 
 		if (!externalStock)
 		{
@@ -97,10 +97,10 @@ export default class RouteFunctionsStock
 			dBStockWithExSymbolFound = true;
 
 			// Set the symbol of the stock that was provided from the external source (if it exists) to "0" (unknown)
-			await this.dBHandlerStock.markStockSymbolUnknown(stockWithExternallyProvidedSymbol[0].isin);
+			await this.dBHandlerStock.markStockSymbolUnknown(stockWithExternallyProvidedSymbol[0].cik);
 		}
 
-		// Stock with ISIN provided from external source already exists -> Update it
+		// Stock with CIK provided from external source already exists -> Update it
 		await this.dBHandlerStock.updateStock(externalStock);
 
 		await this.dBHandlerStock.updateRefreshedOn(externalStock);
@@ -108,17 +108,17 @@ export default class RouteFunctionsStock
 		if (stockWithExternallyProvidedSymbol.length > 0)
 		{
 			// Set the symbol of the stock that was provided from the external source (if it exists) to "0" (unknown)
-			await this.dBHandlerStock.markStockSymbolUnknown(stockWithExternallyProvidedSymbol[0].isin);
+			await this.dBHandlerStock.markStockSymbolUnknown(stockWithExternallyProvidedSymbol[0].cik);
 
-			const externalSearchForDBStockISIN: IStock = await extAPIDataProviderStock.getStockProfileByIsin(
-				stockWithExternallyProvidedSymbol[0].isin
+			const externalSearchForDBstockCik: IStock = await extAPIDataProviderStock.getStockProfileByCik(
+				stockWithExternallyProvidedSymbol[0].cik
 			);
 
-			if (externalSearchForDBStockISIN)
+			if (externalSearchForDBstockCik)
 			{
-				await this.dBHandlerStock.updateStock(externalSearchForDBStockISIN);
+				await this.dBHandlerStock.updateStock(externalSearchForDBstockCik);
 
-				await this.dBHandlerStock.updateRefreshedOn(externalSearchForDBStockISIN);
+				await this.dBHandlerStock.updateRefreshedOn(externalSearchForDBstockCik);
 			}
 		}
 

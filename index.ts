@@ -1,7 +1,3 @@
-class InitializationError extends
-	Error
-{}
-
 import bodyParser from "body-parser";
 import history from "connect-history-api-fallback";
 import cors from "cors";
@@ -10,8 +6,8 @@ import http from "http";
 import mysql from "mysql2";
 
 import config from "./config";
-import { INTERNAL_SERVER_ERROR, HTTPStatus } from "./constants";
 import rateLimiter from "./rate-limiter";
+import webSocketStockFeed from "./websocket-stock-feed";
 import routeApi from "./route/api";
 import routeApiCryptocurrency from "./route/api/cryptocurrency";
 import routeApiPortfolio from "./route/api/portfolio";
@@ -19,7 +15,19 @@ import routeApiPortfolioAllocationSector from "./route/api/portfolio-allocation-
 import routeApiPortfolioAsset from "./route/api/portfolio-asset";
 import routeApiSector from "./route/api/sector";
 import routeApiStock from "./route/api/stock";
+import routeApiStockCandle1m from "./route/api/stock_candle_1m";
 import routeApiUser from "./route/api/user";
+
+import { INTERNAL_SERVER_ERROR, HTTPStatus } from "./constants";
+
+
+class InitializationError extends
+	Error
+{}
+
+class WebsocketStockFeedError extends
+	Error
+{}
 
 
 if (
@@ -50,6 +58,10 @@ const MYSQL_POOL: mysql.Pool = mysql.createPool({
 	console.error("MySQL Create Pool Error:", err);
 });
 
+webSocketStockFeed(MYSQL_POOL).catch((err) =>
+{
+	throw new WebsocketStockFeedError(`❌ WebSocket Stock Feed Error: ${err}`);
+});
 
 http.createServer(
 	express().use(
@@ -92,11 +104,14 @@ http.createServer(
 		"/api/portfolio-asset",
 		routeApiPortfolioAsset(MYSQL_POOL)
 	).use(
+		"/api/sector",
+		routeApiSector(MYSQL_POOL)
+	).use(
 		"/api/stock",
 		routeApiStock(MYSQL_POOL)
 	).use(
-		"/api/sector",
-		routeApiSector(MYSQL_POOL)
+		"/api/stock-candle-1m",
+		routeApiStockCandle1m(MYSQL_POOL)
 	).use(
 		"/api/user",
 		routeApiUser(MYSQL_POOL)
