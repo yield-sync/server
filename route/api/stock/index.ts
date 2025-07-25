@@ -23,6 +23,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		* @param id {string}
 		*/
 		"/read/:cik",
+		userToken.userTokenDecode(mySQLPool),
 		async (req: express.Request, res: express.Response) =>
 		{
 			const now: number = (new Date()).getTime();
@@ -106,6 +107,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		* @param query {string} to search for
 		*/
 		"/search/:query",
+		userToken.userTokenDecode(mySQLPool),
 		async (req: express.Request, res: express.Response) =>
 		{
 			let response: {
@@ -150,6 +152,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		* @param cik {string}
 		*/
 		"/create",
+		userToken.userTokenDecode(mySQLPool),
 		async (req: express.Request, res: express.Response) =>
 		{
 			try
@@ -198,6 +201,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		* @param symbol {string}
 		*/
 		"/create-by-symbol",
+		userToken.userTokenDecode(mySQLPool),
 		async (req: express.Request, res: express.Response) =>
 		{
 			try
