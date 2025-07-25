@@ -1,6 +1,8 @@
 import express from "express";
 import mysql from "mysql2";
 
+import userToken from "../../../middleware/user-token";
+
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "../../../constants";
 import DBHandlerStockCandle1m from "../../../db-handler/DBHandlerStockCandle1m";
 import { sanitizeSymbolQuery } from "../../../util/sanitizer";
@@ -18,6 +20,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		* @param symbol {string} - The stock symbol to fetch candles for
 		*/
 		"/read/:symbol",
+		userToken.userTokenDecode(mySQLPool),
 		async (req: express.Request, res: express.Response) =>
 		{
 			let response: ResponseStockCandle1m = {

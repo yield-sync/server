@@ -247,6 +247,15 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		"/create",
 		async (req: express.Request, res: express.Response) =>
 		{
+			if (process.env.ALLOW_USER_CREATION !== "true")
+			{
+				res.status(HTTPStatus.SERVICE_UNAVAILABLE).json({
+					message: "❌ Creating a user is not available at the moment. Please try again later.",
+				});
+
+				return;
+			}
+
 			const { email, password, }: UserCreate = req.body.load;
 
 			try
