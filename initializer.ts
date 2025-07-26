@@ -33,11 +33,12 @@ async function main()
 	}
 
 	if (
-		!config.app.database.host ||
-		!config.app.database.name ||
-		!config.app.database.password ||
-		!config.port ||
-		!config.app.database.user
+		!config.app.database.url && (
+			!config.app.database.host ||
+			!config.app.database.name ||
+			!config.app.database.password ||
+			!config.app.database.user
+		)
 	)
 	{
 		throw new InitializerError("Missing SQL database connection values");

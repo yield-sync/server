@@ -21,7 +21,6 @@ import routeApiStockCandle1m from "./route/api/stock_candle_1m";
 import routeApiUser from "./route/api/user";
 
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "./constants";
-import { connect } from "http2";
 
 
 class InitializationError extends

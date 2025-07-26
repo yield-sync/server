@@ -3,6 +3,7 @@ class DBBuilderError extends
 {}
 
 import mysql from "mysql2";
+import type { PoolOptions } from "mysql2/promise";
 
 import config from "../config";
 import { stockExchanges } from "../constants";
@@ -509,25 +510,33 @@ export async function dBBuilderProduction()
 	console.log("[db-builder] Initializing SQL database..");
 
 	if (
-		!config.app.database.host ||
-		!config.app.database.name ||
-		!config.app.database.password ||
-		!config.port ||
-		!config.app.database.user
+		!config.app.database.url && (
+			!config.app.database.host ||
+			!config.app.database.name ||
+			!config.app.database.password ||
+			!config.app.database.user
+		)
 	)
 	{
 		throw new DBBuilderError("Missing SQL database connection values");
 	}
 
-	const mySQLPool: mysql.Pool = mysql.createPool({
-		host: config.app.database.host,
-		password: config.app.database.password,
-		port: Number(config.app.database.port),
-		user: config.app.database.user,
-		waitForConnections: true,
-		connectionLimit: 10,
-		queueLimit: 0,
-	}).on("connection", (connection) =>
+const connectionInput: string | PoolOptions = config.app.database.url ? config.app.database.url : {
+	host: config.app.database.host,
+	database: config.app.database.name,
+	password: config.app.database.password,
+	port: Number(config.app.database.port),
+	user: config.app.database.user,
+	waitForConnections: true,
+	connectionLimit: 10,
+	queueLimit: 0,
+}
+
+const mySQLPool: mysql.Pool = typeof connectionInput === "string" ? mysql.createPool(
+	connectionInput
+) : mysql.createPool(
+	connectionInput as PoolOptions
+).on("connection", (connection) =>
 	{
 		console.log("[db-builder] ✅ Successfully connected to the MySQL Database");
 	}).on("error", (err) =>
