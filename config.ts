@@ -35,6 +35,7 @@ export default
 		},
 
 		database: {
+			url: process.env.APP__DATABASE__URL || null,
 			host: process.env.APP__DATABASE__HOST,
 			user: process.env.APP__DATABASE__USER,
 			password: process.env.APP__DATABASE__PASSWORD,

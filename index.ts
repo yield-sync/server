@@ -5,6 +5,8 @@ import express from "express";
 import http from "http";
 import mysql from "mysql2";
 
+import type { PoolOptions } from "mysql2/promise";
+
 import config from "./config";
 import rateLimiter from "./rate-limiter";
 import webSocketStockFeed from "./websocket-stock-feed";
@@ -19,6 +21,7 @@ import routeApiStockCandle1m from "./route/api/stock_candle_1m";
 import routeApiUser from "./route/api/user";
 
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "./constants";
+import { connect } from "http2";
 
 
 class InitializationError extends
@@ -30,18 +33,24 @@ class WebsocketStockFeedError extends
 {}
 
 
-if (
-	!config.app.database.host ||
-	!config.app.database.name ||
-	!config.app.database.password ||
-	!config.port ||
-	!config.app.database.user
-)
+if (!config.port)
 {
-	throw new InitializationError("Missing required configuration values");
+	throw new InitializationError("Missing required port configuration value");
 }
 
-const MYSQL_POOL: mysql.Pool = mysql.createPool({
+if (
+	!config.app.database.url && (
+		!config.app.database.host ||
+		!config.app.database.name ||
+		!config.app.database.password ||
+		!config.app.database.user
+	)
+)
+{
+	throw new InitializationError("Missing required database configuration values");
+}
+
+const connectionInput: string | PoolOptions = config.app.database.url ? config.app.database.url : {
 	host: config.app.database.host,
 	database: config.app.database.name,
 	password: config.app.database.password,
@@ -50,7 +59,16 @@ const MYSQL_POOL: mysql.Pool = mysql.createPool({
 	waitForConnections: true,
 	connectionLimit: 10,
 	queueLimit: 0,
-}).on("connection", (connection) =>
+}
+
+const MYSQL_POOL: mysql.Pool = typeof connectionInput === "string" ? mysql.createPool(
+	connectionInput
+) : mysql.createPool(
+	connectionInput as PoolOptions
+);
+
+
+MYSQL_POOL.on("connection", (connection) =>
 {
 	console.log("✅ Server successfully connected to the MySQL Database");
 }).on("error", (err) =>
