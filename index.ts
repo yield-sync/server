@@ -65,10 +65,7 @@ const MYSQL_POOL: mysql.Pool = typeof connectionInput === "string" ? mysql.creat
 	connectionInput
 ) : mysql.createPool(
 	connectionInput as PoolOptions
-);
-
-
-MYSQL_POOL.on("connection", (connection) =>
+).on("connection", (connection) =>
 {
 	console.log("✅ Server successfully connected to the MySQL Database");
 }).on("error", (err) =>
