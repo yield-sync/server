@@ -1,10 +1,13 @@
+type SupportedCandleInterval = 3 | 5 | 15 | 60 | 1440;
+
+
 import mysql from "mysql2";
 
 import { DateTime } from "luxon";
 
-type SupportedCandleInterval = 3 | 5 | 15 | 60 | 1440;
 
 const SUPPORTED_INTERVALS: SupportedCandleInterval[] = [3, 5, 15, 60, 1440];
+const DELAY: number = 15 * 60 * 1000;
 
 
 async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: SupportedCandleInterval)
@@ -24,17 +27,21 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: Supported
 	{
 		const today = new Date();
 		today.setUTCHours(0, 0, 0, 0);
-		start = today.getTime();
-		end = start + 1440 * 60 * 1000;
+		start = today.getTime() - DELAY;
+		end = start + candleInterval * 60 * 1000;
 	}
 	else
 	{
 		now.setSeconds(0, 0);
-		end = now.getTime();
+		end = now.getTime() - DELAY;
 		start = end - candleInterval * 60 * 1000;
 	}
 
-	console.log("Running candle generation for:", candleInterval, "Start (ms):", start, "End (ms):", end);
+	console.log(
+		"Running candle generation for:", candleInterval,
+		"Start (ms):", start, "End (ms):", end,
+		"Start:", new Date(start).toLocaleString(), "End:", new Date(end).toLocaleString()
+	);
 
 	// Aggregate Xm candles into Xm candles for each symbol
 	const [symbols]: any[] = await mySQLPool.promise().query("SELECT DISTINCT symbol FROM stock_candle_1m");
@@ -275,17 +282,12 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: Supported
 
 		const volume = candles.reduce((sum, c) => sum + c.volume, 0);
 
-		if (symbol == "AAPL")
-		{
-			console.log("Stock Candle Generator:", candles, symbol, open, close, high, low, volume);
-		}
-
 		await mySQLPool.promise().query(
 			insertIntoQuery,
 			[symbol, open, close, high, low, volume, start, end, Math.floor(start / 1000), Math.floor(end / 1000)]
 		);
 
-		await mySQLPool.promise().query(deleteFromQuery, [symbol, symbol, 30]);
+		await mySQLPool.promise().query(deleteFromQuery, [symbol, symbol, 1440]);
 	}
 }
 
