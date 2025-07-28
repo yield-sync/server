@@ -14,8 +14,6 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: Supported
 		throw new Error(`Unsupported candleInterval: ${candleInterval}. Supported intervals: ${SUPPORTED_INTERVALS.join(", ")}`);
 	}
 
-	console.log("Running candle generation for:", candleInterval);
-
 	let end;
 	let start;
 
@@ -36,8 +34,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: Supported
 		start = end - candleInterval * 60 * 1000;
 	}
 
-	console.log("Start (ms):", start);
-	console.log("End (ms):", end);
+	console.log("Running candle generation for:", candleInterval, "Start (ms):", start, "End (ms):", end);
 
 	// Aggregate Xm candles into Xm candles for each symbol
 	const [symbols]: any[] = await mySQLPool.promise().query("SELECT DISTINCT symbol FROM stock_candle_1m");
