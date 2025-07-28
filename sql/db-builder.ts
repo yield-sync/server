@@ -67,7 +67,7 @@ const queries: string[] = [
 			start DATETIME NOT NULL,
 			end DATETIME NOT NULL,
 			unix_ms_start BIGINT NOT NULL,
-        	unix_ms_end BIGINT NOT NULL,
+			unix_ms_end BIGINT NOT NULL,
 			UNIQUE KEY unique_candle (symbol, unix_ms_start)
 		);
 	`,
