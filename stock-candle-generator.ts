@@ -1,19 +1,41 @@
 import mysql from "mysql2";
 
+import { DateTime } from "luxon";
 
-async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: number)
+type SupportedCandleInterval = 3 | 5 | 15 | 60 | 1440;
+
+const SUPPORTED_INTERVALS: SupportedCandleInterval[] = [3, 5, 15, 60, 1440];
+
+
+async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: SupportedCandleInterval)
 {
-	// Get the current time and round down to the nearest minute (00 seconds)
-	const now = new Date();
-	now.setSeconds(0, 0);
-
-	// End = current rounded minute in ms
-	const end = now.getTime();
-
-	// Start = (candleInterval) minutes before, in ms
-	const start = end - candleInterval * 60 * 1000;
+	if (!SUPPORTED_INTERVALS.includes(candleInterval))
+	{
+		throw new Error(`Unsupported candleInterval: ${candleInterval}. Supported intervals: ${SUPPORTED_INTERVALS.join(", ")}`);
+	}
 
 	console.log("Running candle generation for:", candleInterval);
+
+	let end;
+	let start;
+
+	// Get the current time and round down to the nearest minute (00 seconds)
+	const now = new Date();
+
+	if (candleInterval === 1440)
+	{
+		const today = new Date();
+		today.setUTCHours(0, 0, 0, 0);
+		start = today.getTime();
+		end = start + 1440 * 60 * 1000;
+	}
+	else
+	{
+		now.setSeconds(0, 0);
+		end = now.getTime();
+		start = end - candleInterval * 60 * 1000;
+	}
+
 	console.log("Start (ms):", start);
 	console.log("End (ms):", end);
 
@@ -24,17 +46,225 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: number)
 	{
 		const symbol = row.symbol;
 
-		const [candles]: any[] = await mySQLPool.promise().query(
-		`
-			SELECT *
-			FROM stock_candle_1m
-			WHERE symbol = ?
-			AND unix_ms_start >= ?
-			AND unix_ms_end < ?
-			ORDER BY unix_ms_start ASC
-		`,
-			[symbol, start, end]
-		);
+		let candleSourceQuery: string;
+		let insertIntoQuery: string;
+		let deleteFromQuery: string;
+
+		switch (candleInterval)
+		{
+			case 3:
+				candleSourceQuery = `
+					SELECT *
+					FROM stock_candle_1m
+					WHERE symbol = ?
+					AND unix_ms_start >= ?
+					AND unix_ms_end < ?
+					ORDER BY unix_ms_start ASC
+				`;
+
+				insertIntoQuery = `
+					INSERT INTO stock_candle_3m (
+						symbol,
+						open,
+						close,
+						high,
+						low,
+						volume,
+						unix_ms_start,
+						unix_ms_end,
+						start,
+						end
+					)
+					VALUES
+						(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
+					;
+				`;
+
+				deleteFromQuery = `
+					DELETE FROM
+						stock_candle_3m
+					WHERE
+						symbol = ?
+					AND id NOT IN (
+						SELECT id FROM (
+							SELECT id FROM stock_candle_3m WHERE symbol = ? ORDER BY unix_ms_start DESC LIMIT ?
+						) AS recent
+					);
+				`;
+
+				break;
+			case 5:
+				candleSourceQuery = `
+					SELECT *
+					FROM stock_candle_1m
+					WHERE symbol = ?
+					AND unix_ms_start >= ?
+					AND unix_ms_end < ?
+					ORDER BY unix_ms_start ASC
+				`;
+
+				insertIntoQuery = `
+					INSERT INTO stock_candle_5m (
+						symbol,
+						open,
+						close,
+						high,
+						low,
+						volume,
+						unix_ms_start,
+						unix_ms_end,
+						start,
+						end
+					)
+					VALUES
+						(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
+					;
+				`;
+
+				deleteFromQuery = `
+					DELETE FROM
+						stock_candle_5m
+					WHERE
+						symbol = ?
+					AND id NOT IN (
+						SELECT id FROM (
+							SELECT id FROM stock_candle_5m WHERE symbol = ? ORDER BY unix_ms_start DESC LIMIT ?
+						) AS recent
+					);
+				`;
+
+				break;
+
+			case 15:
+				candleSourceQuery = `
+					SELECT *
+					FROM stock_candle_5m
+					WHERE symbol = ?
+					AND unix_ms_start >= ?
+					AND unix_ms_end < ?
+					ORDER BY unix_ms_start ASC
+				`;
+
+				insertIntoQuery = `
+					INSERT INTO stock_candle_15m (
+						symbol,
+						open,
+						close,
+						high,
+						low,
+						volume,
+						unix_ms_start,
+						unix_ms_end,
+						start,
+						end
+					)
+					VALUES
+						(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
+					;
+				`;
+
+				deleteFromQuery = `
+					DELETE FROM
+						stock_candle_15m
+					WHERE
+						symbol = ?
+					AND id NOT IN (
+						SELECT id FROM (
+							SELECT id FROM stock_candle_15m WHERE symbol = ? ORDER BY unix_ms_start DESC LIMIT ?
+						) AS recent
+					);
+				`;
+
+				break;
+
+			case 60:
+				candleSourceQuery = `
+					SELECT *
+					FROM stock_candle_15m
+					WHERE symbol = ?
+					AND unix_ms_start >= ?
+					AND unix_ms_end < ?
+					ORDER BY unix_ms_start ASC
+				`;
+
+				insertIntoQuery = `
+					INSERT INTO stock_candle_60m (
+						symbol,
+						open,
+						close,
+						high,
+						low,
+						volume,
+						unix_ms_start,
+						unix_ms_end,
+						start,
+						end
+					)
+					VALUES
+						(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
+					;
+				`;
+
+				deleteFromQuery = `
+					DELETE FROM
+						stock_candle_60m
+					WHERE
+						symbol = ?
+					AND id NOT IN (
+						SELECT id FROM (
+							SELECT id FROM stock_candle_60m WHERE symbol = ? ORDER BY unix_ms_start DESC LIMIT ?
+						) AS recent
+					);
+				`;
+
+				break;
+
+			case 1440:
+				candleSourceQuery = `
+					SELECT *
+					FROM stock_candle_60m
+					WHERE symbol = ?
+					AND unix_ms_start >= ?
+					AND unix_ms_end < ?
+					ORDER BY unix_ms_start ASC
+				`;
+
+				insertIntoQuery = `
+					INSERT INTO stock_candle_1440m (
+						symbol,
+						open,
+						close,
+						high,
+						low,
+						volume,
+						unix_ms_start,
+						unix_ms_end,
+						start,
+						end
+					)
+					VALUES
+						(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
+					;
+				`;
+
+				deleteFromQuery = `
+					DELETE FROM
+						stock_candle_1440m
+					WHERE
+						symbol = ?
+					AND id NOT IN (
+						SELECT id FROM (
+							SELECT id FROM stock_candle_1440m WHERE symbol = ? ORDER BY unix_ms_start DESC LIMIT ?
+						) AS recent
+					);
+				`;
+
+				break;
+			default:
+				throw Error("Unsopported candleInterval")
+		}
+
+		const [candles]: any[] = await mySQLPool.promise().query(candleSourceQuery, [symbol, start, end]);
 
 		if (candles.length === 0) continue;
 
@@ -48,75 +278,42 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: number)
 
 		const volume = candles.reduce((sum, c) => sum + c.volume, 0);
 
-		if (symbol == 'FAKE')
+		if (symbol == "AAPL")
 		{
-			console.log('FAKE', candles);
-			console.log(symbol, open, close, high, low, volume);
+			console.log("Stock Candle Generator:", candles, symbol, open, close, high, low, volume);
 		}
 
-		switch (candleInterval)
-		{
-			case 3:
-				await mySQLPool.promise().query(
-					`
-						INSERT INTO stock_candle_3m (
-							symbol,
-							open,
-							close,
-							high,
-							low,
-							volume,
-							unix_ms_start,
-							unix_ms_end,
-							start,
-							end
-						)
-						VALUES
-							(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
-						;
-					`,
-					[symbol, open, close, high, low, volume, start, end, Math.floor(start / 1000), Math.floor(end / 1000)]
-				);
+		await mySQLPool.promise().query(
+			insertIntoQuery,
+			[symbol, open, close, high, low, volume, start, end, Math.floor(start / 1000), Math.floor(end / 1000)]
+		);
 
-				await mySQLPool.promise().query(
-					`
-						DELETE FROM
-							stock_candle_3m
-						WHERE
-							symbol = ?
-						AND id NOT IN (
-							SELECT id FROM (
-								SELECT
-									id
-								FROM
-									stock_candle_3m
-								WHERE
-									symbol = ?
-								ORDER BY
-									unix_ms_start
-								DESC
-								LIMIT ?
-							) AS recent
-						);
-					`,
-					[symbol, symbol, 30]
-				);
-				break;
-
-			default:
-				throw Error("Unsopported candleInterval")
-		}
+		await mySQLPool.promise().query(deleteFromQuery, [symbol, symbol, 30]);
 	}
 }
 
 
-export default async (mySQLPool: mysql.Pool, candleInterval) =>
+export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInterval) =>
 {
 	// Calculate ms until next x-minute mark
 	const now = new Date();
 
-	const delay = (candleInterval - (now.getMinutes() % candleInterval)) * 60 * 1000 - now.getSeconds() * 1000 - now.getMilliseconds()
+	let delay: number;
 
+	if (candleInterval === 1440)
+	{
+		const now = DateTime.now().setZone("America/New_York");
+
+		const nextMidnight = now.plus({ days: 1 }).startOf("day");
+
+		delay = nextMidnight.toMillis() - Date.now();
+	}
+	else
+	{
+		delay = (
+			candleInterval - (now.getMinutes() % candleInterval)
+		) * 60 * 1000 - now.getSeconds() * 1000  - now.getMilliseconds();
+	}
 
 	console.log(
 		`Waiting ${delay / 1000} seconds before running ${candleInterval} min trade candle generator..`

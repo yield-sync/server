@@ -84,7 +84,75 @@ const queries: string[] = [
 			start DATETIME NOT NULL,
 			end DATETIME NOT NULL,
 			unix_ms_start BIGINT NOT NULL,
-        	unix_ms_end BIGINT NOT NULL,
+			unix_ms_end BIGINT NOT NULL,
+			UNIQUE KEY unique_candle (symbol, unix_ms_start)
+		);
+	`,
+	// stock_candle_5m
+	`
+		CREATE TABLE IF NOT EXISTS stock_candle_5m (
+			id BIGINT AUTO_INCREMENT PRIMARY KEY,
+			symbol VARCHAR(16) NOT NULL,
+			open DOUBLE NOT NULL,
+			close DOUBLE NOT NULL,
+			high DOUBLE NOT NULL,
+			low DOUBLE NOT NULL,
+			volume BIGINT NOT NULL,
+			start DATETIME NOT NULL,
+			end DATETIME NOT NULL,
+			unix_ms_start BIGINT NOT NULL,
+			unix_ms_end BIGINT NOT NULL,
+			UNIQUE KEY unique_candle (symbol, unix_ms_start)
+		);
+	`,
+	// stock_candle_15m
+	`
+		CREATE TABLE IF NOT EXISTS stock_candle_15m (
+			id BIGINT AUTO_INCREMENT PRIMARY KEY,
+			symbol VARCHAR(16) NOT NULL,
+			open DOUBLE NOT NULL,
+			close DOUBLE NOT NULL,
+			high DOUBLE NOT NULL,
+			low DOUBLE NOT NULL,
+			volume BIGINT NOT NULL,
+			start DATETIME NOT NULL,
+			end DATETIME NOT NULL,
+			unix_ms_start BIGINT NOT NULL,
+			unix_ms_end BIGINT NOT NULL,
+			UNIQUE KEY unique_candle (symbol, unix_ms_start)
+		);
+	`,
+	// stock_candle_60m
+	`
+		CREATE TABLE IF NOT EXISTS stock_candle_60m (
+			id BIGINT AUTO_INCREMENT PRIMARY KEY,
+			symbol VARCHAR(16) NOT NULL,
+			open DOUBLE NOT NULL,
+			close DOUBLE NOT NULL,
+			high DOUBLE NOT NULL,
+			low DOUBLE NOT NULL,
+			volume BIGINT NOT NULL,
+			start DATETIME NOT NULL,
+			end DATETIME NOT NULL,
+			unix_ms_start BIGINT NOT NULL,
+			unix_ms_end BIGINT NOT NULL,
+			UNIQUE KEY unique_candle (symbol, unix_ms_start)
+		);
+	`,
+	// stock_candle_1440m
+	`
+		CREATE TABLE IF NOT EXISTS stock_candle_1440m (
+			id BIGINT AUTO_INCREMENT PRIMARY KEY,
+			symbol VARCHAR(16) NOT NULL,
+			open DOUBLE NOT NULL,
+			close DOUBLE NOT NULL,
+			high DOUBLE NOT NULL,
+			low DOUBLE NOT NULL,
+			volume BIGINT NOT NULL,
+			start DATETIME NOT NULL,
+			end DATETIME NOT NULL,
+			unix_ms_start BIGINT NOT NULL,
+			unix_ms_end BIGINT NOT NULL,
 			UNIQUE KEY unique_candle (symbol, unix_ms_start)
 		);
 	`,

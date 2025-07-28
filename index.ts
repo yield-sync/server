@@ -80,7 +80,27 @@ webSocketStockFeed(MYSQL_POOL).catch((err) =>
 
 stockCandleGenerator(MYSQL_POOL, 3).catch((err) =>
 {
-	throw new Error(`❌ Stock Candle Generator Error: ${err}`);
+	throw new Error(`❌ Stock 3m Candle Generator Error: ${err}`);
+});
+
+stockCandleGenerator(MYSQL_POOL, 5).catch((err) =>
+{
+	throw new Error(`❌ Stock 5m Candle Generator Error: ${err}`);
+});
+
+stockCandleGenerator(MYSQL_POOL, 15).catch((err) =>
+{
+	throw new Error(`❌ Stock 15m Candle Generator Error: ${err}`);
+});
+
+stockCandleGenerator(MYSQL_POOL, 60).catch((err) =>
+{
+	throw new Error(`❌ Stock 60m Candle Generator Error: ${err}`);
+});
+
+stockCandleGenerator(MYSQL_POOL, 1440).catch((err) =>
+{
+	throw new Error(`❌ Stock 1440 Candle Generator Error: ${err}`);
 });
 
 http.createServer(
