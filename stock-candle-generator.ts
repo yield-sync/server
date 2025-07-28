@@ -3,21 +3,19 @@ import mysql from "mysql2";
 
 async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: number)
 {
-	// Get the current time
+	// Get the current time and round down to the nearest minute (00 seconds)
 	const now = new Date();
-
-	// Round down to the nearest minute (00 seconds)
 	now.setSeconds(0, 0);
 
-	// Get Unix timestamps in seconds
-	const end = Math.floor(now.getTime() / 1000);
+	// End = current rounded minute in ms
+	const end = now.getTime();
 
-	// x minutes = 180 seconds
-	const start = end - candleInterval * 60;
+	// Start = (candleInterval) minutes before, in ms
+	const start = end - candleInterval * 60 * 1000;
 
 	console.log("Running candle generation for:", candleInterval);
-	console.log("Start:", start);
-	console.log("End:", end);
+	console.log("Start (ms):", start);
+	console.log("End (ms):", end);
 
 	// Aggregate Xm candles into Xm candles for each symbol
 	const [symbols]: any[] = await mySQLPool.promise().query("SELECT DISTINCT symbol FROM stock_candle_1m");
@@ -31,9 +29,9 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: number)
 			SELECT *
 			FROM stock_candle_1m
 			WHERE symbol = ?
-			AND unix_start >= ?
-			AND unix_end < ?
-			ORDER BY unix_start ASC
+			AND unix_ms_start >= ?
+			AND unix_ms_end < ?
+			ORDER BY unix_ms_start ASC
 		`,
 			[symbol, start, end]
 		);
@@ -68,8 +66,8 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: number)
 							high,
 							low,
 							volume,
-							unix_start,
-							unix_end,
+							unix_ms_start,
+							unix_ms_end,
 							start,
 							end
 						)
@@ -95,7 +93,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: number)
 								WHERE
 									symbol = ?
 								ORDER BY
-									unix_start
+									unix_ms_start
 								DESC
 								LIMIT ?
 							) AS recent

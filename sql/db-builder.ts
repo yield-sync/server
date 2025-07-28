@@ -54,7 +54,7 @@ const queries: string[] = [
 			UNIQUE(email)
 		)
 	`,
-	// stock_candles
+	// stock_candle_1m
 	`
 		CREATE TABLE IF NOT EXISTS stock_candle_1m (
 			id BIGINT AUTO_INCREMENT PRIMARY KEY,
@@ -66,7 +66,26 @@ const queries: string[] = [
 			volume BIGINT NOT NULL,
 			start DATETIME NOT NULL,
 			end DATETIME NOT NULL,
-			UNIQUE KEY unique_candle (symbol, start)
+			unix_ms_start BIGINT NOT NULL,
+        	unix_ms_end BIGINT NOT NULL,
+			UNIQUE KEY unique_candle (symbol, unix_ms_start)
+		);
+	`,
+	// stock_candle_3m
+	`
+		CREATE TABLE IF NOT EXISTS stock_candle_3m (
+			id BIGINT AUTO_INCREMENT PRIMARY KEY,
+			symbol VARCHAR(16) NOT NULL,
+			open DOUBLE NOT NULL,
+			close DOUBLE NOT NULL,
+			high DOUBLE NOT NULL,
+			low DOUBLE NOT NULL,
+			volume BIGINT NOT NULL,
+			start DATETIME NOT NULL,
+			end DATETIME NOT NULL,
+			unix_ms_start BIGINT NOT NULL,
+        	unix_ms_end BIGINT NOT NULL,
+			UNIQUE KEY unique_candle (symbol, unix_ms_start)
 		);
 	`,
 

@@ -9,6 +9,7 @@ import type { PoolOptions } from "mysql2/promise";
 
 import config from "./config";
 import rateLimiter from "./rate-limiter";
+import stockCandleGenerator from "./stock-candle-generator";
 import webSocketStockFeed from "./websocket-stock-feed";
 import routeApi from "./route/api";
 import routeApiCryptocurrency from "./route/api/cryptocurrency";
@@ -75,6 +76,11 @@ const MYSQL_POOL: mysql.Pool = typeof connectionInput === "string" ? mysql.creat
 webSocketStockFeed(MYSQL_POOL).catch((err) =>
 {
 	throw new WebsocketStockFeedError(`❌ WebSocket Stock Feed Error: ${err}`);
+});
+
+stockCandleGenerator(MYSQL_POOL, 3).catch((err) =>
+{
+	throw new Error(`❌ Stock Candle Generator Error: ${err}`);
 });
 
 http.createServer(
