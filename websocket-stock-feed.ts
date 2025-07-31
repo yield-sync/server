@@ -68,16 +68,20 @@ export default async (mySQLPool: mysql.Pool) =>
 					/**
 					* Example fields
 					{
-						ev: "AM",
-						sym: "AAPL",
-						o: 123,
-						c: 124,
-						h: 125,
-						l: 122,
-						v: 1000,
-						a: 123.5,
-						s: 1620000000,
-						e: 1620000060
+						"ev": "AM",
+						"sym": "GTE",
+						"v": 4110,
+						"av": 9470157,
+						"op": 0.4372,
+						"vw": 0.4488,
+						"o": 0.4488,
+						"c": 0.4486,
+						"h": 0.4489,
+						"l": 0.4486,
+						"a": 0.4352,
+						"z": 685,
+						"s": 1610144640000,
+						"e": 1610144700000
 					}
 					*/
 					if (BLACK_LISTED_SYMBOLS.has(data.sym))
@@ -90,9 +94,20 @@ export default async (mySQLPool: mysql.Pool) =>
 						await mySQLPool.promise().query(
 							`
 								INSERT INTO
-									stock_candle_1m (symbol, open, close, high, low, volume, start, end)
+									stock_candle_1m (
+									symbol,
+									open,
+									close,
+									high,
+									low,
+									volume,
+									unix_ms_start,
+									unix_ms_end,
+									start,
+									end
+								)
 								VALUES
-									(?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
+									(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
 								;
 							`,
 							[
@@ -102,8 +117,10 @@ export default async (mySQLPool: mysql.Pool) =>
 								data.h,
 								data.l,
 								data.v,
+								data.s,
+								data.e,
 								Math.floor(data.s / 1000),
-								Math.floor(data.e / 1000)
+								Math.floor(data.e / 1000),
 							]
 						);
 
@@ -122,13 +139,13 @@ export default async (mySQLPool: mysql.Pool) =>
 									WHERE
 										symbol = ?
 									ORDER BY
-										start
+										unix_ms_start
 									DESC
 									LIMIT ?
 								) AS recent
 							);
 						`,
-						[data.sym, data.sym, 30]
+						[data.sym, data.sym, 1440]
 						);
 					}
 					catch (err)

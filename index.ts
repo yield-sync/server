@@ -9,6 +9,7 @@ import type { PoolOptions } from "mysql2/promise";
 
 import config from "./config";
 import rateLimiter from "./rate-limiter";
+import stockCandleGenerator from "./stock-candle-generator";
 import webSocketStockFeed from "./websocket-stock-feed";
 import routeApi from "./route/api";
 import routeApiCryptocurrency from "./route/api/cryptocurrency";
@@ -18,6 +19,7 @@ import routeApiPortfolioAsset from "./route/api/portfolio-asset";
 import routeApiSector from "./route/api/sector";
 import routeApiStock from "./route/api/stock";
 import routeApiStockCandle1m from "./route/api/stock_candle_1m";
+import routeApiStockCandle3m from "./route/api/stock_candle_3m";
 import routeApiUser from "./route/api/user";
 
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "./constants";
@@ -77,6 +79,31 @@ webSocketStockFeed(MYSQL_POOL).catch((err) =>
 	throw new WebsocketStockFeedError(`❌ WebSocket Stock Feed Error: ${err}`);
 });
 
+stockCandleGenerator(MYSQL_POOL, 3).catch((err) =>
+{
+	throw new Error(`❌ Stock 3m Candle Generator Error: ${err}`);
+});
+
+stockCandleGenerator(MYSQL_POOL, 5).catch((err) =>
+{
+	throw new Error(`❌ Stock 5m Candle Generator Error: ${err}`);
+});
+
+stockCandleGenerator(MYSQL_POOL, 15).catch((err) =>
+{
+	throw new Error(`❌ Stock 15m Candle Generator Error: ${err}`);
+});
+
+stockCandleGenerator(MYSQL_POOL, 60).catch((err) =>
+{
+	throw new Error(`❌ Stock 60m Candle Generator Error: ${err}`);
+});
+
+stockCandleGenerator(MYSQL_POOL, 1440).catch((err) =>
+{
+	throw new Error(`❌ Stock 1440 Candle Generator Error: ${err}`);
+});
+
 http.createServer(
 	express().use(
 		bodyParser.json()
@@ -126,6 +153,9 @@ http.createServer(
 	).use(
 		"/api/stock-candle-1m",
 		routeApiStockCandle1m(MYSQL_POOL)
+	).use(
+		"/api/stock-candle-3m",
+		routeApiStockCandle3m(MYSQL_POOL)
 	).use(
 		"/api/user",
 		routeApiUser(MYSQL_POOL)
