@@ -50,7 +50,14 @@ async function main()
 		return;
 	}
 
-	await dBBuilderProduction();
+	if (process.env.ENABLE_DB_BUILDER == "true")
+	{
+		await dBBuilderProduction();
+	}
+	else
+	{
+		console.log("[WARN] DB Builder not running in initializer")
+	}
 }
 
 if (require.main === module)
