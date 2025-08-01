@@ -20,6 +20,10 @@ import routeApiSector from "./route/api/sector";
 import routeApiStock from "./route/api/stock";
 import routeApiStockCandle1m from "./route/api/stock_candle_1m";
 import routeApiStockCandle3m from "./route/api/stock_candle_3m";
+import routeApiStockCandle5m from "./route/api/stock_candle_5m";
+import routeApiStockCandle15m from "./route/api/stock_candle_15m";
+import routeApiStockCandle60m from "./route/api/stock_candle_60m";
+import routeApiStockCandle1440m from "./route/api/stock_candle_1440m";
 import routeApiUser from "./route/api/user";
 
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "./constants";
@@ -79,7 +83,7 @@ webSocketStockFeed(MYSQL_POOL).catch((err) =>
 	throw new WebsocketStockFeedError(`❌ WebSocket Stock Feed Error: ${err}`);
 });
 
-if (process.env.ENABLE_POLYGON_WEBSOCKET_STOCK_FEED)
+if (process.env.ENABLE_POLYGON_WEBSOCKET_STOCK_FEED == "true")
 {
 	stockCandleGenerator(MYSQL_POOL, 3).catch((err) =>
 	{
@@ -103,7 +107,7 @@ if (process.env.ENABLE_POLYGON_WEBSOCKET_STOCK_FEED)
 
 	stockCandleGenerator(MYSQL_POOL, 1440).catch((err) =>
 	{
-		throw new Error(`❌ Stock 1440 Candle Generator Error: ${err}`);
+		throw new Error(`❌ Stock 1440m Candle Generator Error: ${err}`);
 	});
 }
 
@@ -159,6 +163,18 @@ http.createServer(
 	).use(
 		"/api/stock-candle-3m",
 		routeApiStockCandle3m(MYSQL_POOL)
+	).use(
+		"/api/stock-candle-5m",
+		routeApiStockCandle5m(MYSQL_POOL)
+	).use(
+		"/api/stock-candle-15m",
+		routeApiStockCandle15m(MYSQL_POOL)
+	).use(
+		"/api/stock-candle-60m",
+		routeApiStockCandle60m(MYSQL_POOL)
+	).use(
+		"/api/stock-candle-1440m",
+		routeApiStockCandle1440m(MYSQL_POOL)
 	).use(
 		"/api/user",
 		routeApiUser(MYSQL_POOL)

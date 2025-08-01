@@ -33,7 +33,7 @@ export default class DBHandlerStockCandle1m
 					start
 				DESC
 				LIMIT
-					43200
+					1440
 				;
 			`,
 			[
