@@ -56,7 +56,7 @@ async function main()
 	}
 	else
 	{
-		console.log("[WARN] DB Builder not running in initializer")
+		console.warn("[initializer] DB Builder not running in initializer")
 	}
 }
 
