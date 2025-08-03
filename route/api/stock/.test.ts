@@ -12,7 +12,7 @@ import routeApiUser from "../user/index";
 import config from "../../../config";
 import { HTTPStatus } from "../../../constants";
 import extAPIDataProviderStock from "../../../external-api/data-provider-stock";
-import DBBuilder, { dBDrop } from "../../../sql/db-builder";
+import DBBuilder, { dBDrop } from "../../../initialization/db-builder";
 
 
 // Test Setup

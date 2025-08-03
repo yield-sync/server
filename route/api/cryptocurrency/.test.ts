@@ -8,7 +8,7 @@ import routeApiUser from "../user/index";
 import config from "../../../config";
 import { HTTPStatus } from "../../../constants";
 import extAPIDataProviderCryptocurrency from "../../../external-api/data-provider-cryptocurrency";
-import DBBuilder, { dBDrop } from "../../../sql/db-builder";
+import DBBuilder, { dBDrop } from "../../../initialization/db-builder";
 
 
 const ASSET_NAME = "US Dollar Coin";

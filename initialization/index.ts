@@ -1,5 +1,5 @@
-import config from "./config";
-import { dBBuilderProduction } from "./sql/db-builder";
+import config from "../config";
+import { dBBuilderProduction } from "./db-builder";
 
 
 require("dotenv").config();

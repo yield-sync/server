@@ -7,7 +7,7 @@ import routeApiUser from "./index";
 import config from "../../../config";
 import { HTTPStatus } from "../../../constants";
 import rateLimiter from "../../../rate-limiter";
-import DBBuilder, { dBDrop } from "../../../sql/db-builder";
+import DBBuilder, { dBDrop } from "../../../initialization/db-builder";
 import mailUtil from "../../../util/mailUtil";
 
 

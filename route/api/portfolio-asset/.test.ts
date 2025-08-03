@@ -8,7 +8,7 @@ import routeApiPortfolio from "../portfolio/index";
 import routeApiUser from "../user/index";
 import config from "../../../config";
 import { HTTPStatus } from "../../../constants";
-import DBBuilder, { dBDrop } from "../../../sql/db-builder";
+import DBBuilder, { dBDrop } from "../../../initialization/db-builder";
 
 
 const request = require('supertest');
