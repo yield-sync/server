@@ -6,6 +6,8 @@ import mysql from "mysql2";
 import { websocketClient } from "@polygon.io/client-js";
 import { sys } from "typescript";
 
+import config from "./config";
+
 require("dotenv").config();
 
 
@@ -145,7 +147,7 @@ export default async (mySQLPool: mysql.Pool) =>
 								) AS recent
 							);
 						`,
-						[data.sym, data.sym, 600]
+						[data.sym, data.sym, config.app.candlesticks.maximumCandlesPerInterval]
 						);
 					}
 					catch (err)

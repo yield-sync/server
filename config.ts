@@ -43,6 +43,11 @@ export default
 			name: "yield_sync",
 		},
 
+		candlesticks: {
+			// Maximum number of candles per interval
+			maximumCandlesPerInterval: process.env.APP__CANDLESTICKS__MAXIMUM_CANDLES_PER_INTERVAL || 600,
+		},
+
 		secretKey: process.env.APP__SECRET_KEY,
 	},
 };

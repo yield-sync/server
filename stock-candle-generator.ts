@@ -5,6 +5,8 @@ import mysql from "mysql2";
 
 import { DateTime } from "luxon";
 
+import config from "./config";
+
 
 const SUPPORTED_INTERVALS: SupportedCandleInterval[] = [3, 5, 15, 60, 1440];
 const DELAY: number = 15 * 60 * 1000;
@@ -287,7 +289,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: Supported
 			[symbol, open, close, high, low, volume, start, end, Math.floor(start / 1000), Math.floor(end / 1000)]
 		);
 
-		await mySQLPool.promise().query(deleteFromQuery, [symbol, symbol, 600]);
+		await mySQLPool.promise().query(deleteFromQuery, [symbol, symbol, config.app.candlesticks.maximumCandlesPerInterval]);
 	}
 }
 
