@@ -145,7 +145,7 @@ export default async (mySQLPool: mysql.Pool) =>
 								) AS recent
 							);
 						`,
-						[data.sym, data.sym, 1440]
+						[data.sym, data.sym, 600]
 						);
 					}
 					catch (err)

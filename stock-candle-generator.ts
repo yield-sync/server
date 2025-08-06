@@ -287,7 +287,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: Supported
 			[symbol, open, close, high, low, volume, start, end, Math.floor(start / 1000), Math.floor(end / 1000)]
 		);
 
-		await mySQLPool.promise().query(deleteFromQuery, [symbol, symbol, 30]);
+		await mySQLPool.promise().query(deleteFromQuery, [symbol, symbol, 600]);
 	}
 }
 
