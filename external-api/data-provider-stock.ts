@@ -26,7 +26,7 @@ const getStockProfileByCik = async (cik: string): Promise<IStock | null> =>
 	{
 		throw new ExternalRequestError("[getStockProfileByCik] Error fetching from external API: " + error);
 	}
-}
+};
 
 // TODO possibly replace with polygon.io API
 const getStockProfileBySymbol = async (symbol: string): Promise<IStock | null> =>
@@ -126,7 +126,7 @@ const queryForStockBySymbol = async (symbol: string): Promise<any[]> =>
 	{
 		throw new ExternalRequestError("[queryForStockBySymbol] Error fetching from external API: " + error);
 	}
-}
+};
 
 
 export default {
