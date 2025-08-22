@@ -133,5 +133,5 @@ export default async (mySQLPool: mysql.Pool, intervalMinutes: number) =>
 		intervalMs
 	);
 
-	console.log(`🟢 Starting stock earnings recorder: first run in ${intervalMinutes} minutes, then every ${intervalMinutes} minutes..`);
+	console.log(`🔵 [stock-earnings-recorder] Starting stock earnings recorder: first run in ${intervalMinutes} minutes, then every ${intervalMinutes} minutes..`);
 };
