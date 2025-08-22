@@ -56,13 +56,13 @@ async function insertEarningsRow(mySQLPool: mysql.Pool, row: any)
 	await mySQLPool.promise().query(
 		`
 			INSERT INTO stock_earnings
-				(cik, reportDate, epsEstimated, epsActual, revenueEstimated, revenueActual)
+				(cik, report_date, eps_estimated, eps_actual, revenue_estimated, revenue_actual)
 			VALUES (?, ?, ?, ?, ?, ?)
 			ON DUPLICATE KEY UPDATE
-				epsEstimated = VALUES(epsEstimated),
-				epsActual = VALUES(epsActual),
-				revenueEstimated = VALUES(revenueEstimated),
-				revenueActual = VALUES(revenueActual);
+				eps_estimated = VALUES(eps_estimated),
+				eps_actual = VALUES(eps_actual),
+				revenue_estimated = VALUES(revenue_estimated),
+				revenue_actual = VALUES(revenue_actual);
 		`,
 		[
 			cik,

@@ -4,6 +4,7 @@ import mysql from "mysql2";
 import RouteFunctionsStock from "./RouteFunctionsStock";
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "../../../constants";
 import DBHandlerStock from "../../../db-handler/DBHandlerStock";
+import DBHandlerStockEarnings from "../../../db-handler/DBHandlerStockEarnings";
 import userToken from "../../../middleware/user-token";
 import { sanitizeQuery, sanitizeSymbolQuery } from "../../../util/sanitizer";
 
@@ -15,6 +16,7 @@ const ONE_WEEK_IN_MS: number = ONE_WEEK_IN_MINUTES * 60 * 100;
 export default (mySQLPool: mysql.Pool): express.Router =>
 {
 	const dBHandlerStock: DBHandlerStock = new DBHandlerStock(mySQLPool);
+	const dBHandlerStockEarnings: DBHandlerStockEarnings = new DBHandlerStockEarnings(mySQLPool);
 	const routeFunctionsStock: RouteFunctionsStock = new RouteFunctionsStock(mySQLPool);
 
 	return express.Router().get(
@@ -31,6 +33,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 			let response: StockSearchQuery = {
 				refreshed: false,
 				stock: null,
+				stockEarnings: [],
 				dBStockWithExSymbolFound: false,
 			};
 
@@ -48,6 +51,8 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 
 					return;
 				}
+
+				response.stockEarnings = await dBHandlerStockEarnings.getStockEarningsByCik(cik);
 
 				const lastRefresh: number = (new Date(dBStocks[0].refreshed_on)).getTime();
 

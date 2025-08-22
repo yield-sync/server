@@ -214,13 +214,13 @@ const queries: string[] = [
 		CREATE TABLE IF NOT EXISTS stock_earnings (
 			cik VARCHAR(12) NOT NULL,
 
-			reportDate DATE NOT NULL,
-			epsEstimated DECIMAL(12, 6) NULL,
-			epsActual DECIMAL(12, 6) NULL,
-			revenueEstimated BIGINT NULL,
-			revenueActual BIGINT NULL,
+			report_date DATE NOT NULL,
+			eps_estimated DECIMAL(12, 6) NULL,
+			eps_actual DECIMAL(12, 6) NULL,
+			revenue_estimated BIGINT NULL,
+			revenue_actual BIGINT NULL,
 
-			PRIMARY KEY (cik, reportDate),
+			PRIMARY KEY (cik, report_date),
 
 			FOREIGN KEY (cik) REFERENCES stock(cik) ON DELETE CASCADE
 		);

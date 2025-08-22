@@ -120,6 +120,18 @@ declare global
 		end: string;
 	}
 
+	interface IStockEarnings extends
+		RowDataPacket,
+		OkPacket
+	{
+		cik: string;
+		report_date: string;
+		eps_expected: string;
+		eps_actual: string;
+		revenue_expected: string;
+		revenue_actual: string;
+	}
+
 	// Interfaces
 	interface IQueryCryptocurrency extends
 		RowDataPacket,

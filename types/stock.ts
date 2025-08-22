@@ -10,6 +10,7 @@ type StockCreate = Load & {
 type StockSearchQuery = {
 	refreshed: boolean,
 	stock: IStock,
+	stockEarnings: IStockEarnings[],
 	dBStockWithExSymbolFound: boolean,
 }
 
