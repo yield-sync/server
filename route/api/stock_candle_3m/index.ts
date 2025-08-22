@@ -37,7 +37,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 				response = {
 					...response,
 					candles,
-				}
+				};
 
 				res.status(HTTPStatus.OK).json(response);
 			}

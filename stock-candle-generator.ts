@@ -8,7 +8,13 @@ import { DateTime } from "luxon";
 import config from "./config";
 
 
-const SUPPORTED_INTERVALS: SupportedCandleInterval[] = [3, 5, 15, 60, 1440];
+const SUPPORTED_INTERVALS: SupportedCandleInterval[] = [
+	3,
+	5,
+	15,
+	60,
+	1440,
+];
 const DELAY: number = 15 * 60 * 1000;
 
 
@@ -46,7 +52,10 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: Supported
 	);
 
 	// Aggregate Xm candles into Xm candles for each symbol
-	const [symbols]: any[] = await mySQLPool.promise().query("SELECT DISTINCT symbol FROM stock_candle_1m");
+	const [
+		symbols,
+	]: any[
+	] = await mySQLPool.promise().query("SELECT DISTINCT symbol FROM stock_candle_1m");
 
 	for (const row of symbols)
 	{
@@ -267,10 +276,17 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: Supported
 
 				break;
 			default:
-				throw Error("Unsopported candleInterval")
+				throw Error("Unsopported candleInterval");
 		}
 
-		const [candles]: any[] = await mySQLPool.promise().query(candleSourceQuery, [symbol, start, end]);
+		const [
+			candles,
+		]: any[
+		] = await mySQLPool.promise().query(candleSourceQuery, [
+			symbol,
+			start,
+			end,
+		]);
 
 		if (candles.length === 0) continue;
 
@@ -278,18 +294,42 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: Supported
 
 		const close = candles[candles.length - 1].close;
 
-		const high = Math.max(...candles.map(c => c.high));
+		const high = Math.max(...candles.map((c) =>
+		{
+			return c.high;
+		}));
 
-		const low = Math.min(...candles.map(c => c.low));
+		const low = Math.min(...candles.map((c) =>
+		{
+			return c.low;
+		}));
 
-		const volume = candles.reduce((sum, c) => sum + c.volume, 0);
+		const volume = candles.reduce((sum, c) =>
+		{
+			return sum + c.volume;
+		}, 0);
 
 		await mySQLPool.promise().query(
 			insertIntoQuery,
-			[symbol, open, close, high, low, volume, start, end, Math.floor(start / 1000), Math.floor(end / 1000)]
+			[
+				symbol,
+				open,
+				close,
+				high,
+				low,
+				volume,
+				start,
+				end,
+				Math.floor(start / 1000),
+				Math.floor(end / 1000),
+			]
 		);
 
-		await mySQLPool.promise().query(deleteFromQuery, [symbol, symbol, config.app.candlesticks.maximumCandlesPerInterval]);
+		await mySQLPool.promise().query(deleteFromQuery, [
+			symbol,
+			symbol,
+			config.app.candlesticks.maximumCandlesPerInterval,
+		]);
 	}
 }
 
@@ -305,7 +345,9 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 	{
 		const now = DateTime.now().setZone("America/New_York");
 
-		const nextMidnight = now.plus({ days: 1 }).startOf("day");
+		const nextMidnight = now.plus({
+			days: 1,
+		}).startOf("day");
 
 		delay = nextMidnight.toMillis() - Date.now();
 	}
@@ -318,16 +360,19 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 
 	console.log(
 		`Waiting ${delay / 1000} seconds before running ${candleInterval} min trade candle generator..`
-	)
+	);
 
 	setTimeout(
-		() => {
+		() =>
+		{
 			aggregateCandles(mySQLPool, candleInterval);
 
 			// Run every x minutes after that
-			setInterval(() => aggregateCandles(mySQLPool, candleInterval), candleInterval * 60 * 1000);
+			setInterval(() =>
+			{
+				return aggregateCandles(mySQLPool, candleInterval);
+			}, candleInterval * 60 * 1000);
 		},
 		delay
 	);
-}
-
+};

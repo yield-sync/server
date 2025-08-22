@@ -209,6 +209,22 @@ const queries: string[] = [
 			FOREIGN KEY (industry) REFERENCES industry(industry) ON DELETE CASCADE
 		);
 	`,
+	// stock_earnings
+	`
+		CREATE TABLE IF NOT EXISTS stock_earnings (
+			cik VARCHAR(12) NOT NULL,
+
+			reportDate DATE NOT NULL,
+			epsEstimated DECIMAL(12, 6) NULL,
+			epsActual DECIMAL(12, 6) NULL,
+			revenueEstimated BIGINT NULL,
+			revenueActual BIGINT NULL,
+
+			PRIMARY KEY (cik, reportDate),
+
+			FOREIGN KEY (cik) REFERENCES stock(cik) ON DELETE CASCADE
+		);
+	`,
 	// cryptocurrency_platform
 	`
 		CREATE TABLE IF NOT EXISTS cryptocurrency_platform (
@@ -608,22 +624,22 @@ export async function dBBuilderProduction()
 		throw new DBBuilderError("Missing SQL database connection values");
 	}
 
-const connectionInput: string | PoolOptions = config.app.database.url ? config.app.database.url : {
-	host: config.app.database.host,
-	database: config.app.database.name,
-	password: config.app.database.password,
-	port: Number(config.app.database.port),
-	user: config.app.database.user,
-	waitForConnections: true,
-	connectionLimit: 10,
-	queueLimit: 0,
-}
+	const connectionInput: string | PoolOptions = config.app.database.url ? config.app.database.url : {
+		host: config.app.database.host,
+		database: config.app.database.name,
+		password: config.app.database.password,
+		port: Number(config.app.database.port),
+		user: config.app.database.user,
+		waitForConnections: true,
+		connectionLimit: 10,
+		queueLimit: 0,
+	};
 
-const mySQLPool: mysql.Pool = typeof connectionInput === "string" ? mysql.createPool(
-	connectionInput
-) : mysql.createPool(
+	const mySQLPool: mysql.Pool = typeof connectionInput === "string" ? mysql.createPool(
+		connectionInput
+	) : mysql.createPool(
 	connectionInput as PoolOptions
-).on("connection", (connection) =>
+	).on("connection", (connection) =>
 	{
 		console.log("[db-builder] ✅ Successfully connected to the MySQL Database");
 	}).on("error", (err) =>

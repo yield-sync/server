@@ -11,7 +11,10 @@ import config from "./config";
 require("dotenv").config();
 
 
-const BLACK_LISTED_SYMBOLS = new Set<string>(["TpC", "TPC"]);
+const BLACK_LISTED_SYMBOLS = new Set<string>([
+	"TpC",
+	"TPC",
+]);
 
 
 export default async (mySQLPool: mysql.Pool) =>
@@ -127,27 +130,31 @@ export default async (mySQLPool: mysql.Pool) =>
 						);
 
 						await mySQLPool.promise().query(
-						`
-							DELETE FROM
-								stock_candle_1m
-							WHERE
-								symbol = ?
-							AND id NOT IN (
-								SELECT id FROM (
-									SELECT
-										id
-									FROM
-										stock_candle_1m
-									WHERE
-										symbol = ?
-									ORDER BY
-										unix_ms_start
-									DESC
-									LIMIT ?
-								) AS recent
-							);
-						`,
-						[data.sym, data.sym, config.app.candlesticks.maximumCandlesPerInterval]
+							`
+								DELETE FROM
+									stock_candle_1m
+								WHERE
+									symbol = ?
+								AND id NOT IN (
+									SELECT id FROM (
+										SELECT
+											id
+										FROM
+											stock_candle_1m
+										WHERE
+											symbol = ?
+										ORDER BY
+											unix_ms_start
+										DESC
+										LIMIT ?
+									) AS recent
+								);
+							`,
+							[
+								data.sym,
+								data.sym,
+								config.app.candlesticks.maximumCandlesPerInterval,
+							]
 						);
 					}
 					catch (err)

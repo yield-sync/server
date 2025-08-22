@@ -10,6 +10,7 @@ import type { PoolOptions } from "mysql2/promise";
 import config from "./config";
 import rateLimiter from "./rate-limiter";
 import stockCandleGenerator from "./stock-candle-generator";
+import stockEarningsRecoder from "./stock-earnings-recorder";
 import webSocketStockFeed from "./websocket-stock-feed";
 import routeApi from "./route/api";
 import routeApiCryptocurrency from "./route/api/cryptocurrency";
@@ -64,7 +65,7 @@ const connectionInput: string | PoolOptions = config.app.database.url ? config.a
 	waitForConnections: true,
 	connectionLimit: 10,
 	queueLimit: 0,
-}
+};
 
 const MYSQL_POOL: mysql.Pool = typeof connectionInput === "string" ? mysql.createPool(
 	connectionInput
@@ -78,13 +79,13 @@ const MYSQL_POOL: mysql.Pool = typeof connectionInput === "string" ? mysql.creat
 	console.error("MySQL Create Pool Error:", err);
 });
 
-webSocketStockFeed(MYSQL_POOL).catch((err) =>
-{
-	throw new WebsocketStockFeedError(`❌ WebSocket Stock Feed Error: ${err}`);
-});
-
 if (process.env.ENABLE_POLYGON_WEBSOCKET_STOCK_FEED == "true")
 {
+	webSocketStockFeed(MYSQL_POOL).catch((err) =>
+	{
+		throw new WebsocketStockFeedError(`❌ WebSocket Stock Feed Error: ${err}`);
+	});
+
 	stockCandleGenerator(MYSQL_POOL, 3).catch((err) =>
 	{
 		throw new Error(`❌ Stock 3m Candle Generator Error: ${err}`);
@@ -108,6 +109,18 @@ if (process.env.ENABLE_POLYGON_WEBSOCKET_STOCK_FEED == "true")
 	stockCandleGenerator(MYSQL_POOL, 1440).catch((err) =>
 	{
 		throw new Error(`❌ Stock 1440m Candle Generator Error: ${err}`);
+	});
+}
+
+if (process.env.ENABLE_STOCK_EARNINGS_RECORDER == "true")
+{
+	const intervalMinutes = process.env.STOCK_EARNINGS_RECORDER_INTERVAL ? Number(
+		process.env.STOCK_EARNINGS_RECORDER_INTERVAL
+	) : 360;
+
+	stockEarningsRecoder(MYSQL_POOL, intervalMinutes).catch((err) =>
+	{
+		throw new Error(`❌ Stock Earnings Recorder Error: ${err}`);
 	});
 }
 
