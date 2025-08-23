@@ -11,14 +11,15 @@ export default class DBHandlerStockEarnings
 		this.mySQLPool = mySQLPool;
 	}
 
-	public getStockEarningsByCik = async (cik: string): Promise<IStockEarnings[]> =>
+	public getStockEarningsByCik = async (cik: string, limit: number = 4): Promise<IStockEarnings[]> =>
 	{
 		let [
 			stocksEarnings,
 		] = await this.mySQLPool.promise().query<IStockEarnings[]>(
-			"SELECT * FROM stock_earnings WHERE cik = ?;",
+			"SELECT * FROM stock_earnings WHERE cik = ? LIMIT ?;",
 			[
 				cik,
+				limit
 			]
 		);
 
