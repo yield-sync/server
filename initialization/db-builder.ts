@@ -201,6 +201,9 @@ const queries: string[] = [
 			website VARCHAR(255) NULL DEFAULT NULL,
 			zip VARCHAR(255) NULL DEFAULT NULL,
 
+			share_class_shares_outstanding BIGINT NOT NULL DEFAULT 0,
+    		weighted_shares_outstanding BIGINT NOT NULL DEFAULT 0,
+
 			description TEXT,
 
 			refreshed_on TIMESTAMP NULL DEFAULT NULL,

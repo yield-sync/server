@@ -38,8 +38,10 @@ export default class DBHandlerStock
 					state,
 					website,
 					zip,
+					share_class_shares_outstanding,
+					weighted_shares_outstanding,
 					refreshed_on
-				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+				) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 			`,
 			[
 
@@ -62,6 +64,8 @@ export default class DBHandlerStock
 				stock.state,
 				stock.website,
 				stock.zip,
+				stock.share_class_shares_outstanding,
+				stock.weighted_shares_outstanding,
 				new Date(),
 			]
 		);
