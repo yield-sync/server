@@ -84,7 +84,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 				catch (error)
 				{
 					res.status(HTTPStatus.BAD_REQUEST).json({
-						message: error.message,
+						message: `Refreshing stock error: ${error.message}`,
 					});
 
 					return;

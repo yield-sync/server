@@ -1,9 +1,36 @@
 export const INTERNAL_SERVER_ERROR: string = "🔥 Internal server error";
 
 export const stockExchanges: string[] = [
-	"nasdaq",
-	"nyse",
-	"amex",
+	"NASDAQ",
+	"NYSE",
+	"AMEX",
+	"XNAS",
+	"XNYS",
+	"XASE",
+	"ARCX",
+	"BATS",
+	"OTC",
+	"OTCQX",
+	"OTCQB",
+	"OTC Pink",
+	"OTCBB",
+	"TSX",
+	"TSXV",
+	"CSE",
+	"FRA",
+	"ETR",
+	"SWX",
+	"LSE",
+	"ASX",
+	"JSE",
+	"HKEX",
+	"SSE",
+	"SZSE",
+	"TSE",
+	"KRX",
+	"SGX",
+	"NSE",
+	"BSE"
 ];
 
 export const HTTPStatus = {

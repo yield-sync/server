@@ -103,6 +103,9 @@ declare global
 		description: string;
 
 		refreshed_on: string;
+
+		share_class_shares_outstanding?: string;
+		weighted_shares_outstanding?: string;
 	}
 
 	interface IStockCandle1m extends
