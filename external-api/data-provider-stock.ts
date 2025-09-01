@@ -111,11 +111,11 @@ export default
 
 			// Merge the two profiles, giving precedence to FMP data where available
 			return {
-				cik: FMP_STOCK_PROFILE.cik,
-				symbol: FMP_STOCK_PROFILE.symbol,
+				cik: _cik,
+				symbol: _symbol,
 				exchange: FMP_STOCK_PROFILE.exchange.toLowerCase(),
 				industry: FMP_STOCK_PROFILE.industry,
-				name: FMP_STOCK_PROFILE.companyName,
+				name: PIO_STOCK_PROFILE.name,
 				sector: FMP_STOCK_PROFILE.sector,
 				address: FMP_STOCK_PROFILE.address,
 				ceo: FMP_STOCK_PROFILE.ceo,
@@ -123,15 +123,15 @@ export default
 				country: FMP_STOCK_PROFILE.country,
 				description: `polygon.io Description: ${PIO_STOCK_PROFILE.description}\n\nFMP Description: ${FMP_STOCK_PROFILE.description}`,
 				fullTimeEmployees: FMP_STOCK_PROFILE.fullTimeEmployees,
-				ipoDate: FMP_STOCK_PROFILE.ipoDate,
+				ipoDate: PIO_STOCK_PROFILE.list_date,
 				isEtf: FMP_STOCK_PROFILE.isEtf,
 				phone: FMP_STOCK_PROFILE.phone,
 				price_on_refresh: FMP_STOCK_PROFILE.price,
 				state: FMP_STOCK_PROFILE.state,
 				website: FMP_STOCK_PROFILE.website,
 				zip: FMP_STOCK_PROFILE.zip,
-				share_class_shares_outstanding: PIO_STOCK_PROFILE.share_class_shares_outstanding,
-				weighted_shares_outstanding: PIO_STOCK_PROFILE.weighted_shares_outstanding,
+				share_class_shares_outstanding: PIO_STOCK_PROFILE.share_class_shares_outstanding || 0,
+				weighted_shares_outstanding: PIO_STOCK_PROFILE.weighted_shares_outstanding || 0,
 				refreshed_on: (new Date()).toISOString(),
 			} as IStock;
 		}
