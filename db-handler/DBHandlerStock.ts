@@ -168,31 +168,34 @@ export default class DBHandlerStock
 
 	public updateStock = async (stock: IStock) =>
 	{
+		console.log(stock);
+
 		await this.mySQLPool.promise().query(
-			`UPDATE
-				stock
-			SET
-				symbol = ?,
-				exchange = ?,
-				industry = ?,
-				name = ?,
-				sector = ?,
-				address = ?,
-				ceo = ?,
-				city = ?,
-				country = ?,
-				full_time_employees = ?,
-				ipo_date = ?,
-				is_etf = ?,
-				phone = ?,
-				price_on_refresh = ?,
-				state = ?,
-				website = ?,
-				zip = ?,
-				description = ?
-			WHERE
-				cik = ?
-			;
+			`
+				UPDATE
+					stock
+				SET
+					symbol = ?,
+					exchange = ?,
+					industry = ?,
+					name = ?,
+					sector = ?,
+					address = ?,
+					ceo = ?,
+					city = ?,
+					country = ?,
+					full_time_employees = ?,
+					ipo_date = ?,
+					is_etf = ?,
+					phone = ?,
+					price_on_refresh = ?,
+					state = ?,
+					website = ?,
+					zip = ?,
+					description = ?
+				WHERE
+					cik = ?
+				;
 			`,
 			[
 				stock.symbol,
@@ -212,8 +215,8 @@ export default class DBHandlerStock
 				stock.state,
 				stock.website,
 				stock.zip,
-				stock.cik,
 				stock.description,
+				stock.cik,
 			]
 		);
 	};
