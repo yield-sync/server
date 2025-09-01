@@ -5,8 +5,9 @@ import RouteFunctionsStock from "./RouteFunctionsStock";
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "../../../constants";
 import DBHandlerStock from "../../../db-handler/DBHandlerStock";
 import DBHandlerStockEarnings from "../../../db-handler/DBHandlerStockEarnings";
+import extAPIDataProviderStock from "../../../external-api/data-provider-stock";
 import userToken from "../../../middleware/user-token";
-import { sanitizeQuery, sanitizeSymbolQuery } from "../../../util/sanitizer";
+import { sanitizeSymbolQuery } from "../../../util/sanitizer";
 
 
 const ONE_WEEK_IN_MINUTES: number = 10080;
@@ -28,8 +29,6 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		userToken.userTokenDecode(mySQLPool),
 		async (req: express.Request, res: express.Response) =>
 		{
-			const now: number = (new Date()).getTime();
-
 			let response: StockSearchQuery = {
 				refreshed: false,
 				stock: null,
@@ -41,13 +40,11 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 			{
 				const { cik, } = req.params;
 
-				const dBStocks: IStock[] = await dBHandlerStock.getStockByCik(sanitizeQuery(cik));
+				const dBStocks: IStock[] = await dBHandlerStock.getStock({ cik: cik });
 
 				if (dBStocks.length == 0)
 				{
-					res.status(HTTPStatus.OK).json({
-						...response,
-					});
+					res.status(HTTPStatus.OK).json(response);
 
 					return;
 				}
@@ -56,39 +53,40 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 
 				const lastRefresh: number = (new Date(dBStocks[0].refreshed_on)).getTime();
 
-				const updatedOverAWeekAgo: boolean = now - lastRefresh >= ONE_WEEK_IN_MS;
+				const now: number = (new Date()).getTime();
 
-				if (!updatedOverAWeekAgo)
+				const refreshDue: boolean = now - lastRefresh >= ONE_WEEK_IN_MS;
+
+				if (refreshDue)
 				{
-					res.status(HTTPStatus.OK).json({
-						...response,
-						stock: (await dBHandlerStock.getStockByCik(cik))[0],
-					});
+					let refreshStockResult: { dBStockWithExSymbolFound: boolean;};
 
-					return;
-				}
+					try
+					{
+						refreshStockResult = await routeFunctionsStock.refreshStock(dBStocks[0].cik);
+					}
+					catch (error)
+					{
+						res.status(HTTPStatus.BAD_REQUEST).json({
+							message: `Refreshing stock error: ${error.message}`,
+						});
 
-				try
-				{
-					const { dBStockWithExSymbolFound, } = await routeFunctionsStock.refreshStock(dBStocks[0].cik);
+						return;
+					}
 
-					res.status(HTTPStatus.OK).json({
+					response = {
 						...response,
 						refreshed: true,
-						dBStockWithExSymbolFound,
-						stock: (await dBHandlerStock.getStockByCik(cik))[0],
-					});
-
-					return;
+						dBStockWithExSymbolFound: refreshStockResult.dBStockWithExSymbolFound,
+					};
 				}
-				catch (error)
-				{
-					res.status(HTTPStatus.BAD_REQUEST).json({
-						message: `Refreshing stock error: ${error.message}`,
-					});
 
-					return;
-				}
+				res.status(HTTPStatus.OK).json({
+					...response,
+					stock: (await dBHandlerStock.getStock({ cik: cik }))[0],
+				});
+
+				return;
 			}
 			catch (error: Error | any)
 			{
@@ -154,55 +152,6 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		* @desc Create stock
 		* @notice EXTERNAL source utilized
 		* @route POST /api/stock/create
-		* @param cik {string}
-		*/
-		"/create",
-		userToken.userTokenDecode(mySQLPool),
-		async (req: express.Request, res: express.Response) =>
-		{
-			try
-			{
-				const { cik, } = req.body.load;
-
-				try
-				{
-					const createdStock = await routeFunctionsStock.createNewStockByCik(cik);
-
-					res.status(HTTPStatus.CREATED).json({
-						message: "✅ Created stock",
-						createdStock,
-					});
-				}
-				catch (error)
-				{
-					res.status(HTTPStatus.BAD_REQUEST).json({
-						message: error.message,
-					});
-
-					return;
-				}
-			}
-			catch (error: Error | any)
-			{
-				if (error instanceof Error)
-				{
-					res.status(HTTPStatus.INTERNAL_SERVER_ERROR).json({
-						message: `${INTERNAL_SERVER_ERROR}: ${error.message}`,
-					});
-
-					return;
-				}
-
-				res.status(HTTPStatus.INTERNAL_SERVER_ERROR).json({
-					message: `${INTERNAL_SERVER_ERROR}: Unknown error`,
-				});
-			}
-		}
-	).post(
-		/**
-		* @desc Create stock
-		* @notice EXTERNAL source utilized
-		* @route POST /api/stock/create
 		* @param symbol {string}
 		*/
 		"/create-by-symbol",
@@ -211,9 +160,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		{
 			try
 			{
-				const { symbol, } = req.body.load;
-
-				if (!symbol)
+				if (!req.body.load.symbol)
 				{
 					res.status(HTTPStatus.BAD_REQUEST).json({
 						message: "❌ No symbol provided",
@@ -224,11 +171,22 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 
 				try
 				{
-					const createdStock = await routeFunctionsStock.createNewStockBySymbol(symbol);
+					const dBAsset: IStock[] = await dBHandlerStock.getStock({ symbol: req.body.load.symbol });
+
+					if (dBAsset.length > 0)
+					{
+						throw new Error("Stock already exists");
+					}
+
+					const stockFromExtAPI: IStock = await extAPIDataProviderStock.getStockProfile({
+						symbol: req.body.load.symbol
+					});
+
+					await dBHandlerStock.createStock(stockFromExtAPI);
 
 					res.status(HTTPStatus.CREATED).json({
 						message: "✅ Created stock",
-						createdStock,
+						createdStock: stockFromExtAPI,
 					});
 				}
 				catch (error)

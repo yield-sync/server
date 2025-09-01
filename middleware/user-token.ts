@@ -102,7 +102,8 @@ const _userTokenDecode = (
 };
 
 
-export default {
+export default
+{
 	userTokenDecode: (mySQLPool: mysql.Pool, requireVerification: boolean = true) =>
 	{
 		return _userTokenDecode(mySQLPool, false, requireVerification);

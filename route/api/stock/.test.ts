@@ -38,9 +38,7 @@ let optionalStockValues = {
 
 jest.mock("axios");
 jest.mock("../../../external-api/data-provider-stock", () => ({
-	getStockProfileByCik: jest.fn(),
-	getStockProfileBySymbol: jest.fn(),
-	queryForStockBySymbol: jest.fn(),
+	getStockProfile: jest.fn(),
 }));
 
 
@@ -171,8 +169,6 @@ describe("Request: GET", () => {
 						refreshed_on: expect.any(String),
 					}
 				});
-
-				expect(extAPIDataProviderStock.queryForStockBySymbol).not.toHaveBeenCalled();
 			});
 		});
 
@@ -207,7 +203,7 @@ describe("Request: GET", () => {
 				);
 
 				// Mock the external API response
-				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValue({
+				(extAPIDataProviderStock.getStockProfile as jest.Mock).mockResolvedValue({
 					...optionalStockValues,
 					symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
 					name: CONSTANTS.STOCKS.APPLE.NAME,
@@ -226,7 +222,7 @@ describe("Request: GET", () => {
 
 				expect(res.body.refreshed).toBeTruthy();
 
-				expect(extAPIDataProviderStock.getStockProfileByCik).toHaveBeenCalledTimes(2);
+				expect(extAPIDataProviderStock.getStockProfile).toHaveBeenCalledTimes(2);
 			});
 
 			it("Should update stock name and symbol if CIK found already in DB..", async () => {
@@ -243,7 +239,7 @@ describe("Request: GET", () => {
 				);
 
 				// Mock the external API response
-				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValueOnce({
+				(extAPIDataProviderStock.getStockProfile as jest.Mock).mockResolvedValueOnce({
 					...optionalStockValues,
 					symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
 					name: CONSTANTS.STOCKS.APPLE.NAME,
@@ -262,7 +258,7 @@ describe("Request: GET", () => {
 
 				expect(readRes.body.dBStockWithExSymbolFound).toBe(false);
 
-				expect(extAPIDataProviderStock.getStockProfileByCik).toHaveBeenCalledTimes(1);
+				expect(extAPIDataProviderStock.getStockProfile).toHaveBeenCalledTimes(1);
 
 				const [updatedStock] = await mySQLPool.promise().query<IStock>(
 					"SELECT * FROM stock WHERE cik = ?;",
@@ -300,7 +296,7 @@ describe("Request: GET", () => {
 				);
 
 				// Mock the external API response
-				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValueOnce({
+				(extAPIDataProviderStock.getStockProfile as jest.Mock).mockResolvedValueOnce({
 					...optionalStockValues,
 					cik: CONSTANTS.STOCKS.APPLE.CIK,
 					symbol: CONSTANTS.STOCKS.BANANA.SYMBOL,
@@ -324,7 +320,7 @@ describe("Request: GET", () => {
 
 				expect(response.status).toBe(HTTPStatus.OK);
 
-				expect(extAPIDataProviderStock.getStockProfileByCik).toHaveBeenCalledTimes(2);
+				expect(extAPIDataProviderStock.getStockProfile).toHaveBeenCalledTimes(2);
 
 				const [formallyAppleIncStock] = await mySQLPool.promise().query<IStock>(
 					"SELECT * FROM stock WHERE cik = ?;",
@@ -376,7 +372,7 @@ describe("Request: GET", () => {
 				);
 
 				// Mock the external API response
-				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValueOnce({
+				(extAPIDataProviderStock.getStockProfile as jest.Mock).mockResolvedValueOnce({
 					...optionalStockValues,
 					cik: CONSTANTS.STOCKS.APPLE.CIK,
 					symbol: CONSTANTS.STOCKS.BANANA.SYMBOL,
@@ -401,7 +397,7 @@ describe("Request: GET", () => {
 					200
 				);
 
-				expect(extAPIDataProviderStock.getStockProfileByCik).toHaveBeenCalledTimes(2);
+				expect(extAPIDataProviderStock.getStockProfile).toHaveBeenCalledTimes(2);
 
 				const [formallyAppleIncStock] = await mySQLPool.promise().query<IStock>(
 					"SELECT * FROM stock WHERE symbol = ?;",
@@ -489,111 +485,11 @@ describe("Request: GET", () => {
 					},
 				]
 			});
-
-			expect(extAPIDataProviderStock.queryForStockBySymbol).not.toHaveBeenCalled();
 		});
 	});
 });
 
 describe("Request: POST", () => {
-	describe("POST /api/stock/create", () => {
-		describe("Failure Cases", () => {
-			it("Should fail to create a stock if invalid CIK passed (ticker not found)..", async () => {
-				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValue(null);
-
-				const createRes = await request(app).post("/api/stock/create").set(
-					"authorization",
-					`Bearer ${token}`
-				).send({
-					load: {
-						cik: CONSTANTS.STOCKS.APPLE.CIK
-					}
-				});
-
-				expect(createRes.statusCode).toBe(HTTPStatus.BAD_REQUEST);
-
-				expect(createRes.body.message).toBe("⚠️ Nothing returned from external source for symbol");
-			});
-
-			it("Should fail to create a stock if invalid CIK passed (ticker not found)..", async () => {
-				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValue(null);
-
-				const createRes = await request(app).post("/api/stock/create").set(
-					"authorization",
-					`Bearer ${token}`
-				).send({
-					load: {
-						cik: CONSTANTS.STOCKS.APPLE.CIK
-					}
-				});
-
-				expect(createRes.statusCode).toBe(HTTPStatus.BAD_REQUEST);
-
-				expect(createRes.body.message).toBe("⚠️ Nothing returned from external source for symbol");
-			});
-
-			it("Should fail to create a stock if already found in the database..", async () => {
-				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValue({
-					cik: CONSTANTS.STOCKS.APPLE.CIK,
-					symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
-					name: CONSTANTS.STOCKS.APPLE.NAME,
-					exchange: CONSTANTS.STOCKS.APPLE.EXCHANGE,
-					sector: CONSTANTS.STOCKS.APPLE.SECTOR,
-					industry: CONSTANTS.STOCKS.APPLE.INDUSTRY,
-				} as IStock);
-
-				await insertStock(
-					CONSTANTS.STOCKS.APPLE.SYMBOL,
-					CONSTANTS.STOCKS.APPLE.NAME,
-					CONSTANTS.STOCKS.APPLE.EXCHANGE,
-					CONSTANTS.STOCKS.APPLE.CIK,
-					CONSTANTS.STOCKS.APPLE.SECTOR,
-					CONSTANTS.STOCKS.APPLE.INDUSTRY,
-				);
-
-				const createRes = await request(app).post("/api/stock/create").set(
-					"authorization",
-					`Bearer ${token}`
-				).send({
-					load: {
-						cik: CONSTANTS.STOCKS.APPLE.CIK
-					}
-				});
-
-				expect(createRes.statusCode).toBe(HTTPStatus.BAD_REQUEST);
-
-				expect(createRes.body.message).toBe("Stock already exists");
-			});
-		});
-
-		describe("Success Cases", () => {
-			it("Should create a stock if it doesnt exist already..", async () => {
-				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValue({
-					...optionalStockValues,
-					cik: CONSTANTS.STOCKS.APPLE.CIK,
-					symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
-					name: CONSTANTS.STOCKS.APPLE.NAME,
-					exchange: CONSTANTS.STOCKS.APPLE.EXCHANGE,
-					sector: CONSTANTS.STOCKS.APPLE.SECTOR,
-					industry: CONSTANTS.STOCKS.APPLE.INDUSTRY,
-				});
-
-				const createRes = await request(app).post("/api/stock/create").set(
-					"authorization",
-					`Bearer ${token}`
-				).send({
-					load: {
-						cik: CONSTANTS.STOCKS.APPLE.CIK
-					}
-				});
-
-				expect(createRes.statusCode).toBe(HTTPStatus.CREATED);
-
-				expect(createRes.body.message).toBe("✅ Created stock");
-			});
-		});
-	});
-
 	describe("POST /api/stock/create-by-symbol", () => {
 		describe("Failure Cases", () => {
 			it("Should fail to create a stock if invalid no symbol passed..", async () => {
@@ -611,7 +507,7 @@ describe("Request: POST", () => {
 			});
 
 			it("Should fail to create a stock if already found in the database..", async () => {
-				(extAPIDataProviderStock.getStockProfileByCik as jest.Mock).mockResolvedValue({
+				(extAPIDataProviderStock.getStockProfile as jest.Mock).mockResolvedValue({
 					cik: CONSTANTS.STOCKS.APPLE.CIK,
 					symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
 					name: CONSTANTS.STOCKS.APPLE.NAME,
@@ -646,7 +542,7 @@ describe("Request: POST", () => {
 
 		describe("Success Cases", () => {
 			it("Should create a stock if it doesnt exist already..", async () => {
-				(extAPIDataProviderStock.getStockProfileBySymbol as jest.Mock).mockResolvedValue({
+				(extAPIDataProviderStock.getStockProfile as jest.Mock).mockResolvedValue({
 					...optionalStockValues,
 					cik: CONSTANTS.STOCKS.APPLE.CIK,
 					symbol: CONSTANTS.STOCKS.APPLE.SYMBOL,
