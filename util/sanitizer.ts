@@ -45,7 +45,8 @@ export function sanitizeSymbolQuery(input: unknown): string
 	return trimmed.replace(/[^a-zA-Z]/g, "").substring(0, 6).toUpperCase();
 }
 
-export default {
+export default
+{
 	/**
 	* @notice Sanitize an email
 	* @param input {unknown} The input to sanitize

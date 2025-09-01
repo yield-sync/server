@@ -11,7 +11,8 @@ class ExternalRequestError extends
 	Error
 {}
 
-export default {
+export default
+{
 	queryForCryptocurrency: async (query: string): Promise<CoingeckoCoin[]> =>
 	{
 		try

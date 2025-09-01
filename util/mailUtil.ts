@@ -42,7 +42,8 @@ function getVerificationEmail(verificationPin: string)
 	};
 };
 
-export default {
+export default
+{
 	sendRecoveryEmail: async (toEmail: string, recoveryPin: string) =>
 	{
 		if (!validateEmail(toEmail))
