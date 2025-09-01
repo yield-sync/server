@@ -62,7 +62,7 @@ const getSymbolFromCik = async (cik: string): Promise<string> =>
 		throw new ExternalRequestException("Could not find symbol for CIK from polygon.io: " + cik);
 	}
 
-	return polygonioTickerResults.data.results[0].ticker;
+	return polygonioTickerResults.data.results[0].ticker.toUpperCase();
 }
 
 
@@ -98,12 +98,12 @@ export default
 			}
 
 			const polygonioStockProfile = await axios.get(
-				`${purl}/v3/reference/tickers/${_symbol.toUpperCase()}?apiKey=${pkey}`
+				`${purl}/v3/reference/tickers/${_symbol}?apiKey=${pkey}`
 			);
 
 			if (polygonioStockProfile.data.status !== "OK" || !polygonioStockProfile.data.results)
 			{
-				throw new Error("Polygon.io Could not fetch stock profile for symbol: " + _symbol.toUpperCase());
+				throw new Error("Polygon.io Could not fetch stock profile for symbol: " + _symbol);
 			}
 
 			const FMP_STOCK_PROFILE = fMPStockProfile.data[0];

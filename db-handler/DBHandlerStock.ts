@@ -188,7 +188,8 @@ export default class DBHandlerStock
 				price_on_refresh = ?,
 				state = ?,
 				website = ?,
-				zip = ?
+				zip = ?,
+				description = ?
 			WHERE
 				cik = ?
 			;
@@ -212,6 +213,7 @@ export default class DBHandlerStock
 				stock.website,
 				stock.zip,
 				stock.cik,
+				stock.description,
 			]
 		);
 	};
