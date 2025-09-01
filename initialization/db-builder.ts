@@ -11,7 +11,7 @@ import { stockExchanges } from "../constants";
 
 const sQLStockExchanges: string = stockExchanges.map((n) =>
 {
-	return `'${n}'`;
+	return `'${n.toLowerCase()}'`;
 }).join(", ");
 
 const queries: string[] = [

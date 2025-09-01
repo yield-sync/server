@@ -99,7 +99,7 @@ export default class DBHandlerStock
 			[
 
 				stock.cik,
-				stock.symbol,
+				stock.symbol.toUpperCase(),
 				stock.exchange.toLowerCase(),
 				stock.industry,
 				stock.name,
@@ -201,7 +201,7 @@ export default class DBHandlerStock
 				;
 			`,
 			[
-				stock.symbol,
+				stock.symbol.toUpperCase(),
 				stock.exchange.toLowerCase(),
 				stock.industry,
 				stock.name,

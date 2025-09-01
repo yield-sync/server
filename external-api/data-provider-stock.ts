@@ -113,7 +113,7 @@ export default
 			return {
 				cik: _cik,
 				symbol: _symbol,
-				exchange: FMP_STOCK_PROFILE.exchange.toLowerCase(),
+				exchange: PIO_STOCK_PROFILE.primary_exchange.toLowerCase(),
 				industry: FMP_STOCK_PROFILE.industry,
 				name: PIO_STOCK_PROFILE.name,
 				sector: FMP_STOCK_PROFILE.sector,
