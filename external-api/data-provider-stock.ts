@@ -75,8 +75,8 @@ export default
 			throw new InvalidParametersException("Must provide either a CIK or a symbol");
 		}
 
-		let _cik = cik;
-		let _symbol = symbol;
+		let _cik: string | null = cik;
+		let _symbol: string | null = symbol ? symbol.trim().toUpperCase() : null;
 
 		try
 		{
