@@ -34,6 +34,7 @@ export default class DBHandlerStock
 		] = await this.mySQLPool.promise().query<IStock[]>(
 			"SELECT * FROM stock WHERE cik = ?;",
 			[
+				// Identifier
 				cik,
 			]
 		);
@@ -55,6 +56,7 @@ export default class DBHandlerStock
 		] = await this.mySQLPool.promise().query<IStock[]>(
 			"SELECT * FROM stock WHERE symbol = ?;",
 			[
+				// Identifier
 				symbol,
 			]
 		);
@@ -129,6 +131,7 @@ export default class DBHandlerStock
 		] = await this.mySQLPool.promise().query<IStock[]>(
 			"DELETE FROM stock WHERE cik = ?;",
 			[
+				// Identifier
 				cik,
 			]
 		);
@@ -216,6 +219,7 @@ export default class DBHandlerStock
 				stock.website,
 				stock.zip,
 				stock.description,
+				// Identifier
 				stock.cik,
 			]
 		);
@@ -227,6 +231,7 @@ export default class DBHandlerStock
 			"UPDATE stock SET refreshed_on = ? WHERE cik = ?;",
 			[
 				new Date(),
+				// Identifier
 				stock.cik,
 			]
 		);
@@ -238,6 +243,7 @@ export default class DBHandlerStock
 			"UPDATE stock SET symbol = ? WHERE cik = ?;",
 			[
 				cik,
+				// Identifier
 				cik,
 			]
 		);

@@ -18,7 +18,9 @@ export default class DBHandlerStockEarnings
 		] = await this.mySQLPool.promise().query<IStockEarnings[]>(
 			"SELECT * FROM stock_earnings WHERE cik = ? LIMIT ?;",
 			[
+				// Identifier
 				cik,
+				// Limit
 				limit
 			]
 		);

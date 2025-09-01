@@ -37,6 +37,7 @@ export default class DBHandlerStockCandle1m
 				;
 			`,
 			[
+				// Identifier
 				symbol,
 			]
 		);

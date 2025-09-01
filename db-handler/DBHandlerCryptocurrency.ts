@@ -33,6 +33,7 @@ export default class DBHandlerCryptocurrency
 		] = await this.mySQLPool.promise().query<ICryptocurrency[]>(
 			"DELETE FROM cryptocurrency WHERE id = ?;",
 			[
+				// Identifier
 				id,
 			]
 		);
@@ -47,6 +48,7 @@ export default class DBHandlerCryptocurrency
 		] = await this.mySQLPool.promise().query<ICryptocurrency[]>(
 			"SELECT * FROM cryptocurrency WHERE id = ?;",
 			[
+				// Identifier
 				id,
 			]
 		);
@@ -61,6 +63,7 @@ export default class DBHandlerCryptocurrency
 		] = await this.mySQLPool.promise().query<ICryptocurrency[]>(
 			"SELECT * FROM cryptocurrency WHERE symbol = ?;",
 			[
+				// Identifier
 				symbol,
 			]
 		);

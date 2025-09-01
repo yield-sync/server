@@ -29,6 +29,7 @@ export default class DBHandlerQueryCryptocurrency
 			"UPDATE query_cryptocurrency SET last_updated = ? WHERE query = ?;",
 			[
 				new Date(),
+				// Identifier
 				query,
 			]
 		);
@@ -41,6 +42,7 @@ export default class DBHandlerQueryCryptocurrency
 		] = await this.mySQLPool.promise().query<IQueryCryptocurrency[]>(
 			"SELECT * FROM query_cryptocurrency WHERE query = ?;",
 			[
+				// Identifier
 				query,
 			]
 		);
