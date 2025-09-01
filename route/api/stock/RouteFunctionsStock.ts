@@ -4,9 +4,6 @@ import extAPIDataProviderStock from "../../../external-api/data-provider-stock";
 import DBHandlerStock from "../../../db-handler/DBHandlerStock";
 
 
-const ERROR_STOCK_PROFILE_EXTERNALLY_NOT_FOUND: string = "⚠️ Nothing returned from external source for symbol";
-
-
 export default class RouteFunctionsStock
 {
 	private dBHandlerStock: DBHandlerStock;
@@ -19,111 +16,70 @@ export default class RouteFunctionsStock
 
 
 	/**
-	* Create new stock by a provided CIK
-	* @param cik {string}
-	* @returns Promise object of stock
-	*/
-	public createNewStockByCik = async (cik: string): Promise<IStock> =>
-	{
-		const dBAsset: IStock[] = await this.dBHandlerStock.getStockByCik(cik);
-
-		if (dBAsset.length > 0)
-		{
-			throw new Error("Stock already exists");
-		}
-
-		const externalStock: IStock = await extAPIDataProviderStock.getStockProfileByCik(cik);
-
-		if (!externalStock)
-		{
-			throw new Error(ERROR_STOCK_PROFILE_EXTERNALLY_NOT_FOUND);
-		}
-
-		await this.dBHandlerStock.createStock(externalStock);
-
-		return externalStock;
-	};
-
-	/**
-	* Create new stock by a provided symbol
-	* @param symbol {string} Stock symbol
-	* @returns Promise object of Stock
-	*/
-	public createNewStockBySymbol = async (symbol: string): Promise<IStock> =>
-	{
-		const dBAsset: IStock[] = await this.dBHandlerStock.getStockBySymbol(symbol);
-
-		if (dBAsset.length > 0)
-		{
-			throw new Error("Stock already exists");
-		}
-
-		const externalStock: IStock = await extAPIDataProviderStock.getStockProfileBySymbol(symbol);
-
-		if (!externalStock)
-		{
-			throw new Error(ERROR_STOCK_PROFILE_EXTERNALLY_NOT_FOUND);
-		}
-
-		await this.dBHandlerStock.createStock(externalStock);
-
-		return externalStock;
-	};
-
-	/**
 	* Refresh the stock data
 	* @notice Utilizes external API
 	* @param cik {string}
 	* @returns Promise object
 	*/
-	public refreshStock = async (cik: string): Promise<{dBStockWithExSymbolFound: boolean}> =>
+	public refreshStock = async (cik: string): Promise<{ dBStockWithExSymbolFound: boolean }> =>
 	{
-		let externalStock: IStock = await extAPIDataProviderStock.getStockProfileByCik(cik);
+		// Check if stock with CIK even exists
+		const query: IStock[] = await this.dBHandlerStock.getStock({ cik: cik });
+
+		if (!query || query.length == 0)
+		{
+			throw new Error("⚠️ No stock found from database for CIK: " + cik);
+		}
+
+		// Get the stock profile from external source
+		let externalStock: IStock = await extAPIDataProviderStock.getStockProfile({
+			cik: cik
+		});
 
 		if (!externalStock)
 		{
-			throw new Error(ERROR_STOCK_PROFILE_EXTERNALLY_NOT_FOUND);
+			throw new Error("⚠️ Nothing returned from external source");
 		}
-
-		let dBStockWithExSymbolFound = false;
 
 		// Could be possible that the symbol used to belong to another stock that no longer owns it
-		let stockWithExternallyProvidedSymbol: IStock[] = await this.dBHandlerStock.getStockBySymbol(
-			externalStock.symbol
-		);
+		const internalStockWithExternalSymbol: IStock[] = await this.dBHandlerStock.getStock({
+			symbol: externalStock.symbol
+		});
 
-		if (stockWithExternallyProvidedSymbol.length > 0)
+		/**
+		* @dev Case: Handle symbol belonging to another stock
+		* If the symbol used to belong to another stock (old) and it is not the same stock as the one we are refreshing
+		* (new) -> Set the symbol of stock old to its cik (unknown)
+		*/
+		if (internalStockWithExternalSymbol.length > 0 && internalStockWithExternalSymbol[0].cik !== externalStock.cik)
 		{
-			dBStockWithExSymbolFound = true;
+			await this.dBHandlerStock.markStockSymbolAsItsCik(internalStockWithExternalSymbol[0].cik);
 
-			// Set the symbol of the stock that was provided from the external source (if it exists) to "0" (unknown)
-			await this.dBHandlerStock.markStockSymbolUnknown(stockWithExternallyProvidedSymbol[0].cik);
-		}
+			const externallySearchedStock: IStock = await extAPIDataProviderStock.getStockProfile({
+				cik: internalStockWithExternalSymbol[0].cik
+			});
 
-		// Stock with CIK provided from external source already exists -> Update it
-		await this.dBHandlerStock.updateStock(externalStock);
-
-		await this.dBHandlerStock.updateRefreshedOn(externalStock);
-
-		if (stockWithExternallyProvidedSymbol.length > 0)
-		{
-			// Set the symbol of the stock that was provided from the external source (if it exists) to "0" (unknown)
-			await this.dBHandlerStock.markStockSymbolUnknown(stockWithExternallyProvidedSymbol[0].cik);
-
-			const externalSearchForDBstockCik: IStock = await extAPIDataProviderStock.getStockProfileByCik(
-				stockWithExternallyProvidedSymbol[0].cik
-			);
-
-			if (externalSearchForDBstockCik)
+			if (externallySearchedStock)
 			{
-				await this.dBHandlerStock.updateStock(externalSearchForDBstockCik);
-
-				await this.dBHandlerStock.updateRefreshedOn(externalSearchForDBstockCik);
+				await this.dBHandlerStock.updateStock(externallySearchedStock);
+				await this.dBHandlerStock.updateRefreshedOn(externallySearchedStock);
+			}
+			else
+			{
+				console.warn(
+					"⚠️ No stock found from external source for CIK \"",
+					internalStockWithExternalSymbol[0].cik,
+					"\", Marking symbol as its cik"
+				);
 			}
 		}
 
+		// Stock with CIK provided from external source already exists -> Refresh it
+		await this.dBHandlerStock.updateStock(externalStock);
+		await this.dBHandlerStock.updateRefreshedOn(externalStock);
+
 		return {
-			dBStockWithExSymbolFound,
+			dBStockWithExSymbolFound: internalStockWithExternalSymbol.length > 0,
 		};
 	};
 }

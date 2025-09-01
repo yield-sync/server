@@ -1,4 +1,12 @@
+type GetStockParameters = {
+	cik?: string | null;
+	symbol?: string | null
+};
+
+
 import mysql from "mysql2";
+
+import { sanitizeQuery, sanitizeSymbolQuery } from "../util/sanitizer";
 
 
 export default class DBHandlerStock
@@ -10,6 +18,49 @@ export default class DBHandlerStock
 	{
 		this.mySQLPool = mySQLPool;
 	}
+
+
+	/**
+	* Get stock by CIK
+	* @param cik {string}
+	* @returns
+	*/
+	private getStockByCik = async (cik: string): Promise<IStock[]> =>
+	{
+		cik = sanitizeQuery(cik);
+
+		let [
+			stocks,
+		] = await this.mySQLPool.promise().query<IStock[]>(
+			"SELECT * FROM stock WHERE cik = ?;",
+			[
+				cik,
+			]
+		);
+
+		return stocks;
+	};
+
+	/**
+	* Get stock by symbol
+	* @param symbol {string}
+	* @returns
+	*/
+	private getStockBySymbol = async (symbol: string): Promise<IStock[]> =>
+	{
+		symbol = sanitizeSymbolQuery(symbol);
+
+		let [
+			stocks,
+		] = await this.mySQLPool.promise().query<IStock[]>(
+			"SELECT * FROM stock WHERE symbol = ?;",
+			[
+				symbol,
+			]
+		);
+
+		return stocks;
+	};
 
 
 	public createStock = async (stock: IStock) =>
@@ -64,8 +115,8 @@ export default class DBHandlerStock
 				stock.state,
 				stock.website,
 				stock.zip,
-				stock.share_class_shares_outstanding,
-				stock.weighted_shares_outstanding,
+				stock.share_class_shares_outstanding || 0,
+				stock.weighted_shares_outstanding || 0,
 				new Date(),
 			]
 		);
@@ -85,32 +136,20 @@ export default class DBHandlerStock
 		return stocks;
 	};
 
-	public getStockByCik = async (cik: string): Promise<IStock[]> =>
+	public getStock = async ({ cik = null, symbol = null }: GetStockParameters): Promise<IStock[]> =>
 	{
-		let [
-			stocks,
-		] = await this.mySQLPool.promise().query<IStock[]>(
-			"SELECT * FROM stock WHERE cik = ?;",
-			[
-				cik,
-			]
-		);
-
-		return stocks;
-	};
-
-	public getStockBySymbol = async (symbol: string): Promise<IStock[]> =>
-	{
-		let [
-			stocks,
-		] = await this.mySQLPool.promise().query<IStock[]>(
-			"SELECT * FROM stock WHERE symbol = ?;",
-			[
-				symbol,
-			]
-		);
-
-		return stocks;
+		if (cik)
+		{
+			return await this.getStockByCik(cik);
+		}
+		else if (symbol)
+		{
+			return await this.getStockBySymbol(symbol);
+		}
+		else
+		{
+			throw new Error("No CIK or symbol provided");
+		}
 	};
 
 	public getStockByLikeSymbol = async (symbol: string): Promise<IStock[]> =>
@@ -188,11 +227,12 @@ export default class DBHandlerStock
 		);
 	};
 
-	public markStockSymbolUnknown = async (cik: string) =>
+	public markStockSymbolAsItsCik = async (cik: string) =>
 	{
 		await this.mySQLPool.promise().query(
-			"UPDATE stock SET symbol = '0' WHERE cik = ?;",
+			"UPDATE stock SET symbol = ? WHERE cik = ?;",
 			[
+				cik,
 				cik,
 			]
 		);

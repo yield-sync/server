@@ -1,3 +1,9 @@
+type GetStockProfileParameters = {
+	cik?: string | null;
+	symbol?: string | null
+};
+
+
 import axios from "axios";
 
 import config from "../config";
@@ -8,139 +14,153 @@ const { uRL: purl, key: pkey, } = config.api.polygonio;
 
 
 // Classes
-class ExternalRequestError extends
+class ExternalRequestException extends
+	Error
+{}
+
+class InvalidParametersException extends
 	Error
 {}
 
 
-const getStockProfileByCik = async (cik: string): Promise<IStock | null> =>
+const getCikFromSymbol = async (symbol: string): Promise<string> =>
 {
-	try
+	symbol = symbol.trim().toUpperCase();
+
+	// Get the CIK from polygon.io by symbol
+	const polygonioTickerResults = await axios.get(`${purl}/v3/reference/tickers/${symbol}?apiKey=${pkey}`);
+
+	if (
+		polygonioTickerResults.data.status !== "OK" ||
+		!polygonioTickerResults.data.results ||
+		polygonioTickerResults.data.results.length === 0 ||
+		!("cik" in polygonioTickerResults.data.results)
+	)
 	{
-		const symbol = await getStockTickerFromCik(cik);
-
-		if (!symbol) throw new Error("Invalid CIK passed");
-
-		return await getStockProfileBySymbol(symbol);
+		throw new ExternalRequestException("Could not find CIK for symbol from polygon.io: " + symbol);
 	}
-	catch (error)
-	{
-		throw new ExternalRequestError("[getStockProfileByCik] Error fetching from external API: " + error);
-	}
-};
 
-// TODO possibly replace with polygon.io API
-const getStockProfileBySymbol = async (symbol: string): Promise<IStock | null> =>
+	return polygonioTickerResults.data.results.cik;
+}
+
+const getSymbolFromCik = async (cik: string): Promise<string> =>
 {
-	try
-	{
-		const fMPResponse = await axios.get(`${fURL}/stable/profile?symbol=${symbol}&apikey=${fKey}`);
+	cik = cik.trim();
 
-		if (fMPResponse.data.length == 0)
-		{
-			return null;
-		}
-
-		const polygonioResponse = await axios.get(`${purl}/v3/reference/tickers/${symbol.toUpperCase()}?apiKey=${pkey}`);
-
-		if (polygonioResponse.data.status !== "OK" || !polygonioResponse.data.results)
-		{
-			return null;
-		}
-
-		const FMP_STOCK_PROFILE = fMPResponse.data[0];
-		const PIO_STOCK_PROFILE = polygonioResponse.data.results;
-
-		return {
-			cik: FMP_STOCK_PROFILE.cik,
-			symbol: FMP_STOCK_PROFILE.symbol,
-			exchange: FMP_STOCK_PROFILE.exchange.toLowerCase(),
-			industry: FMP_STOCK_PROFILE.industry,
-			name: FMP_STOCK_PROFILE.companyName,
-			sector: FMP_STOCK_PROFILE.sector,
-			address: FMP_STOCK_PROFILE.address,
-			ceo: FMP_STOCK_PROFILE.ceo,
-			city: FMP_STOCK_PROFILE.city,
-			country: FMP_STOCK_PROFILE.country,
-			description: FMP_STOCK_PROFILE.description,
-			fullTimeEmployees: FMP_STOCK_PROFILE.fullTimeEmployees,
-			ipoDate: FMP_STOCK_PROFILE.ipoDate,
-			isEtf: FMP_STOCK_PROFILE.isEtf,
-			phone: FMP_STOCK_PROFILE.phone,
-			price_on_refresh: FMP_STOCK_PROFILE.price,
-			state: FMP_STOCK_PROFILE.state,
-			website: FMP_STOCK_PROFILE.website,
-			zip: FMP_STOCK_PROFILE.zip,
-			share_class_shares_outstanding: PIO_STOCK_PROFILE.share_class_shares_outstanding,
-			weighted_shares_outstanding: PIO_STOCK_PROFILE.weighted_shares_outstanding,
-			refreshed_on: (new Date()).toISOString(),
-		} as IStock;
-	}
-	catch (error)
-	{
-		throw new ExternalRequestError("[getStockProfileBySymbol] Error fetching from external API: " + error);
-	}
-};
-
-const getStockTickerFromCik = async (cik: string): Promise<string|null> =>
-{
-	// First get the symbol by the cik
-	const res = await axios.get(
-		`${purl}/v3/reference/tickers?market=stocks&active=true&order=asc&limit=1&cik=${cik}&sort=ticker&apiKey=${pkey}`
+	// Get the symbol from polygon.io by CIK
+	const polygonioTickerResults = await axios.get(
+		`${purl}/v3/reference/tickers?market=stocks&active=true&limit=1&cik=${cik}&apiKey=${pkey}`
 	);
 
-	if (res.data.status !== "OK" || !res.data.results || res.data.results.length === 0)
+	if (
+		polygonioTickerResults.data.status !== "OK" ||
+		!polygonioTickerResults.data.results ||
+		polygonioTickerResults.data.results.length === 0 ||
+		!("ticker" in polygonioTickerResults.data.results[0])
+	)
 	{
-		return null;
+		throw new ExternalRequestException("Could not find symbol for CIK from polygon.io: " + cik);
 	}
 
-	if (res?.data[0]?.warning)
-	{
-		return null;
-	}
+	return polygonioTickerResults.data.results[0].ticker;
+}
 
-	if (!("ticker" in res.data.results[0]))
-	{
-		return null;
-	}
 
-	return res.data.results[0].ticker;
-};
-
-// TODO possibly replace with polygon.io API
-const queryForStockBySymbol = async (symbol: string): Promise<any[]> =>
+export default
 {
-	try
+	getStockProfile: async ({ cik = null, symbol = null }: GetStockProfileParameters): Promise<IStock> =>
 	{
-		const response = await axios.get(
-			`${fURL}/stable/search-symbol?query=${symbol}&apikey=${fKey}`
-		);
-
-		let stocks: any[] = [
-		];
-
-		for (let i = 0; i < response.data.length; i++)
+		if (!cik && !symbol)
 		{
-			stocks.push(
-				{
-					name: response.data[i].name,
-					symbol: response.data[i].symbol,
-					exchange: response.data[i].exchange,
-				} as any
-			);
+			throw new InvalidParametersException("Must provide either a CIK or a symbol");
 		}
 
-		return stocks;
-	}
-	catch (error)
+		let _cik = cik;
+		let _symbol = symbol;
+
+		try
+		{
+			if (_cik && !_symbol)
+			{
+				_symbol = await getSymbolFromCik(_cik);
+			}
+
+			if (!_cik && _symbol)
+			{
+				_cik = await getCikFromSymbol(_symbol);
+			}
+
+			const fMPStockProfile = await axios.get(`${fURL}/stable/profile-cik?cik=${_cik}&apikey=${fKey}`);
+
+			if (fMPStockProfile.data.length == 0)
+			{
+				throw new Error("FMP Could not fetch stock profile for CIK: " + _cik);
+			}
+
+			const polygonioStockProfile = await axios.get(
+				`${purl}/v3/reference/tickers/${_symbol.toUpperCase()}?apiKey=${pkey}`
+			);
+
+			if (polygonioStockProfile.data.status !== "OK" || !polygonioStockProfile.data.results)
+			{
+				throw new Error("Polygon.io Could not fetch stock profile for symbol: " + _symbol.toUpperCase());
+			}
+
+			const FMP_STOCK_PROFILE = fMPStockProfile.data[0];
+			const PIO_STOCK_PROFILE = polygonioStockProfile.data.results;
+
+			// Merge the two profiles, giving precedence to FMP data where available
+			return {
+				cik: FMP_STOCK_PROFILE.cik,
+				symbol: FMP_STOCK_PROFILE.symbol,
+				exchange: FMP_STOCK_PROFILE.exchange.toLowerCase(),
+				industry: FMP_STOCK_PROFILE.industry,
+				name: FMP_STOCK_PROFILE.companyName,
+				sector: FMP_STOCK_PROFILE.sector,
+				address: FMP_STOCK_PROFILE.address,
+				ceo: FMP_STOCK_PROFILE.ceo,
+				city: FMP_STOCK_PROFILE.city,
+				country: FMP_STOCK_PROFILE.country,
+				description: `polygon.io Description: ${PIO_STOCK_PROFILE.description}\n\nFMP Description: ${FMP_STOCK_PROFILE.description}`,
+				fullTimeEmployees: FMP_STOCK_PROFILE.fullTimeEmployees,
+				ipoDate: FMP_STOCK_PROFILE.ipoDate,
+				isEtf: FMP_STOCK_PROFILE.isEtf,
+				phone: FMP_STOCK_PROFILE.phone,
+				price_on_refresh: FMP_STOCK_PROFILE.price,
+				state: FMP_STOCK_PROFILE.state,
+				website: FMP_STOCK_PROFILE.website,
+				zip: FMP_STOCK_PROFILE.zip,
+				share_class_shares_outstanding: PIO_STOCK_PROFILE.share_class_shares_outstanding,
+				weighted_shares_outstanding: PIO_STOCK_PROFILE.weighted_shares_outstanding,
+				refreshed_on: (new Date()).toISOString(),
+			} as IStock;
+		}
+		catch (error)
+		{
+			throw new ExternalRequestException("[getStockProfile] Error fetching from external API: " + error);
+		}
+	},
+
+	getStockFinancialsByCik: async (cik: string): Promise<any[]> =>
 	{
-		throw new ExternalRequestError("[queryForStockBySymbol] Error fetching from external API: " + error);
+		try
+		{
+			const polygonioStockFinancials = await axios.get(
+				`${purl}/vX/reference/financials?cik=${cik}&apiKey=${pkey}`
+			);
+
+			if (polygonioStockFinancials.data.status !== "OK" || polygonioStockFinancials.data.results.length == 0)
+			{
+				throw new ExternalRequestException(
+					"[getStockFinancialsByCik] Bad Response:" + polygonioStockFinancials.data
+				);
+			}
+
+			return polygonioStockFinancials.data.results;
+		}
+		catch (error)
+		{
+			throw new ExternalRequestException("[getStockFinancialsByCik] Error fetching from external API: " + error);
+		}
 	}
-};
-
-
-export default {
-	getStockProfileByCik,
-	getStockProfileBySymbol,
-	queryForStockBySymbol,
 };
