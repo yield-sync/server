@@ -171,8 +171,6 @@ export default class DBHandlerStock
 
 	public updateStock = async (stock: IStock) =>
 	{
-		console.log(stock);
-
 		await this.mySQLPool.promise().query(
 			`
 				UPDATE
