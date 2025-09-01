@@ -121,7 +121,7 @@ export default
 				ceo: FMP_STOCK_PROFILE.ceo,
 				city: FMP_STOCK_PROFILE.city,
 				country: FMP_STOCK_PROFILE.country,
-				description: `polygon.io Description: ${PIO_STOCK_PROFILE.description}\n\nFMP Description: ${FMP_STOCK_PROFILE.description}`,
+				description: `polygon.io: ${PIO_STOCK_PROFILE.description}\n\nFMP: ${FMP_STOCK_PROFILE.description}`,
 				fullTimeEmployees: FMP_STOCK_PROFILE.fullTimeEmployees,
 				ipoDate: PIO_STOCK_PROFILE.list_date,
 				isEtf: FMP_STOCK_PROFILE.isEtf,

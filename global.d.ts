@@ -90,7 +90,6 @@ declare global
 		ceo: string;
 		city: string;
 		country: string;
-		description: string;
 		fullTimeEmployees: string;
 		ipoDate: string;
 		isEtf: string;
