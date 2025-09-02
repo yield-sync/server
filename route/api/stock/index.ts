@@ -10,8 +10,7 @@ import userToken from "../../../middleware/user-token";
 import { sanitizeSymbolQuery } from "../../../util/sanitizer";
 
 
-const ONE_WEEK_IN_MINUTES: number = 10080;
-const ONE_WEEK_IN_MS: number = ONE_WEEK_IN_MINUTES * 60 * 100;
+const ONE_WEEK_IN_MS: number = 10080 * 60 * 1000;
 
 
 export default (mySQLPool: mysql.Pool): express.Router =>
