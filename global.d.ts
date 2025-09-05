@@ -6,6 +6,15 @@ declare global
 	const ONE_WEEK_IN_MINUTES: number = 10080;
 	const ONE_WEEK_IN_MS: number = ONE_WEEK_IN_MINUTES * 60 * 100;
 
+	// Exception Classes
+	class ExternalRequestException extends
+		Error
+	{}
+
+	class InvalidParametersException extends
+		Error
+	{}
+
 	// Wrappers
 	type FieldPacket = FieldPacket;
 	type RowDataPacket = RowDataPacket;
