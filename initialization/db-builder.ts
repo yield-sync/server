@@ -1,3 +1,5 @@
+type SQLCommand = string;
+
 class DBBuilderError extends
 	Error
 {}
@@ -14,12 +16,8 @@ const sQLStockExchanges: string = stockExchanges.map((n) =>
 	return `'${n.toLowerCase()}'`;
 }).join(", ");
 
-const queries: string[] = [
-	/*
-	* ************************
-	* * TABLES NON-DEPENDANT *
-	* ************************
-	*/
+
+const nonDependantTables: SQLCommand[] = [
 	// industry
 	`
 		CREATE TABLE IF NOT EXISTS industry (
@@ -41,6 +39,9 @@ const queries: string[] = [
 			sector VARCHAR(255) NOT NULL UNIQUE PRIMARY KEY
 		);
 	`,
+];
+
+const userTables: SQLCommand[] = [
 	// user
 	`
 		CREATE TABLE IF NOT EXISTS user (
@@ -54,6 +55,115 @@ const queries: string[] = [
 			UNIQUE(email)
 		)
 	`,
+	// recovery
+	`
+		CREATE TABLE IF NOT EXISTS recovery (
+			id INT NOT NULL AUTO_INCREMENT,
+			user_id INT NOT NULL UNIQUE,
+			pin CHAR(6) NOT NULL CHECK (CHAR_LENGTH(pin) = 6),
+			attempts TINYINT UNSIGNED NOT NULL DEFAULT 0 CHECK (attempts <= 3),
+			created DATETIME DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY (id),
+			FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+		);
+	`,
+	// verification
+	`
+		CREATE TABLE IF NOT EXISTS verification (
+			id INT NOT NULL AUTO_INCREMENT,
+			user_id INT NOT NULL UNIQUE,
+			pin CHAR(6) NOT NULL CHECK (CHAR_LENGTH(pin) = 6),
+			attempts TINYINT UNSIGNED NOT NULL DEFAULT 0 CHECK (attempts <= 3),
+			created DATETIME DEFAULT CURRENT_TIMESTAMP,
+			PRIMARY KEY (id),
+			FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
+		);
+	`,
+];
+
+const cryptocurrencyTables: SQLCommand[] = [
+	// cryptocurrency
+	`
+		CREATE TABLE IF NOT EXISTS cryptocurrency (
+			id VARCHAR(255) NOT NULL UNIQUE PRIMARY KEY,
+			symbol VARCHAR(50) NOT NULL,
+			name VARCHAR(100) NOT NULL,
+			industry VARCHAR(255) NOT NULL,
+			sector VARCHAR(255) NOT NULL,
+
+			FOREIGN KEY (industry) REFERENCES industry(industry) ON DELETE CASCADE,
+			FOREIGN KEY (sector) REFERENCES sector(sector) ON DELETE CASCADE
+		);
+	`,
+	// cryptocurrency_platform
+	`
+		CREATE TABLE IF NOT EXISTS cryptocurrency_platform (
+			id INT PRIMARY KEY AUTO_INCREMENT,
+			cryptocurrency_id VARCHAR(255) NOT NULL,
+			platform VARCHAR(50) NOT NULL,
+			address VARCHAR(100) NOT NULL,
+			FOREIGN KEY (cryptocurrency_id) REFERENCES cryptocurrency(id)
+		);
+	`,
+];
+
+const stockTables: SQLCommand[] = [
+	// stock
+	`
+		CREATE TABLE IF NOT EXISTS stock (
+			cik VARCHAR(12) NOT NULL UNIQUE PRIMARY KEY,
+
+			symbol VARCHAR(12) NOT NULL UNIQUE,
+
+			exchange VARCHAR(10) NOT NULL CHECK (exchange IN (${sQLStockExchanges})),
+
+			industry VARCHAR(255) NOT NULL,
+			name VARCHAR(255) NOT NULL,
+			sector VARCHAR(255) NOT NULL,
+
+			address VARCHAR(255) NULL DEFAULT NULL,
+			ceo VARCHAR(255) NULL DEFAULT NULL,
+			city VARCHAR(255) NULL DEFAULT NULL,
+			country VARCHAR(255) NULL DEFAULT NULL,
+			full_time_employees VARCHAR(255) NULL DEFAULT NULL,
+			ipo_date VARCHAR(255) NULL DEFAULT NULL,
+			is_etf VARCHAR(255) NULL DEFAULT NULL,
+			phone VARCHAR(255) NULL DEFAULT NULL,
+			price_on_refresh DECIMAL(12, 6) NOT NULL DEFAULT 0,
+			state VARCHAR(255) NULL DEFAULT NULL,
+			website VARCHAR(255) NULL DEFAULT NULL,
+			zip VARCHAR(255) NULL DEFAULT NULL,
+
+			share_class_shares_outstanding BIGINT NOT NULL DEFAULT 0,
+    		weighted_shares_outstanding BIGINT NOT NULL DEFAULT 0,
+
+			description TEXT,
+
+			refreshed_on TIMESTAMP NULL DEFAULT NULL,
+
+			FOREIGN KEY (sector) REFERENCES sector(sector) ON DELETE CASCADE,
+			FOREIGN KEY (industry) REFERENCES industry(industry) ON DELETE CASCADE
+		);
+	`,
+	// stock_earnings
+	`
+		CREATE TABLE IF NOT EXISTS stock_earnings (
+			cik VARCHAR(12) NOT NULL,
+
+			report_date DATE NOT NULL,
+			eps_estimated DECIMAL(12, 6) NULL,
+			eps_actual DECIMAL(12, 6) NULL,
+			revenue_estimated BIGINT NULL,
+			revenue_actual BIGINT NULL,
+
+			PRIMARY KEY (cik, report_date),
+
+			FOREIGN KEY (cik) REFERENCES stock(cik) ON DELETE CASCADE
+		);
+	`,
+];
+
+const stockCandleTables: SQLCommand[] = [
 	// stock_candle_1m
 	`
 		CREATE TABLE IF NOT EXISTS stock_candle_1m (
@@ -156,88 +266,103 @@ const queries: string[] = [
 			UNIQUE KEY unique_candle (symbol, unix_ms_start)
 		);
 	`,
+];
 
-	/*
-	* ********************
-	* * TABLES DEPENDANT *
-	* ********************
-	*/
-	// cryptocurrency
+const stockFinancialsTables: SQLCommand[] = [
+	// stock_financials
 	`
-		CREATE TABLE IF NOT EXISTS cryptocurrency (
-			id VARCHAR(255) NOT NULL UNIQUE PRIMARY KEY,
-			symbol VARCHAR(50) NOT NULL,
-			name VARCHAR(100) NOT NULL,
-			industry VARCHAR(255) NOT NULL,
-			sector VARCHAR(255) NOT NULL,
+		CREATE TABLE IF NOT EXISTS stock_financials (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
 
-			FOREIGN KEY (industry) REFERENCES industry(industry) ON DELETE CASCADE,
-			FOREIGN KEY (sector) REFERENCES sector(sector) ON DELETE CASCADE
-		);
-	`,
-	// stock
-	`
-		CREATE TABLE IF NOT EXISTS stock (
-			cik VARCHAR(12) NOT NULL UNIQUE PRIMARY KEY,
-
-			symbol VARCHAR(12) NOT NULL UNIQUE,
-
-			exchange VARCHAR(10) NOT NULL CHECK (exchange IN (${sQLStockExchanges})),
-
-			industry VARCHAR(255) NOT NULL,
-			name VARCHAR(255) NOT NULL,
-			sector VARCHAR(255) NOT NULL,
-
-			address VARCHAR(255) NULL DEFAULT NULL,
-			ceo VARCHAR(255) NULL DEFAULT NULL,
-			city VARCHAR(255) NULL DEFAULT NULL,
-			country VARCHAR(255) NULL DEFAULT NULL,
-			full_time_employees VARCHAR(255) NULL DEFAULT NULL,
-			ipo_date VARCHAR(255) NULL DEFAULT NULL,
-			is_etf VARCHAR(255) NULL DEFAULT NULL,
-			phone VARCHAR(255) NULL DEFAULT NULL,
-			price_on_refresh DECIMAL(12, 6) NOT NULL DEFAULT 0,
-			state VARCHAR(255) NULL DEFAULT NULL,
-			website VARCHAR(255) NULL DEFAULT NULL,
-			zip VARCHAR(255) NULL DEFAULT NULL,
-
-			share_class_shares_outstanding BIGINT NOT NULL DEFAULT 0,
-    		weighted_shares_outstanding BIGINT NOT NULL DEFAULT 0,
-
-			description TEXT,
-
-			refreshed_on TIMESTAMP NULL DEFAULT NULL,
-
-			FOREIGN KEY (sector) REFERENCES sector(sector) ON DELETE CASCADE,
-			FOREIGN KEY (industry) REFERENCES industry(industry) ON DELETE CASCADE
-		);
-	`,
-	// stock_earnings
-	`
-		CREATE TABLE IF NOT EXISTS stock_earnings (
 			cik VARCHAR(12) NOT NULL,
 
-			report_date DATE NOT NULL,
-			eps_estimated DECIMAL(12, 6) NULL,
-			eps_actual DECIMAL(12, 6) NULL,
-			revenue_estimated BIGINT NULL,
-			revenue_actual BIGINT NULL,
+			company_name VARCHAR(255) NOT NULL,
 
-			PRIMARY KEY (cik, report_date),
+			fiscal_year VARCHAR(4) NOT NULL,
 
-			FOREIGN KEY (cik) REFERENCES stock(cik) ON DELETE CASCADE
+			fiscal_period VARCHAR(10) NOT NULL,
+
+			filing_date DATE NOT NULL,
+			start_date DATE,
+			end_date DATE,
+			source_filing_url VARCHAR(512),
+			source_filing_file_url VARCHAR(512),
+
+			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+			updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+			FOREIGN KEY (cik) REFERENCES stock(cik) ON DELETE CASCADE,
+
+			UNIQUE KEY unique_cik_period (cik, fiscal_year, fiscal_period)
 		);
 	`,
-	// cryptocurrency_platform
+	// stock_financials - balance_sheet
 	`
-		CREATE TABLE IF NOT EXISTS cryptocurrency_platform (
-			id INT PRIMARY KEY AUTO_INCREMENT,
-			cryptocurrency_id VARCHAR(255) NOT NULL,
-			platform VARCHAR(50) NOT NULL,
-			address VARCHAR(100) NOT NULL,
-			FOREIGN KEY (cryptocurrency_id) REFERENCES cryptocurrency(id)
+		CREATE TABLE IF NOT EXISTS stock_financials_balance_sheet (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+
+			financial_report_id BIGINT UNSIGNED NOT NULL,
+
+			assets BIGINT,
+			current_assets BIGINT,
+			noncurrent_assets BIGINT,
+			liabilities BIGINT,
+			current_liabilities BIGINT,
+			noncurrent_liabilities BIGINT,
+			equity BIGINT,
+			equity_attributable_to_parent BIGINT,
+			equity_attributable_to_noncontrolling_interest BIGINT,
+			liabilities_and_equity BIGINT,
+
+			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+			updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+			FOREIGN KEY (financial_report_id) REFERENCES stock_financials(id) ON DELETE CASCADE
 		);
 	`,
+	// stock_financials - income_statement
+	`
+		CREATE TABLE IF NOT EXISTS stock_financials_income_statement (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+
+			financial_report_id BIGINT UNSIGNED NOT NULL,
+
+			revenues BIGINT,
+			gross_profit BIGINT,
+			operating_expenses BIGINT,
+			operating_income_loss BIGINT,
+			net_income_loss BIGINT,
+			basic_earnings_per_share DECIMAL(10,4),
+			diluted_earnings_per_share DECIMAL(10,4),
+			-- Add more fields as needed from Polygon data
+
+			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+			updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+			FOREIGN KEY (financial_report_id) REFERENCES stock_financials(id) ON DELETE CASCADE
+		);
+	`,
+	// stock_financials - cash_flow_statement
+	`
+		CREATE TABLE IF NOT EXISTS stock_financials_cash_flow_statement (
+			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+
+			financial_report_id BIGINT UNSIGNED NOT NULL,
+
+			net_cash_flow BIGINT,
+			net_cash_flow_from_operating_activities BIGINT,
+			net_cash_flow_from_investing_activities BIGINT,
+			net_cash_flow_from_financing_activities BIGINT,
+
+			created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+			updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+
+			FOREIGN KEY (financial_report_id) REFERENCES stock_financials(id) ON DELETE CASCADE
+		);
+	`,
+];
+
+const portfolioTables: SQLCommand[] = [
 	// portfolio
 	`
 		CREATE TABLE IF NOT EXISTS portfolio (
@@ -292,37 +417,9 @@ const queries: string[] = [
 			UNIQUE KEY unique_portfolio_sector (portfolio_id, sector)
 		);
 	`,
-	// recovery
-	`
-		CREATE TABLE IF NOT EXISTS recovery (
-			id INT NOT NULL AUTO_INCREMENT,
-			user_id INT NOT NULL UNIQUE,
-			pin CHAR(6) NOT NULL CHECK (CHAR_LENGTH(pin) = 6),
-			attempts TINYINT UNSIGNED NOT NULL DEFAULT 0 CHECK (attempts <= 3),
-			created DATETIME DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
-			FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
-		);
-	`,
-	// verification
-	`
-		CREATE TABLE IF NOT EXISTS verification (
-			id INT NOT NULL AUTO_INCREMENT,
-			user_id INT NOT NULL UNIQUE,
-			pin CHAR(6) NOT NULL CHECK (CHAR_LENGTH(pin) = 6),
-			attempts TINYINT UNSIGNED NOT NULL DEFAULT 0 CHECK (attempts <= 3),
-			created DATETIME DEFAULT CURRENT_TIMESTAMP,
-			PRIMARY KEY (id),
-			FOREIGN KEY (user_id) REFERENCES user(id) ON DELETE CASCADE
-		);
-	`,
+];
 
-	/*
-	* ************
-	* * TRIGGERS *
-	* ************
-	*/
-
+const triggers: SQLCommand[] = [
 	// Before Insert - portfolio_asset
 	`
 		CREATE TRIGGER IF NOT EXISTS before_insert_portfolio_asset
@@ -361,13 +458,9 @@ const queries: string[] = [
 			END IF;
 		END;
 	`,
+];
 
-
-	/**
-	* ****************
-	* * INITIAL DATA *
-	* ****************
-	*/
+const intialData: SQLCommand[] = [
 	`
 		INSERT IGNORE INTO sector
 			(sector)
@@ -602,9 +695,49 @@ export const dBBuilder = async (mySQLPool: mysql.Pool, dBName: string, reset: bo
 		dBName,
 	]);
 
-	for (const query of queries)
+	for (const sqlQuery of nonDependantTables)
 	{
-		await mySQLPool.promise().query(query);
+		await mySQLPool.promise().query(sqlQuery);
+	}
+
+	for (const sqlQuery of userTables)
+	{
+		await mySQLPool.promise().query(sqlQuery);
+	}
+
+	for (const sqlQuery of cryptocurrencyTables)
+	{
+		await mySQLPool.promise().query(sqlQuery);
+	}
+
+	for (const sqlQuery of stockTables)
+	{
+		await mySQLPool.promise().query(sqlQuery);
+	}
+
+	for (const sqlQuery of stockCandleTables)
+	{
+		await mySQLPool.promise().query(sqlQuery);
+	}
+
+	for (const sqlQuery of stockFinancialsTables)
+	{
+		await mySQLPool.promise().query(sqlQuery);
+	}
+
+	for (const sqlQuery of portfolioTables)
+	{
+		await mySQLPool.promise().query(sqlQuery);
+	}
+
+	for (const sqlQuery of triggers)
+	{
+		await mySQLPool.promise().query(sqlQuery);
+	}
+
+	for (const sqlQuery of intialData)
+	{
+		await mySQLPool.promise().query(sqlQuery);
 	}
 };
 

@@ -1,8 +1,12 @@
+type RefreshStockResult = {
+	dBStockWithExSymbolFound: boolean,
+};
+
 import express from "express";
 import mysql from "mysql2";
 
-import RouteFunctionsStock from "./RouteFunctionsStock";
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "../../../constants";
+import DBHandlerStockFinancials from "../../../db-handler/DBHandlerStockFinancials";
 import DBHandlerStock from "../../../db-handler/DBHandlerStock";
 import DBHandlerStockEarnings from "../../../db-handler/DBHandlerStockEarnings";
 import extAPIDataProviderStock from "../../../external-api/data-provider-stock";
@@ -13,11 +17,107 @@ import { sanitizeSymbolQuery } from "../../../util/sanitizer";
 const ONE_WEEK_IN_MS: number = 10080 * 60 * 1000;
 
 
+/**
+* Refresh the stock data
+* @notice Utilizes external API
+* @param cik {string}
+* @returns Promise object
+*/
+const refreshStock = async (dBHandlerStock: DBHandlerStock, cik: string): Promise<RefreshStockResult> =>
+{
+	// Check if stock with CIK even exists
+	const query: IStock[] = await dBHandlerStock.getStock({ cik: cik });
+
+	if (!query || query.length == 0)
+	{
+		throw new Error("⚠️ No stock found from database for CIK: " + cik);
+	}
+
+	// Get the stock profile from external source
+	let externalStock: IStock = await extAPIDataProviderStock.getStockProfile({
+		cik: cik
+	});
+
+	if (!externalStock)
+	{
+		throw new Error("⚠️ Nothing returned from external source");
+	}
+
+	// Could be possible that the symbol used to belong to another stock that no longer owns it
+	const internalStockWithExternalSymbol: IStock[] = await dBHandlerStock.getStock({
+		symbol: externalStock.symbol
+	});
+
+	/**
+	* @dev Case: Handle symbol belonging to another stock
+	* If the symbol used to belong to another stock (old) and it is not the same stock as the one we are refreshing
+	* (new) -> Set the symbol of stock old to its cik (unknown)
+	*/
+	if (internalStockWithExternalSymbol.length > 0 && internalStockWithExternalSymbol[0].cik !== externalStock.cik)
+	{
+		await dBHandlerStock.markStockSymbolAsItsCik(internalStockWithExternalSymbol[0].cik);
+
+		const externallySearchedStock: IStock = await extAPIDataProviderStock.getStockProfile({
+			cik: internalStockWithExternalSymbol[0].cik
+		});
+
+		if (externallySearchedStock)
+		{
+			await dBHandlerStock.updateStock(externallySearchedStock);
+			await dBHandlerStock.updateRefreshedOn(externallySearchedStock);
+		}
+		else
+		{
+			console.warn(
+				"⚠️ No stock found from external source for CIK \"",
+				internalStockWithExternalSymbol[0].cik,
+				"\", Marking symbol as its cik"
+			);
+		}
+	}
+
+	// Stock with CIK provided from external source already exists -> Refresh it
+	await dBHandlerStock.updateStock(externalStock);
+	await dBHandlerStock.updateRefreshedOn(externalStock);
+
+	return {
+		dBStockWithExSymbolFound: internalStockWithExternalSymbol.length > 0,
+	};
+};
+
+/**
+* Refresh stock financials
+* @param cik {string}
+* @returns Promise<void>
+*/
+const refreshStockFinancials = async (dBHandlerStockFinancials: DBHandlerStockFinancials, cik: string): Promise<void> =>
+{
+	const financials = await extAPIDataProviderStock.getStockFinancialsByCik(cik);
+
+	if (!financials || financials.length == 0)
+	{
+		console.warn("⚠️ No financials found from external source");
+
+		return;
+	}
+
+	for (const financialReport of financials)
+	{
+		try
+		{
+		}
+		catch (error)
+		{
+			console.warn("⚠️ Could not create stock financial report: ", error.message);
+		}
+	}
+};
+
+
 export default (mySQLPool: mysql.Pool): express.Router =>
 {
 	const dBHandlerStock: DBHandlerStock = new DBHandlerStock(mySQLPool);
 	const dBHandlerStockEarnings: DBHandlerStockEarnings = new DBHandlerStockEarnings(mySQLPool);
-	const routeFunctionsStock: RouteFunctionsStock = new RouteFunctionsStock(mySQLPool);
 
 	return express.Router().get(
 		/**
@@ -58,16 +158,29 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 
 				if (refreshDue)
 				{
-					let refreshStockResult: { dBStockWithExSymbolFound: boolean;};
+					let refreshStockResult: RefreshStockResult;
 
 					try
 					{
-						refreshStockResult = await routeFunctionsStock.refreshStock(dBStocks[0].cik);
+						refreshStockResult = await refreshStock(dBHandlerStock, dBStocks[0].cik);
 					}
 					catch (error)
 					{
 						res.status(HTTPStatus.BAD_REQUEST).json({
 							message: `Refreshing stock error: ${error.message}`,
+						});
+
+						return;
+					}
+
+					try
+					{
+						await refreshStockFinancials(null, cik);
+					}
+					catch (error)
+					{
+						res.status(HTTPStatus.BAD_REQUEST).json({
+							message: `Refreshing stock financials error: ${error.message}`,
 						});
 
 						return;
