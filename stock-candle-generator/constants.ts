@@ -22,7 +22,6 @@ export const SUPPORTED_CANDLE_INTERVAL_QUERIES: Record<SupportedCandleInterval, 
 			AND unix_ms_end < ?
 			ORDER BY unix_ms_start ASC;
 		`,
-
 		insertIntoQuery: `
 			INSERT INTO stock_candle_3m (
 				symbol,
@@ -40,7 +39,6 @@ export const SUPPORTED_CANDLE_INTERVAL_QUERIES: Record<SupportedCandleInterval, 
 				(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
 			;
 		`,
-
 		deleteFromQuery: `
 			DELETE FROM
 				stock_candle_3m
@@ -62,7 +60,6 @@ export const SUPPORTED_CANDLE_INTERVAL_QUERIES: Record<SupportedCandleInterval, 
 			AND unix_ms_end < ?
 			ORDER BY unix_ms_start ASC;
 		`,
-
 		insertIntoQuery: `
 			INSERT INTO stock_candle_5m (
 				symbol,
@@ -80,7 +77,6 @@ export const SUPPORTED_CANDLE_INTERVAL_QUERIES: Record<SupportedCandleInterval, 
 				(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
 			;
 		`,
-
 		deleteFromQuery: `
 			DELETE FROM
 				stock_candle_5m
@@ -102,7 +98,6 @@ export const SUPPORTED_CANDLE_INTERVAL_QUERIES: Record<SupportedCandleInterval, 
 			AND unix_ms_end < ?
 			ORDER BY unix_ms_start ASC;
 		`,
-
 		insertIntoQuery: `
 			INSERT INTO stock_candle_15m (
 				symbol,
@@ -120,7 +115,6 @@ export const SUPPORTED_CANDLE_INTERVAL_QUERIES: Record<SupportedCandleInterval, 
 				(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
 			;
 		`,
-
 		deleteFromQuery: `
 			DELETE FROM
 				stock_candle_15m
@@ -132,7 +126,6 @@ export const SUPPORTED_CANDLE_INTERVAL_QUERIES: Record<SupportedCandleInterval, 
 				) AS recent
 			);
 		`,
-
 	},
 	60: {
 		candleSourceQuery: `
@@ -143,7 +136,6 @@ export const SUPPORTED_CANDLE_INTERVAL_QUERIES: Record<SupportedCandleInterval, 
 			AND unix_ms_end < ?
 			ORDER BY unix_ms_start ASC;
 		`,
-
 		insertIntoQuery: `
 			INSERT INTO stock_candle_60m (
 				symbol,
@@ -161,7 +153,6 @@ export const SUPPORTED_CANDLE_INTERVAL_QUERIES: Record<SupportedCandleInterval, 
 				(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
 			;
 		`,
-
 		deleteFromQuery: `
 			DELETE FROM
 				stock_candle_60m
@@ -183,7 +174,6 @@ export const SUPPORTED_CANDLE_INTERVAL_QUERIES: Record<SupportedCandleInterval, 
 			AND unix_ms_end < ?
 			ORDER BY unix_ms_start ASC;
 		`,
-
 		insertIntoQuery: `
 			INSERT INTO stock_candle_1440m (
 				symbol,
@@ -201,7 +191,6 @@ export const SUPPORTED_CANDLE_INTERVAL_QUERIES: Record<SupportedCandleInterval, 
 				(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
 			;
 		`,
-
 		deleteFromQuery: `
 			DELETE FROM
 				stock_candle_1440m
