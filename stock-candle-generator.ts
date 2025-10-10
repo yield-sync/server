@@ -8,6 +8,8 @@ import { DateTime } from "luxon";
 import config from "./config";
 
 
+const DELAY_15_M_IN_MS: number = 15 * 60 * 1000;
+
 const SUPPORTED_INTERVALS: SupportedCandleInterval[] = [
 	3,
 	5,
@@ -15,41 +17,30 @@ const SUPPORTED_INTERVALS: SupportedCandleInterval[] = [
 	60,
 	1440,
 ];
-const DELAY: number = 15 * 60 * 1000;
 
 
-async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: SupportedCandleInterval)
+async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candleInterval: SupportedCandleInterval)
 {
+	function _computeIntervalRelevantStartAndEnd(): { start: number, end: number }
+	{
+		const candleIntervalMS = candleInterval * 60 * 1000;
+
+		const now5MinAgo = relevantTime.getTime() - candleIntervalMS;
+
+		const start = now5MinAgo - (now5MinAgo % candleIntervalMS);
+
+		const end = start + candleIntervalMS;
+
+		return { start, end };
+	}
+
 	if (!SUPPORTED_INTERVALS.includes(candleInterval))
 	{
-		throw new Error(`Unsupported candleInterval: ${candleInterval}. Supported intervals: ${SUPPORTED_INTERVALS.join(", ")}`);
+		console.error(`[stock-candle-generator] Unsupported interval: ${candleInterval}`);
+		return;
 	}
 
-	let end;
-	let start;
-
-	// Get the current time and round down to the nearest minute (00 seconds)
-	const now = new Date();
-
-	if (candleInterval === 1440)
-	{
-		const today = new Date();
-		today.setUTCHours(0, 0, 0, 0);
-		start = today.getTime() - DELAY;
-		end = start + candleInterval * 60 * 1000;
-	}
-	else
-	{
-		now.setSeconds(0, 0);
-		end = now.getTime() - DELAY;
-		start = end - candleInterval * 60 * 1000;
-	}
-
-	console.log(
-		"Running candle generation for:", candleInterval,
-		"Start (ms):", start, "End (ms):", end,
-		"Start:", new Date(start).toLocaleString(), "End:", new Date(end).toLocaleString()
-	);
+	const { start, end } = _computeIntervalRelevantStartAndEnd();
 
 	// Aggregate Xm candles into Xm candles for each symbol
 	const [
@@ -334,43 +325,62 @@ async function aggregateCandles(mySQLPool: mysql.Pool, candleInterval: Supported
 }
 
 
-export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInterval) =>
+export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInterval, delayed: boolean = true) =>
 {
-	// Calculate ms until next x-minute mark
-	const now = new Date();
-
-	let delay: number;
-
-	if (candleInterval === 1440)
+	function _calculateDelay(): number
 	{
-		const now = DateTime.now().setZone("America/New_York");
+		// Calculate ms until next x-minute mark
+		const now = new Date();
 
-		const nextMidnight = now.plus({
-			days: 1,
-		}).startOf("day");
+		let calculatedDelay: number;
 
-		delay = nextMidnight.toMillis() - Date.now();
+		if (candleInterval === 1440)
+		{
+			const now = DateTime.now().setZone("America/New_York");
+
+			const nextMidnight = now.plus({
+				days: 1,
+			}).startOf("day");
+
+			calculatedDelay = nextMidnight.toMillis() - Date.now();
+		}
+		else
+		{
+			calculatedDelay = (
+				candleInterval - (now.getMinutes() % candleInterval)
+			) * 60 * 1000 - now.getSeconds() * 1000  - now.getMilliseconds();
+		}
+
+		return calculatedDelay;
 	}
-	else
+
+	let delay = _calculateDelay();
+
+	if (delayed)
 	{
-		delay = (
-			candleInterval - (now.getMinutes() % candleInterval)
-		) * 60 * 1000 - now.getSeconds() * 1000  - now.getMilliseconds();
+		// Add a small buffer to ensure all data has been received
+		delay += DELAY_15_M_IN_MS;
 	}
+
+	const delayInMinutes = Math.round(delay / 1000 / 60);
 
 	console.log(
-		`Waiting ${delay / 1000} seconds before running ${candleInterval} min trade candle generator..`
+		`Waiting roughly ${delayInMinutes} minutes before running ${candleInterval} min trade candle generator..`
 	);
 
 	setTimeout(
 		() =>
 		{
-			aggregateCandles(mySQLPool, candleInterval);
+			const relevantTime = delayed ? Date.now() - DELAY_15_M_IN_MS : Date.now();
+
+			// Run once at the start time
+			aggregateCandles(mySQLPool, new Date(relevantTime), candleInterval);
 
 			// Run every x minutes after that
 			setInterval(() =>
 			{
-				return aggregateCandles(mySQLPool, candleInterval);
+				const relevantTime = delayed ? Date.now() - DELAY_15_M_IN_MS : Date.now();
+				return aggregateCandles(mySQLPool, new Date(relevantTime), candleInterval);
 			}, candleInterval * 60 * 1000);
 		},
 		delay
