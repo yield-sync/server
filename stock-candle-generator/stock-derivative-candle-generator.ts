@@ -130,18 +130,12 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 		return calculatedDelay;
 	}
 
-	let delay = _calculateDelay();
-
-	if (delayedCandles)
-	{
-		// Add a small buffer to ensure all data has been received
-		delay += DELAY_15_M_IN_MS;
-	}
-
-	const delayInMinutes = (delay / 1000 / 60).toFixed(2);
+	const startAggregationDelay = delayedCandles ? _calculateDelay() + DELAY_15_M_IN_MS : _calculateDelay();
 
 	console.log(
-		`Waiting roughly ${delayInMinutes} minutes before running ${candleInterval} min trade candle generator..`
+		`Waiting roughly ${
+			(startAggregationDelay / 1000 / 60).toFixed(2)
+		} minutes before running ${candleInterval} min candle generator..`
 	);
 
 	setTimeout(
@@ -159,6 +153,6 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 				return aggregateCandles(mySQLPool, new Date(relevantTime), candleInterval);
 			}, candleInterval * 60 * 1000);
 		},
-		delay
+		startAggregationDelay
 	);
 };
