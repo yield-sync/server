@@ -9,8 +9,6 @@ import type { PoolOptions } from "mysql2/promise";
 
 import config from "./config";
 import rateLimiter from "./rate-limiter";
-import stockCandleGenerator from "./stock-candle-generator";
-import stockEarningsRecoder from "./stock-earnings-recorder";
 import routeApi from "./route/api";
 import routeApiCryptocurrency from "./route/api/cryptocurrency";
 import routeApiPortfolio from "./route/api/portfolio";
@@ -25,6 +23,8 @@ import routeApiStockCandle15m from "./route/api/stock_candle_15m";
 import routeApiStockCandle60m from "./route/api/stock_candle_60m";
 import routeApiStockCandle1440m from "./route/api/stock_candle_1440m";
 import routeApiUser from "./route/api/user";
+import stockCandleGenerator from "./stock-candle-generator";
+import stockEarningsRecoder from "./stock-earnings-recorder";
 
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "./constants";
 
