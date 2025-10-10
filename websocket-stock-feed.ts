@@ -17,7 +17,7 @@ const BLACK_LISTED_SYMBOLS = new Set<string>([
 ]);
 
 
-export default async (mySQLPool: mysql.Pool) =>
+export default async (mySQLPool: mysql.Pool, delayed: boolean = true) =>
 {
 	if (process.env.ENABLE_POLYGON_WEBSOCKET_STOCK_FEED !== "true")
 	{
@@ -35,8 +35,15 @@ export default async (mySQLPool: mysql.Pool) =>
 	{
 		console.log("🔵 [websocket-stock-feed] Polygon Websocket Stock Feed Running");
 
+		let socketUrl = "wss://delayed.polygon.io";
+
+		if (!delayed)
+		{
+			socketUrl = "wss://socket.polygon.io";
+		}
+
 		// create a 15-min delay websocket client using the polygon client-js library
-		const ws = websocketClient(process.env.API__POLYGON__KEY, "wss://delayed.polygon.io").stocks();
+		const ws = websocketClient(process.env.API__POLYGON__KEY, socketUrl).stocks();
 
 		// register a handler to log errors
 		ws.onerror = (err) =>
