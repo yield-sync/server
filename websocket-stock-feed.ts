@@ -169,19 +169,6 @@ export default async (mySQLPool: mysql.Pool) =>
 		ws.onclose = (code, reason) =>
 		{
 			console.log("[websocket-stock-feed] Polygon Websocket Stock Feed Connection closed", code, reason);
-
-			// Close SQL pool
-			mySQLPool.end((err) =>
-			{
-				if (err)
-				{
-					console.error("[websocket-stock-feed] Error closing MySQL pool:", err);
-				}
-				else
-				{
-					console.log("[websocket-stock-feed] MySQL pool closed successfully.");
-				}
-			});
 		};
 	}
 };
