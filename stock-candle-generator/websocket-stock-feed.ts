@@ -6,7 +6,7 @@ import mysql from "mysql2";
 import { websocketClient } from "@polygon.io/client-js";
 import { sys } from "typescript";
 
-import config from "./config";
+import config from "../config";
 
 require("dotenv").config();
 

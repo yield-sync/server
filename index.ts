@@ -9,9 +9,8 @@ import type { PoolOptions } from "mysql2/promise";
 
 import config from "./config";
 import rateLimiter from "./rate-limiter";
-import stockCandleGenerator from "./stock-candle-generator";
 import stockEarningsRecoder from "./stock-earnings-recorder";
-import webSocketStockFeed from "./websocket-stock-feed";
+import stockCandleGenerator from "./stock-candle-generator";
 import routeApi from "./route/api";
 import routeApiCryptocurrency from "./route/api/cryptocurrency";
 import routeApiPortfolio from "./route/api/portfolio";
@@ -31,10 +30,6 @@ import { INTERNAL_SERVER_ERROR, HTTPStatus } from "./constants";
 
 
 class InitializationError extends
-	Error
-{}
-
-class WebsocketStockFeedError extends
 	Error
 {}
 
@@ -81,34 +76,9 @@ const MYSQL_POOL: mysql.Pool = typeof connectionInput === "string" ? mysql.creat
 
 if (process.env.ENABLE_POLYGON_WEBSOCKET_STOCK_FEED == "true")
 {
-	webSocketStockFeed(MYSQL_POOL).catch((err) =>
+	stockCandleGenerator(MYSQL_POOL).catch((err) =>
 	{
-		throw new WebsocketStockFeedError(`❌ WebSocket Stock Feed Error: ${err}`);
-	});
-
-	stockCandleGenerator(MYSQL_POOL, 3).catch((err) =>
-	{
-		throw new Error(`❌ Stock 3m Candle Generator Error: ${err}`);
-	});
-
-	stockCandleGenerator(MYSQL_POOL, 5).catch((err) =>
-	{
-		throw new Error(`❌ Stock 5m Candle Generator Error: ${err}`);
-	});
-
-	stockCandleGenerator(MYSQL_POOL, 15).catch((err) =>
-	{
-		throw new Error(`❌ Stock 15m Candle Generator Error: ${err}`);
-	});
-
-	stockCandleGenerator(MYSQL_POOL, 60).catch((err) =>
-	{
-		throw new Error(`❌ Stock 60m Candle Generator Error: ${err}`);
-	});
-
-	stockCandleGenerator(MYSQL_POOL, 1440).catch((err) =>
-	{
-		throw new Error(`❌ Stock 1440m Candle Generator Error: ${err}`);
+		throw new Error(`❌ Stock Candle Generator Error: ${err}`);
 	});
 }
 

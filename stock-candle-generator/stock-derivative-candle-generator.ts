@@ -5,7 +5,7 @@ import mysql from "mysql2";
 
 import { DateTime } from "luxon";
 
-import config from "./config";
+import config from "../config";
 
 
 const DELAY_15_M_IN_MS: number = 15 * 60 * 1000;
@@ -362,7 +362,7 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 		delay += DELAY_15_M_IN_MS;
 	}
 
-	const delayInMinutes = Math.round(delay / 1000 / 60);
+	const delayInMinutes = (delay / 1000 / 60).toFixed(2);
 
 	console.log(
 		`Waiting roughly ${delayInMinutes} minutes before running ${candleInterval} min trade candle generator..`
