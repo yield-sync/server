@@ -1,5 +1,5 @@
 /**
-* @dev This script sets up a WebSocket client to connect to the Polygon.io delayed stock feed.
+* @dev This script sets up a WebSocket client to connect to the Polygon.io delayedCandles stock feed.
 */
 import mysql from "mysql2";
 
@@ -17,7 +17,7 @@ const BLACK_LISTED_SYMBOLS = new Set<string>([
 ]);
 
 
-export default async (mySQLPool: mysql.Pool, delayed: boolean = true) =>
+export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 {
 	if (process.env.ENABLE_POLYGON_WEBSOCKET_STOCK_FEED !== "true")
 	{
@@ -37,7 +37,7 @@ export default async (mySQLPool: mysql.Pool, delayed: boolean = true) =>
 
 		let socketUrl = "wss://delayed.polygon.io";
 
-		if (!delayed)
+		if (!delayedCandles)
 		{
 			socketUrl = "wss://socket.polygon.io";
 		}

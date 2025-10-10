@@ -1,22 +1,12 @@
-type SupportedCandleInterval = 3 | 5 | 15 | 60 | 1440;
-
-
 import mysql from "mysql2";
 
 import { DateTime } from "luxon";
 
+import { SupportedCandleInterval, SUPPORTED_INTERVALS } from "./constants";
 import config from "../config";
 
 
 const DELAY_15_M_IN_MS: number = 15 * 60 * 1000;
-
-const SUPPORTED_INTERVALS: SupportedCandleInterval[] = [
-	3,
-	5,
-	15,
-	60,
-	1440,
-];
 
 
 async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candleInterval: SupportedCandleInterval)
@@ -325,7 +315,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 }
 
 
-export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInterval, delayed: boolean = true) =>
+export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInterval, delayedCandles: boolean) =>
 {
 	function _calculateDelay(): number
 	{
@@ -356,7 +346,7 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 
 	let delay = _calculateDelay();
 
-	if (delayed)
+	if (delayedCandles)
 	{
 		// Add a small buffer to ensure all data has been received
 		delay += DELAY_15_M_IN_MS;
@@ -371,7 +361,7 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 	setTimeout(
 		() =>
 		{
-			const relevantTime = delayed ? Date.now() - DELAY_15_M_IN_MS : Date.now();
+			const relevantTime = delayedCandles ? Date.now() - DELAY_15_M_IN_MS : Date.now();
 
 			// Run once at the start time
 			aggregateCandles(mySQLPool, new Date(relevantTime), candleInterval);
@@ -379,7 +369,7 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 			// Run every x minutes after that
 			setInterval(() =>
 			{
-				const relevantTime = delayed ? Date.now() - DELAY_15_M_IN_MS : Date.now();
+				const relevantTime = delayedCandles ? Date.now() - DELAY_15_M_IN_MS : Date.now();
 				return aggregateCandles(mySQLPool, new Date(relevantTime), candleInterval);
 			}, candleInterval * 60 * 1000);
 		},
