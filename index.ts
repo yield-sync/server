@@ -9,8 +9,8 @@ import type { PoolOptions } from "mysql2/promise";
 
 import config from "./config";
 import rateLimiter from "./rate-limiter";
-import stockEarningsRecoder from "./stock-earnings-recorder";
 import stockCandleGenerator from "./stock-candle-generator";
+import stockEarningsRecoder from "./stock-earnings-recorder";
 import routeApi from "./route/api";
 import routeApiCryptocurrency from "./route/api/cryptocurrency";
 import routeApiPortfolio from "./route/api/portfolio";
