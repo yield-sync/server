@@ -43,6 +43,14 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 
 	const { start, end } = _computeIntervalRelevantStartAndEnd();
 
+	const startISO = new Date(start).toISOString();
+
+	const endISO = new Date(end).toISOString();
+
+	console.log(
+		`[stock-candle-generator] Generating ${candleInterval} min candles for interval ${startISO} - ${endISO}`
+	);
+
 	const symbols = await _getDistinctSymbolsFrom1mCandle();
 
 	for (const row of symbols)
@@ -131,7 +139,7 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 		{
 			calculatedDelay = (
 				candleInterval - (now.getMinutes() % candleInterval)
-			) * 60 * 1000 - now.getSeconds() * 1000  - now.getMilliseconds();
+			) * 60 * 1000 - now.getSeconds() * 1000 - now.getMilliseconds();
 		}
 
 		return calculatedDelay;
@@ -154,11 +162,13 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 			aggregateCandles(mySQLPool, new Date(relevantTime), candleInterval);
 
 			// Run every x minutes after that
-			setInterval(() =>
-			{
-				const relevantTime = delayedCandles ? Date.now() - DELAY_15_M_IN_MS : Date.now();
-				return aggregateCandles(mySQLPool, new Date(relevantTime), candleInterval);
-			}, candleInterval * 60 * 1000);
+			setInterval(
+				() =>
+				{
+					const relevantTime = delayedCandles ? Date.now() - DELAY_15_M_IN_MS : Date.now();
+					return aggregateCandles(mySQLPool, new Date(relevantTime), candleInterval);
+				}, candleInterval * 60 * 1000
+			);
 		},
 		startAggregationDelay
 	);
