@@ -82,8 +82,6 @@ async function collectEarningsReports(mySQLPool: mysql.Pool)
 	{
 		const data: any[] = await fetchEarnings();
 
-		console.log(data);
-
 		if (!Array.isArray(data))
 		{
 			console.error("Unexpected earnings API response:", data);
