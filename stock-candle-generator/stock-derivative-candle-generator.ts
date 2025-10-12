@@ -9,22 +9,16 @@ import config from "../config";
 const DELAY_15_M_IN_MS: number = 15 * 60 * 1000;
 
 
+/**
+*
+* @param mySQLPool {mysql.Pool}
+* @param relevantTime
+* @param candleInterval
+* @returns
+*/
 async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candleInterval: SupportedCandleInterval)
 {
-	function _computeIntervalRelevantStartAndEnd(): { start: number, end: number }
-	{
-		const candleIntervalMS = candleInterval * 60 * 1000;
-
-		const now5MinAgo = relevantTime.getTime() - candleIntervalMS;
-
-		const start = now5MinAgo - (now5MinAgo % candleIntervalMS);
-
-		const end = start + candleIntervalMS;
-
-		return { start, end };
-	}
-
-	async function _getDistinctSymbolsFrom1mCandle(): Promise<any[]>
+	async function getDistinctSymbolsFrom1mCandle(): Promise<any[]>
 	{
 		// Aggregate Xm candles into Xm candles for each symbol
 		const [
@@ -35,141 +29,178 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 		return symbols;
 	}
 
+
+	function computeIntervalRelevantStartAndEnd(): { start: number, end: number }
+	{
+		const candleIntervalMS = candleInterval * 60 * 1000;
+
+		// choose the last completed interval relative to relevantTime
+		const t = relevantTime.getTime();
+
+		// subtract 1ms so that exact boundary yields the previous interval
+		const end = Math.floor((t - 1) / candleIntervalMS) * candleIntervalMS;
+
+		// start is one full interval before end
+		const start = end - candleIntervalMS;
+
+		return { start, end };
+	}
+
+
 	if (!SUPPORTED_INTERVALS.includes(candleInterval))
 	{
 		console.error(`[stock-candle-generator] Unsupported interval: ${candleInterval}`);
 		return;
 	}
 
-	const { start, end } = _computeIntervalRelevantStartAndEnd();
+	const { start, end } = computeIntervalRelevantStartAndEnd();
 
 	const startISO = new Date(start).toISOString();
 
 	const endISO = new Date(end).toISOString();
 
 	console.log(
-		`[stock-candle-generator] Generating ${candleInterval} min candles for interval ${startISO} - ${endISO}`
+		`[stock-candle-generator] Generating ${candleInterval} min candles for interval ${startISO} - ${endISO}..`
 	);
 
-	const symbols = await _getDistinctSymbolsFrom1mCandle();
+	const symbols = await getDistinctSymbolsFrom1mCandle().catch((err) =>
+	{
+		console.error("[stock-candle-generator] error fetching symbols", err);
+
+		return [];
+	});
+
 
 	for (const row of symbols)
 	{
 		const symbol = row.symbol;
 
-		const candleSourceQuery: string = SUPPORTED_CANDLE_INTERVAL_QUERIES[candleInterval].candleSourceQuery;
-		const insertIntoQuery: string = SUPPORTED_CANDLE_INTERVAL_QUERIES[candleInterval].insertIntoQuery;
-		const deleteFromQuery: string = SUPPORTED_CANDLE_INTERVAL_QUERIES[candleInterval].deleteFromQuery;
-
-		const [
-			candles,
-		]: any[
-		] = await mySQLPool.promise().query(candleSourceQuery, [
-			symbol,
-			start,
-			end,
-		]);
-
-		if (candles.length === 0) continue;
-
-		const open = candles[0].open;
-
-		const close = candles[candles.length - 1].close;
-
-		const high = Math.max(...candles.map((c) =>
+		try
 		{
-			return c.high;
-		}));
+			const candleSourceQuery: string = SUPPORTED_CANDLE_INTERVAL_QUERIES[candleInterval].candleSourceQuery;
+			const insertIntoQuery: string = SUPPORTED_CANDLE_INTERVAL_QUERIES[candleInterval].insertIntoQuery;
+			const deleteFromQuery: string = SUPPORTED_CANDLE_INTERVAL_QUERIES[candleInterval].deleteFromQuery;
 
-		const low = Math.min(...candles.map((c) =>
-		{
-			return c.low;
-		}));
-
-		const volume = candles.reduce((sum, c) =>
-		{
-			return sum + c.volume;
-		}, 0);
-
-		await mySQLPool.promise().query(
-			insertIntoQuery,
-			[
+			const [
+				candles,
+			]: any[
+			] = await mySQLPool.promise().query(candleSourceQuery, [
 				symbol,
-				open,
-				close,
-				high,
-				low,
-				volume,
 				start,
 				end,
-				Math.floor(start / 1000),
-				Math.floor(end / 1000),
-			]
-		);
+			]);
 
-		await mySQLPool.promise().query(deleteFromQuery, [
-			symbol,
-			symbol,
-			config.app.candlesticks.maximumCandlesPerInterval,
-		]);
+			if (candles.length === 0) continue;
+
+			const open = candles[0].open;
+
+			const close = candles[candles.length - 1].close;
+
+			const high = Math.max(...candles.map((c) =>
+			{
+				return c.high;
+			}));
+
+			const low = Math.min(...candles.map((c) =>
+			{
+				return c.low;
+			}));
+
+			const volume = candles.reduce((sum, c) =>
+			{
+				return sum + c.volume;
+			}, 0);
+
+			await mySQLPool.promise().query(
+				insertIntoQuery,
+				[
+					symbol,
+					open,
+					close,
+					high,
+					low,
+					volume,
+					start,
+					end,
+					Math.floor(start / 1000),
+					Math.floor(end / 1000),
+				]
+			);
+
+			await mySQLPool.promise().query(deleteFromQuery, [
+				symbol,
+				symbol,
+				config.app.candlesticks.maximumCandlesPerInterval,
+			]);
+		}
+		catch (error)
+		{
+			console.error(`[candle-generator] error for symbol ${row.symbol}`, error);
+		}
 	}
 }
 
+/**
+* Compute milliseconds until next boundary for the given interval.
+* For minute-based intervals this returns time until the next x-minute mark.
+* For daily (1440) it returns time until midnight in America/New_York.
+*
+* @param candleInterval SupportedCandleInterval
+* @returns number of milliseconds until the next boundary
+*/
+function computeMsUntilNextBoundary(candleInterval: SupportedCandleInterval): number
+{
+	if (candleInterval === 1440)
+	{
+		const nowNY = DateTime.now().setZone("America/New_York");
+		const nextMidnight = nowNY.plus({ days: 1 }).startOf('day');
+
+		return nextMidnight.toMillis() - nowNY.toMillis();
+	}
+
+	const now = DateTime.now();
+
+	return (
+		candleInterval - (new Date(now).getMinutes() % candleInterval)
+	) * 60 * 1000 - new Date(now).getSeconds() * 1000 - new Date(now).getMilliseconds();
+}
 
 export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInterval, delayedCandles: boolean) =>
 {
-	function _calculateDelay(): number
+	delayedCandles = false
+
+	async function generator()
 	{
-		// Calculate ms until next x-minute mark
-		const now = new Date();
+		const relevantTime: Date = new Date(delayedCandles ? Date.now() - DELAY_15_M_IN_MS : Date.now());
 
-		let calculatedDelay: number;
+		await aggregateCandles(mySQLPool, relevantTime, candleInterval);
 
-		if (candleInterval === 1440)
-		{
-			const now = DateTime.now().setZone("America/New_York");
+		const nextDelay = computeMsUntilNextBoundary(candleInterval);
 
-			const nextMidnight = now.plus({
-				days: 1,
-			}).startOf("day");
+		const timeFromNow = new Date(Date.now() + nextDelay).toLocaleTimeString();
 
-			calculatedDelay = nextMidnight.toMillis() - Date.now();
-		}
-		else
-		{
-			calculatedDelay = (
-				candleInterval - (now.getMinutes() % candleInterval)
-			) * 60 * 1000 - now.getSeconds() * 1000 - now.getMilliseconds();
-		}
+		console.log(
+			`Waiting till ${timeFromNow} (${nextDelay / 1000}s) to generate ${candleInterval} min candle again..`
+		);
 
-		return calculatedDelay;
+		setTimeout(generator, nextDelay);
+
 	}
 
-	const startAggregationDelay = delayedCandles ? _calculateDelay() + DELAY_15_M_IN_MS : _calculateDelay();
+	let startAggregationDelay = computeMsUntilNextBoundary(candleInterval);
+
+	if (delayedCandles)
+	{
+		startAggregationDelay += DELAY_15_M_IN_MS;
+	}
+
+	const timeFromNow = new Date(Date.now() + startAggregationDelay).toLocaleTimeString();
 
 	console.log(
-		`Waiting roughly ${
-			(startAggregationDelay / 1000 / 60).toFixed(2)
-		} minutes before running ${candleInterval} min candle generator..`
+		`[stock-candle-generator]`,
+		`Waiting till ${timeFromNow} (${startAggregationDelay / 1000}s) to generate ${candleInterval} min candle..`
 	);
 
-	setTimeout(
-		() =>
-		{
-			const relevantTime = delayedCandles ? Date.now() - DELAY_15_M_IN_MS : Date.now();
-
-			// Run once at the start time
-			aggregateCandles(mySQLPool, new Date(relevantTime), candleInterval);
-
-			// Run every x minutes after that
-			setInterval(
-				() =>
-				{
-					const relevantTime = delayedCandles ? Date.now() - DELAY_15_M_IN_MS : Date.now();
-					return aggregateCandles(mySQLPool, new Date(relevantTime), candleInterval);
-				}, candleInterval * 60 * 1000
-			);
-		},
-		startAggregationDelay
-	);
+	// Start the recursive scheduler after the initial delay
+	setTimeout(generator, startAggregationDelay);
 };
