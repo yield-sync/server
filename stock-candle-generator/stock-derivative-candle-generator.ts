@@ -193,7 +193,9 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 		startAggregationDelay += DELAY_15_M_IN_MS;
 	}
 
-	const timeFromNow = new Date(Date.now() + startAggregationDelay).toLocaleTimeString();
+	const timeFromNow = new Date(Date.now() + startAggregationDelay).toLocaleTimeString("en-US", {
+		timeZone: "America/New_York",
+	});
 
 	console.log(
 		`[stock-candle-generator]`,
