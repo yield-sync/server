@@ -180,6 +180,7 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 		const timeFromNow = new Date(Date.now() + nextDelay).toLocaleTimeString();
 
 		console.log(
+			`[stock-candle-generator]`,
 			`Waiting till ${timeFromNow} (${nextDelay / 1000}s) to generate ${candleInterval} min candle again..`
 		);
 
