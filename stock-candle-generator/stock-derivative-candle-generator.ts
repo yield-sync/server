@@ -156,11 +156,13 @@ function computeMsUntilNextBoundary(candleInterval: SupportedCandleInterval): nu
 		return nextMidnight.toMillis() - nowNY.toMillis();
 	}
 
-	const now = DateTime.now();
+	const now = DateTime.now().set({ second: 0, millisecond: 0 });
+	
+	const minutes = now.minute;
+	
+	const remainder = minutes % candleInterval;
 
-	return (
-		candleInterval - (new Date(now).getMinutes() % candleInterval)
-	) * 60 * 1000 - new Date(now).getSeconds() * 1000 - new Date(now).getMilliseconds();
+	return (candleInterval - remainder) * 60 * 1000;
 }
 
 export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInterval, delayedCandles: boolean) =>
