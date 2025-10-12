@@ -7,7 +7,7 @@ import config from "../config";
 
 
 const DELAY_15_M_IN_MS: number = 15 * 60 * 1000;
-
+const LABEL: string = `[stock-candle-generator]`;
 
 /**
 *
@@ -49,7 +49,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 
 	if (!SUPPORTED_INTERVALS.includes(candleInterval))
 	{
-		console.error(`[stock-candle-generator] Unsupported interval: ${candleInterval}`);
+		console.error(LABEL, `Unsupported interval: ${candleInterval}`);
 		return;
 	}
 
@@ -59,13 +59,11 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 
 	const endISO = new Date(end).toISOString();
 
-	console.log(
-		`[stock-candle-generator] Generating ${candleInterval} min candles for interval ${startISO} - ${endISO}..`
-	);
+	console.log(LABEL, `Generating ${candleInterval} min candles for interval ${startISO} - ${endISO}..`);
 
 	const symbols = await getDistinctSymbolsFrom1mCandle().catch((err) =>
 	{
-		console.error("[stock-candle-generator] error fetching symbols", err);
+		console.error(LABEL, "error fetching symbols", err);
 
 		return [];
 	});
@@ -135,7 +133,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 		}
 		catch (error)
 		{
-			console.error(`[candle-generator] error for symbol ${row.symbol}`, error);
+			console.error(LABEL, `error for symbol ${row.symbol}`, error);
 		}
 	}
 }
@@ -175,10 +173,12 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 
 		const nextDelay = computeMsUntilNextBoundary(candleInterval);
 
-		const timeFromNow = new Date(Date.now() + nextDelay).toLocaleTimeString();
+		const timeFromNow = new Date(Date.now() + startAggregationDelay).toLocaleTimeString("en-US", {
+			timeZone: "America/New_York",
+		});
 
 		console.log(
-			`[stock-candle-generator]`,
+			LABEL,
 			`Waiting till ${timeFromNow} (${nextDelay / 1000}s) to generate ${candleInterval} min candle again..`
 		);
 
@@ -198,7 +198,7 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 	});
 
 	console.log(
-		`[stock-candle-generator]`,
+		LABEL,
 		`Waiting till ${timeFromNow} (${startAggregationDelay / 1000}s) to generate ${candleInterval} min candle..`
 	);
 
