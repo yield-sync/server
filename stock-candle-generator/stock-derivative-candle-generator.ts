@@ -167,8 +167,6 @@ function computeMsUntilNextBoundary(candleInterval: SupportedCandleInterval): nu
 
 export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInterval, delayedCandles: boolean) =>
 {
-	delayedCandles = false
-
 	async function generator()
 	{
 		const relevantTime: Date = new Date(delayedCandles ? Date.now() - DELAY_15_M_IN_MS : Date.now());
