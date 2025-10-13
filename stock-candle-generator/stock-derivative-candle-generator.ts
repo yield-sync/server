@@ -55,11 +55,11 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 
 	const { start, end } = computeIntervalRelevantStartAndEnd();
 
-	const startISO = new Date(start).toISOString();
+	const startLocale = new Date(start).toLocaleTimeString();
 
-	const endISO = new Date(end).toISOString();
+	const endLocale = new Date(end).toLocaleTimeString();
 
-	console.log(LABEL, `Generating ${candleInterval} min candles for interval ${startISO} - ${endISO}..`);
+	console.log(LABEL, `Generating ${candleInterval} min candles for interval ${startLocale} - ${endLocale}..`);
 
 	const symbols = await getDistinctSymbolsFrom1mCandle().catch((err) =>
 	{
@@ -146,36 +146,41 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 * @param candleInterval SupportedCandleInterval
 * @returns number of milliseconds until the next boundary
 */
-function computeMsUntilNextBoundary(candleInterval: SupportedCandleInterval): number
+function computeMsUntilNextBoundary(relevantTime: Date, candleInterval: SupportedCandleInterval): number
 {
+	const nowNY = DateTime.fromJSDate(relevantTime).setZone("America/New_York");
+
 	if (candleInterval === 1440)
 	{
-		const nowNY = DateTime.now().setZone("America/New_York");
 		const nextMidnight = nowNY.plus({ days: 1 }).startOf('day');
 
 		return nextMidnight.toMillis() - nowNY.toMillis();
 	}
 
-	const now = DateTime.now().set({ second: 0, millisecond: 0 });
-	
-	const minutes = now.minute;
-	
-	const remainder = minutes % candleInterval;
+	// Round down to the minute
+	const now = nowNY.set({ second: 0, millisecond: 0 });
 
-	return (candleInterval - remainder) * 60 * 1000;
+	const remainder = now.minute % candleInterval;
+
+	const minutesToNext = remainder === 0 ? candleInterval : candleInterval - remainder;
+
+	const nextBoundary = now.plus({ minutes: minutesToNext });
+
+	return nextBoundary.toMillis() - nowNY.toMillis();
 }
 
 export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInterval, delayedCandles: boolean) =>
 {
+	delayedCandles = false
 	async function generator()
 	{
-		const relevantTime: Date = new Date(delayedCandles ? Date.now() - DELAY_15_M_IN_MS : Date.now());
+		const relevantTime: Date = delayedCandles ? new Date(Date.now() - DELAY_15_M_IN_MS) : new Date();
 
-		await aggregateCandles(mySQLPool, relevantTime, candleInterval);
+		aggregateCandles(mySQLPool, relevantTime, candleInterval);
 
-		const nextDelay = computeMsUntilNextBoundary(candleInterval);
+		const nextDelay = computeMsUntilNextBoundary(relevantTime, candleInterval);
 
-		const timeFromNow = new Date(Date.now() + startAggregationDelay).toLocaleTimeString("en-US", {
+		const timeFromNow = new Date(Date.now() + nextDelay).toLocaleTimeString("en-US", {
 			timeZone: "America/New_York",
 		});
 
@@ -188,7 +193,7 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 
 	}
 
-	let startAggregationDelay = computeMsUntilNextBoundary(candleInterval);
+	let startAggregationDelay = computeMsUntilNextBoundary(new Date(), candleInterval);
 
 	if (delayedCandles)
 	{
