@@ -185,29 +185,27 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 
 		console.log(
 			LABEL,
-			`Waiting till ${timeFromNow} (${nextDelay / 1000}s) to generate ${candleInterval} min candle again..`
+			`Next ${candleInterval} min candle at ${timeFromNow} (T-plus ${nextDelay / 1000} seconds)`
 		);
 
 		setTimeout(generator, nextDelay);
 
 	}
 
-	let startAggregationDelay = computeMsUntilNextBoundary(new Date(), candleInterval);
+	const initialDelay: number = (delayedCandles ? DELAY_15_M_IN_MS : 0) + computeMsUntilNextBoundary(
+		new Date(),
+		candleInterval
+	);
 
-	if (delayedCandles)
-	{
-		startAggregationDelay += DELAY_15_M_IN_MS;
-	}
-
-	const timeFromNow = new Date(Date.now() + startAggregationDelay).toLocaleTimeString("en-US", {
+	const timeFromNow = new Date(Date.now() + initialDelay).toLocaleTimeString("en-US", {
 		timeZone: "America/New_York",
 	});
 
 	console.log(
 		LABEL,
-		`Waiting till ${timeFromNow} (${startAggregationDelay / 1000}s) to generate ${candleInterval} min candle..`
+		`Next ${candleInterval} min candle at ${timeFromNow} (T-plus ${initialDelay / 1000} seconds)`
 	);
 
 	// Start the recursive scheduler after the initial delay
-	setTimeout(generator, startAggregationDelay);
+	setTimeout(generator, initialDelay);
 };
