@@ -20,6 +20,12 @@ import { SUPPORTED_INTERVALS } from "./constants";
 
 export default async (mySQLPool: mysql.Pool, delayedCandles: boolean = true) =>
 {
+	if (process.env.ENABLE_WEBSOCKET_STOCK_FEED !== "true")
+	{
+		console.log("🔴 [stock-candle-generator] WebSocket stock feed is disabled via configuration.");
+		return;
+	}
+
 	webSocketStockFeed(mySQLPool, delayedCandles).catch((err) =>
 	{
 		throw new WebsocketStockFeedError(`❌ WebSocket Stock Feed Error: ${err}`);

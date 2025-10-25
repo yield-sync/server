@@ -1,3 +1,5 @@
+require("dotenv").config();
+
 import mysql from "mysql2";
 import fetch from "node-fetch";
 
@@ -112,6 +114,12 @@ async function collectEarningsReports(mySQLPool: mysql.Pool)
 
 export default async (mySQLPool: mysql.Pool, intervalMinutes: number) =>
 {
+	if (process.env.ENABLE_STOCK_EARNINGS_RECORDER !== "true")
+	{
+		console.log("🔴 [stock-earnings-recorder] Stock earnings recorder is disabled via configuration.");
+		return;
+	}
+
 	const intervalMs = intervalMinutes * 60 * 1000;
 
 	setTimeout(

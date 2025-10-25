@@ -74,25 +74,21 @@ const MYSQL_POOL: mysql.Pool = typeof connectionInput === "string" ? mysql.creat
 	console.error("MySQL Create Pool Error:", err);
 });
 
-if (process.env.ENABLE_POLYGON_WEBSOCKET_STOCK_FEED == "true")
-{
-	stockCandleGenerator(MYSQL_POOL).catch((err) =>
-	{
-		throw new Error(`❌ Stock Candle Generator Error: ${err}`);
-	});
-}
 
-if (process.env.ENABLE_STOCK_EARNINGS_RECORDER == "true")
+stockCandleGenerator(MYSQL_POOL).catch((err) =>
 {
-	const intervalMinutes = process.env.STOCK_EARNINGS_RECORDER_INTERVAL ? Number(
+	throw new Error(`❌ Stock Candle Generator Error: ${err}`);
+});
+
+stockEarningsRecoder(
+	MYSQL_POOL,
+	process.env.STOCK_EARNINGS_RECORDER_INTERVAL ? Number(
 		process.env.STOCK_EARNINGS_RECORDER_INTERVAL
-	) : 360;
-
-	stockEarningsRecoder(MYSQL_POOL, intervalMinutes).catch((err) =>
-	{
-		throw new Error(`❌ Stock Earnings Recorder Error: ${err}`);
-	});
-}
+	) : 360
+).catch((err) =>
+{
+	throw new Error(`❌ Stock Earnings Recorder Error: ${err}`);
+});
 
 http.createServer(
 	express().use(
