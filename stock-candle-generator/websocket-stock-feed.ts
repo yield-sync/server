@@ -21,19 +21,19 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 {
 	if (process.env.ENABLE_WEBSOCKET_STOCK_FEED !== "true")
 	{
-		console.log("🔴 [websocket-stock-feed] Polygon Websocket Stock Feed Disabled");
+		console.log("🔴 [stock-candle-generator.websocket-stock-feed] Polygon Websocket Stock Feed Disabled");
 	}
 	else if (!process.env.API__POLYGON__KEY)
 	{
 		console.error(
-			"❌ [websocket-stock-feed] Polygon Websocket Stock Feed Error: API key not set in environment variables"
+			"❌ [stock-candle-generator.websocket-stock-feed] Polygon Websocket Stock Feed Error: API key not set in environment variables"
 		);
 
 		sys.exit(1);
 	}
 	else
 	{
-		console.log("🔵 [websocket-stock-feed] Polygon Websocket Stock Feed Running");
+		console.log("🟢 [stock-candle-generator.websocket-stock-feed] Websocket Stock Feed Running");
 
 		let socketUrl = "wss://delayed.polygon.io";
 
@@ -48,7 +48,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		// register a handler to log errors
 		ws.onerror = (err) =>
 		{
-			console.log("[websocket-stock-feed] Failed to connect", err);
+			console.log("[stock-candle-generator.websocket-stock-feed] Failed to connect", err);
 
 			return;
 		};
@@ -62,7 +62,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 			// wait until the message saying authentication was successful, then subscribe to a channel
 			if (parsedMessage[0].ev === "status" && parsedMessage[0].status === "auth_success")
 			{
-				console.log("[websocket-stock-feed] Subscribing to the minute aggregates channel for ALL stocks..");
+				console.log("[stock-candle-generator.websocket-stock-feed] Subscribing to the minute aggregates channel for ALL stocks..");
 
 				ws.send(
 					JSON.stringify({
@@ -166,7 +166,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 					}
 					catch (err)
 					{
-						console.error("[websocket-stock-feed] DB insert error:", err);
+						console.error("[stock-candle-generator.websocket-stock-feed] DB insert error:", err);
 					}
 				}
 			}
@@ -175,7 +175,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		// register a handler to log info if websocket closes
 		ws.onclose = (code, reason) =>
 		{
-			console.log("[websocket-stock-feed] Polygon Websocket Stock Feed Connection closed", code, reason);
+			console.log("[stock-candle-generator.websocket-stock-feed] Polygon Websocket Stock Feed Connection closed", code, reason);
 		};
 	}
 };

@@ -26,6 +26,8 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean = true) =>
 		return;
 	}
 
+	console.log("🟢 [stock-candle-generator] Running");
+
 	webSocketStockFeed(mySQLPool, delayedCandles).catch((err) =>
 	{
 		throw new WebsocketStockFeedError(`❌ WebSocket Stock Feed Error: ${err}`);
