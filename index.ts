@@ -24,7 +24,7 @@ import routeApiStockCandle60m from "./route/api/stock_candle_60m";
 import routeApiStockCandle1440m from "./route/api/stock_candle_1440m";
 import routeApiUser from "./route/api/user";
 import stockCandleGenerator from "./stock-candle-generator";
-import stockEarningsRecoder from "./stock-earnings-recorder";
+import stockEarningsCollector from "./stock-earnings-collector";
 
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "./constants";
 
@@ -80,12 +80,7 @@ stockCandleGenerator(MYSQL_POOL).catch((err) =>
 	throw new Error(`❌ Stock Candle Generator Error: ${err}`);
 });
 
-stockEarningsRecoder(
-	MYSQL_POOL,
-	process.env.STOCK_EARNINGS_RECORDER_INTERVAL ? Number(
-		process.env.STOCK_EARNINGS_RECORDER_INTERVAL
-	) : 360
-).catch((err) =>
+stockEarningsCollector(MYSQL_POOL).catch((err) =>
 {
 	throw new Error(`❌ Stock Earnings Recorder Error: ${err}`);
 });

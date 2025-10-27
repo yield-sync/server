@@ -3,41 +3,13 @@ require("dotenv").config();
 import mysql from "mysql2";
 import fetch from "node-fetch";
 
-import config from "./config";
+import config from "../config";
 
 
 class ExternalRequestError extends Error {}
 
 
 const FMP_API_KEY = config.api.financialModelingPrep.key;
-
-
-async function fetchEarnings(): Promise<any[]>
-{
-	/**
-	* @notice Example response format:
-		[
-			{
-				symbol: 'NVDA',
-				date: '2025-05-28',
-				epsActual: 0.81,
-				epsEstimated: 0.737,
-				revenueActual: 44062000000,
-				revenueEstimated: 43334160366,
-				lastUpdated: '2025-08-22'
-			}
-		]
-	*/
-
-	const res = await fetch(`https://financialmodelingprep.com/stable/earnings-calendar?apikey=${FMP_API_KEY}`);
-
-	if (!res.ok)
-	{
-		throw new ExternalRequestError(`FMP API error: ${res.statusText}`);
-	}
-
-	return res.json();
-}
 
 
 async function insertEarningsRow(mySQLPool: mysql.Pool, row: any)
@@ -80,6 +52,33 @@ async function insertEarningsRow(mySQLPool: mysql.Pool, row: any)
 
 async function collectEarningsReports(mySQLPool: mysql.Pool)
 {
+	async function fetchEarnings(): Promise<any[]>
+	{
+		/**
+		* @notice Example response format:
+			[
+				{
+					symbol: 'NVDA',
+					date: '2025-05-28',
+					epsActual: 0.81,
+					epsEstimated: 0.737,
+					revenueActual: 44062000000,
+					revenueEstimated: 43334160366,
+					lastUpdated: '2025-08-22'
+				}
+			]
+		*/
+
+		const res = await fetch(`https://financialmodelingprep.com/stable/earnings-calendar?apikey=${FMP_API_KEY}`);
+
+		if (!res.ok)
+		{
+			throw new ExternalRequestError(`FMP API error: ${res.statusText}`);
+		}
+
+		return res.json();
+	}
+
 	try
 	{
 		const data: any[] = await fetchEarnings();
@@ -112,13 +111,17 @@ async function collectEarningsReports(mySQLPool: mysql.Pool)
 }
 
 
-export default async (mySQLPool: mysql.Pool, intervalMinutes: number) =>
+export default async (mySQLPool: mysql.Pool) =>
 {
 	if (process.env.ENABLE_STOCK_EARNINGS_RECORDER !== "true")
 	{
-		console.log("🔴 [stock-earnings-recorder] Stock earnings recorder is disabled via configuration.");
+		console.log("🔴 [stock-earnings-recorder] Disabled via configuration");
 		return;
 	}
+
+	const intervalMinutes = process.env.STOCK_EARNINGS_RECORDER_INTERVAL ? Number(
+		process.env.STOCK_EARNINGS_RECORDER_INTERVAL
+	) : 360
 
 	const intervalMs = intervalMinutes * 60 * 1000;
 

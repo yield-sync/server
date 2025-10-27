@@ -19,7 +19,7 @@ const BLACK_LISTED_SYMBOLS = new Set<string>([
 
 export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 {
-	if (process.env.ENABLE_POLYGON_WEBSOCKET_STOCK_FEED !== "true")
+	if (process.env.ENABLE_WEBSOCKET_STOCK_FEED !== "true")
 	{
 		console.log("🔴 [websocket-stock-feed] Polygon Websocket Stock Feed Disabled");
 	}
