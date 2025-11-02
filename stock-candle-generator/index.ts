@@ -1,8 +1,8 @@
-class WebsocketStockFeedError extends
+class StockCandleGeneratorMinuteError extends
 	Error
 {}
 
-class StockDerivativeCandleGeneratorError extends
+class StockCandleGeneratorDerivativesError extends
 	Error
 {}
 
@@ -12,32 +12,35 @@ require("dotenv").config();
 
 import mysql from "mysql2";
 
-import stockDerivativeCandleGenerator from "./stock-derivative-candle-generator";
-import webSocketStockFeed from "./websocket-stock-feed";
+import StockCandleGeneratorDerivatives from "./stock-candle-generator-derivatives";
+import StockCandleGeneratorMinute from "./stock-candle-generator-minute";
 
 import { SUPPORTED_INTERVALS } from "./constants";
 
 
+const LABEL: string = `[stock-candle-generator]`;
+
+
 export default async (mySQLPool: mysql.Pool, delayedCandles: boolean = true) =>
 {
-	if (process.env.ENABLE_WEBSOCKET_STOCK_FEED !== "true")
+	if (process.env.ENABLE_CANDLE_GENERATOR !== "true")
 	{
-		console.log("🔴 [stock-candle-generator] WebSocket stock feed is disabled via configuration.");
+		console.log(`🔴 ${LABEL} Disabled via configuration`);
 		return;
 	}
 
-	console.log("🟢 [stock-candle-generator] Running");
+	console.log(`🟢 ${LABEL} Running`);
 
-	webSocketStockFeed(mySQLPool, delayedCandles).catch((err) =>
+	StockCandleGeneratorMinute(mySQLPool, delayedCandles).catch((err) =>
 	{
-		throw new WebsocketStockFeedError(`❌ WebSocket Stock Feed Error: ${err}`);
+		throw new StockCandleGeneratorMinuteError(`❌ Error: ${err}`);
 	});
 
 	for (const interval of SUPPORTED_INTERVALS)
 	{
-		stockDerivativeCandleGenerator(mySQLPool, interval, delayedCandles).catch((err) =>
+		StockCandleGeneratorDerivatives(mySQLPool, interval, delayedCandles).catch((err) =>
 		{
-			throw new StockDerivativeCandleGeneratorError(`❌ Stock ${interval}m Candle Generator Error: ${err}`);
+			throw new StockCandleGeneratorDerivativesError(`❌ Error (Derivative = ${interval}): ${err}`);
 		});
 	}
 };
