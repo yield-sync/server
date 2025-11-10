@@ -10,13 +10,19 @@ const LOG_LEVEL_WEIGHTS: Record<LogLevel, number> = {
 	debug: 3,
 };
 
-let logLevel: LogLevel = process.env.LOG_LEVEL as LogLevel || "info";
 
+function isValidLevel(v: any): v is LogLevel
+{
+	return v === "debug" || v === "error" || v === "info" || v === "warn";
+}
 
 function shouldLog(_level: LogLevel): boolean
 {
 	return LOG_LEVEL_WEIGHTS[logLevel] >= LOG_LEVEL_WEIGHTS[_level];
 }
+
+
+let logLevel: LogLevel = isValidLevel(process.env.LOG_LEVEL) ? process.env.LOG_LEVEL : "info";
 
 
 export default {
