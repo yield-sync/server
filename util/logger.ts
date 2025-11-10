@@ -43,7 +43,7 @@ export default {
 			return;
 		}
 
-		console.debug(`🔧 [DEBUG]`, ...args);
+		console.debug(`🔧 [DBG]`, ...args);
 	},
 
 	error: function (...args: any[])
@@ -53,7 +53,7 @@ export default {
 			return;
 		}
 
-		console.error(`❌ [ERROR]`, ...args);
+		console.error(`❌ [ERR]`, ...args);
 	},
 
 	info: function (...args: any[])
@@ -63,7 +63,7 @@ export default {
 			return;
 		}
 
-		console.info(`🔵 [INFO]`, ...args);
+		console.info(`🔵 [INF]`, ...args);
 	},
 
 	warn: function (...args: any[])
@@ -73,6 +73,6 @@ export default {
 			return;
 		}
 
-		console.warn(`⚠️ [WARN]`, ...args);
+		console.warn(`⚠️ [WRN].`, ...args);
 	},
 };

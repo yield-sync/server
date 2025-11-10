@@ -11,7 +11,7 @@ import logger from "../util/logger";
 require("dotenv").config();
 
 
-const LABEL: string = `[stock-candle-generator.websocket-stock-feed]`;
+const LABEL: string = `[stock-candle-generator-minute]`;
 
 const BLACK_LISTED_SYMBOLS: Set<string> = new Set<string>([
 	"TpC",
@@ -55,7 +55,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		// wait until the message saying authentication was successful, then subscribe to a channel
 		if (parsedMessage[0].ev === "status" && parsedMessage[0].status === "auth_success")
 		{
-			logger.info(`${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
+			logger.debug(`⏳ ${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
 
 			ws.send(
 				JSON.stringify({
@@ -63,6 +63,9 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 					params: "AM.*",
 				})
 			);
+
+			logger.debug(`✅ ${LABEL} Subscribed!`);
+
 		}
 
 		// Check for candlestick (minute aggregate) data

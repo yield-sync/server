@@ -8,7 +8,7 @@ import logger from "../util/logger";
 
 
 const DELAY_15_M_IN_MS: number = 15 * 60 * 1000;
-const LABEL: string = `🔔 [stock-candle-generator.stock-candle-generator]`;
+const LABEL: string = `🔔 [stock-candle-generator-derivatives]`;
 
 /**
 *
