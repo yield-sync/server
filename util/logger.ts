@@ -37,7 +37,7 @@ export default {
 			return;
 		}
 
-		console.debug(`🔧 [DEBUG][${new Date().toISOString()}]`, ...args);
+		console.debug(`🔧 [DEBUG]`, ...args);
 	},
 
 	info: function (...args: any[])
@@ -47,7 +47,7 @@ export default {
 			return;
 		}
 
-		console.info(`📢 [INFO][${new Date().toISOString()}]`, ...args);
+		console.info(`🔵 [INFO]`, ...args);
 	},
 
 	warn: function (...args: any[])
@@ -57,7 +57,7 @@ export default {
 			return;
 		}
 
-		console.warn(`⚠️ [WARN][${new Date().toISOString()}]`, ...args);
+		console.warn(`⚠️ [WARN]`, ...args);
 	},
 
 	error: function (...args: any[])
@@ -67,6 +67,6 @@ export default {
 			return;
 		}
 
-		console.error(`❌ [ERROR][${new Date().toISOString()}]`, ...args);
+		console.error(`❌ [ERROR]`, ...args);
 	},
 };
