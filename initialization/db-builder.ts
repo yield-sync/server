@@ -6,8 +6,9 @@ import mysql from "mysql2";
 import type { PoolOptions } from "mysql2/promise";
 
 import config from "../config";
-import { stockExchanges } from "../constants";
 import logger from "../util/logger";
+
+import { stockExchanges } from "../constants";
 
 
 const sQLStockExchanges: string = stockExchanges.map((n) =>
