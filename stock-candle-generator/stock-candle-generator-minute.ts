@@ -6,6 +6,7 @@ import mysql from "mysql2";
 import { websocketClient } from "@polygon.io/client-js";
 
 import config from "../config";
+import logger from "../util/logger";
 
 require("dotenv").config();
 
@@ -20,7 +21,7 @@ const BLACK_LISTED_SYMBOLS: Set<string> = new Set<string>([
 
 export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 {
-	console.log(`🟢 ${LABEL} Websocket Stock Feed Running`);
+	logger.info(`🟢 ${LABEL} Websocket Stock Feed Running`);
 
 	if (!process.env.API__POLYGON__KEY)
 	{
@@ -40,7 +41,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 	// register a handler to log errors
 	ws.onerror = (err) =>
 	{
-		console.log(`❌ ${LABEL} Failed to connect`, err);
+		logger.error(`❌ ${LABEL} Failed to connect`, err);
 
 		return;
 	};
@@ -54,7 +55,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		// wait until the message saying authentication was successful, then subscribe to a channel
 		if (parsedMessage[0].ev === "status" && parsedMessage[0].status === "auth_success")
 		{
-			console.log(`${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
+			logger.info(`${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
 
 			ws.send(
 				JSON.stringify({
@@ -158,7 +159,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 				}
 				catch (err)
 				{
-					console.error(`${LABEL} DB insert error:`, err);
+					logger.warn(`${LABEL} DB insert error:`, err);
 				}
 			}
 		}
@@ -167,6 +168,6 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 	// register a handler to log info if websocket closes
 	ws.onclose = (code, reason) =>
 	{
-		console.log(`${LABEL} Polygon Websocket Stock Feed Connection closed`, code, reason);
+		logger.error(`${LABEL} Polygon Websocket Stock Feed Connection closed`, code, reason);
 	};
 };

@@ -25,6 +25,7 @@ import routeApiStockCandle1440m from "./route/api/stock_candle_1440m";
 import routeApiUser from "./route/api/user";
 import stockCandleGenerator from "./stock-candle-generator";
 import stockEarningsCollector from "./stock-earnings-collector";
+import logger from "./util/logger";
 
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "./constants";
 
@@ -68,10 +69,10 @@ const MYSQL_POOL: mysql.Pool = typeof connectionInput === "string" ? mysql.creat
 	connectionInput as PoolOptions
 ).on("connection", (connection) =>
 {
-	console.log("🟢 Server successfully connected to the MySQL Database");
+	logger.info("🟢 Server successfully connected to the MySQL Database");
 }).on("error", (err) =>
 {
-	console.error("MySQL Create Pool Error:", err);
+	logger.error("MySQL Create Pool Error:", err);
 });
 
 
@@ -168,6 +169,6 @@ http.createServer(
 	config.port,
 	() =>
 	{
-		console.log(`🟢 [yield-sync] Server Running on Port: ${config.port}`);
+		logger.info(`🟢 [yield-sync] Server Running on Port: ${config.port}`);
 	}
 );

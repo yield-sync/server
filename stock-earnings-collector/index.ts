@@ -4,6 +4,7 @@ import mysql from "mysql2";
 import fetch from "node-fetch";
 
 import config from "../config";
+import logger from "../util/logger";
 
 
 class ExternalRequestError extends Error {}
@@ -21,7 +22,7 @@ async function insertEarningsRow(mySQLPool: mysql.Pool, row: any)
 
 	if (!stock.length)
 	{
-		console.warn(`⚠️ Skipping: No stock found for symbol ${row.symbol}`);
+		logger.warn(`⚠️ Skipping: No stock found for symbol ${row.symbol}`);
 		return;
 	}
 
@@ -85,7 +86,7 @@ async function collectEarningsReports(mySQLPool: mysql.Pool)
 
 		if (!Array.isArray(data))
 		{
-			console.error("Unexpected earnings API response:", data);
+			logger.error("Unexpected earnings API response:", data);
 
 			return;
 		}
@@ -98,15 +99,15 @@ async function collectEarningsReports(mySQLPool: mysql.Pool)
 			}
 			catch (err)
 			{
-				console.error(`❌ Error inserting earnings for ${row.symbol}:`, err);
+				logger.error(`❌ Error inserting earnings for ${row.symbol}:`, err);
 			}
 		}
 
-		console.log(`✅ Processed ${data.length} earnings records`);
+		logger.info(`✅ Processed ${data.length} earnings records`);
 	}
 	catch (err)
 	{
-		console.error("Error collecting earnings reports:", err);
+		logger.error("Error collecting earnings reports:", err);
 	}
 }
 
@@ -115,7 +116,7 @@ export default async (mySQLPool: mysql.Pool) =>
 {
 	if (process.env.ENABLE_STOCK_EARNINGS_RECORDER !== "true")
 	{
-		console.log("🔴 [stock-earnings-recorder] Disabled via configuration");
+		logger.info("🔴 [stock-earnings-recorder] Disabled via configuration");
 		return;
 	}
 
@@ -142,5 +143,5 @@ export default async (mySQLPool: mysql.Pool) =>
 		intervalMs
 	);
 
-	console.log(`🟢 [stock-earnings-recorder] Starting stock earnings recorder: first run in ${intervalMinutes} minutes, then every ${intervalMinutes} minutes..`);
+	logger.info(`🟢 [stock-earnings-recorder] Starting stock earnings recorder: first run in ${intervalMinutes} minutes, then every ${intervalMinutes} minutes..`);
 };

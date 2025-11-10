@@ -15,7 +15,9 @@ import mysql from "mysql2";
 import StockCandleGeneratorDerivatives from "./stock-candle-generator-derivatives";
 import StockCandleGeneratorMinute from "./stock-candle-generator-minute";
 
-import { SUPPORTED_INTERVALS } from "./constants";
+import logger from "../util/logger";
+
+ import { SUPPORTED_INTERVALS } from "./constants";
 
 
 const LABEL: string = `[stock-candle-generator]`;
@@ -25,11 +27,11 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean = true) =>
 {
 	if (process.env.ENABLE_CANDLE_GENERATOR !== "true")
 	{
-		console.log(`🔴 ${LABEL} Disabled via configuration`);
+		logger.info(`🔴 ${LABEL} Disabled via configuration`);
 		return;
 	}
 
-	console.log(`🟢 ${LABEL} Running`);
+	logger.info(`🟢 ${LABEL} Running`);
 
 	StockCandleGeneratorMinute(mySQLPool, delayedCandles).catch((err) =>
 	{

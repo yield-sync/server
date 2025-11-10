@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 
 import { SupportedCandleInterval, SUPPORTED_INTERVALS, SUPPORTED_CANDLE_INTERVAL_QUERIES } from "./constants";
 import config from "../config";
+import logger from "../util/logger";
 
 
 const DELAY_15_M_IN_MS: number = 15 * 60 * 1000;
@@ -49,7 +50,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 
 	if (!SUPPORTED_INTERVALS.includes(candleInterval))
 	{
-		console.error(LABEL, `Unsupported interval: ${candleInterval}`);
+		logger.error(`${LABEL} Unsupported interval: ${candleInterval}`);
 		return;
 	}
 
@@ -59,11 +60,11 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 
 	const endLocale = new Date(end).toLocaleTimeString();
 
-	console.log(LABEL, `Generating ${candleInterval} min candles for interval ${startLocale} - ${endLocale}..`);
+	logger.debug(`${LABEL} Generating ${candleInterval} min candles for interval ${startLocale} - ${endLocale}..`);
 
 	const symbols = await getDistinctSymbolsFrom1mCandle().catch((err) =>
 	{
-		console.error(LABEL, "error fetching symbols", err);
+		logger.error(LABEL, "error fetching symbols", err);
 
 		return [];
 	});
@@ -133,7 +134,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 		}
 		catch (error)
 		{
-			console.error(LABEL, `error for symbol ${row.symbol}`, error);
+			logger.error(LABEL, `error for symbol ${row.symbol}`, error);
 		}
 	}
 }
@@ -183,9 +184,8 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 			timeZone: "America/New_York",
 		});
 
-		console.log(
-			LABEL,
-			`Next ${candleInterval} min candle at ${timeFromNow} (T-plus ${nextDelay / 1000} seconds)`
+		logger.debug(
+			`${LABEL} Next ${candleInterval} min candle at ${timeFromNow} (T-plus ${nextDelay / 1000} seconds)`
 		);
 
 		setTimeout(generator, nextDelay);
@@ -201,9 +201,8 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 		timeZone: "America/New_York",
 	});
 
-	console.log(
-		LABEL,
-		`Next ${candleInterval} min candle at ${timeFromNow} (T-plus ${initialDelay / 1000} seconds)`
+	logger.debug(
+		`${LABEL} Next ${candleInterval} min candle at ${timeFromNow} (T-plus ${initialDelay / 1000} seconds)`
 	);
 
 	// Start the recursive scheduler after the initial delay
