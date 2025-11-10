@@ -2,6 +2,7 @@ import mysql from "mysql2";
 
 import extAPIDataProviderStock from "../../../external-api/data-provider-stock";
 import DBHandlerStock from "../../../db-handler/DBHandlerStock";
+import logger from "../../../util/logger";
 
 
 export default class RouteFunctionsStock
@@ -66,10 +67,9 @@ export default class RouteFunctionsStock
 			}
 			else
 			{
-				console.warn(
-					"⚠️ No stock found from external source for CIK \"",
-					internalStockWithExternalSymbol[0].cik,
-					"\", Marking symbol as its cik"
+				logger.warn(
+					`No stock found from external source for CIK "${internalStockWithExternalSymbol[0].cik}"`,
+					"Marking symbol as its cik"
 				);
 			}
 		}

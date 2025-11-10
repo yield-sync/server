@@ -1,5 +1,6 @@
 import config from "../config";
 import { dBBuilderProduction } from "./db-builder";
+import logger from "../util/logger";
 
 
 require("dotenv").config();
@@ -14,7 +15,7 @@ async function main()
 {
 	if (!process.env.NO_CACHE || process.env.NO_CACHE != "1")
 	{
-		console.warn("[warn] ENV NO_CACHE not set to 1");
+		logger.warn("ENV NO_CACHE not set to 1");
 	}
 
 	if (!config.app.secretKey)
@@ -46,7 +47,7 @@ async function main()
 
 	if (process.env.SKIP_DB_BUILDER === "1")
 	{
-		console.warn("[warn] Skipping DB Builder");
+		logger.warn("Skipping DB Builder");
 		return;
 	}
 
@@ -56,7 +57,7 @@ async function main()
 	}
 	else
 	{
-		console.warn("[initializer] DB Builder not running in initializer");
+		logger.warn("[initializer] DB Builder not running in initializer");
 	}
 }
 
@@ -68,7 +69,6 @@ if (require.main === module)
 	}
 	catch (e)
 	{
-		console.error(e);
-		process.exit(1);
+		throw new InitializerError(e);
 	}
 }

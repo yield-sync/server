@@ -73,6 +73,6 @@ export default {
 			return;
 		}
 
-		console.warn(`⚠️ [WRN].`, ...args);
+		console.warn(`🚨 [WRN]`, ...args);
 	},
 };
