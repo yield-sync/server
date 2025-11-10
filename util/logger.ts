@@ -40,6 +40,16 @@ export default {
 		console.debug(`🔧 [DEBUG]`, ...args);
 	},
 
+	error: function (...args: any[])
+	{
+		if (!shouldLog("error"))
+		{
+			return;
+		}
+
+		console.error(`❌ [ERROR]`, ...args);
+	},
+
 	info: function (...args: any[])
 	{
 		if (!shouldLog("info"))
@@ -58,15 +68,5 @@ export default {
 		}
 
 		console.warn(`⚠️ [WARN]`, ...args);
-	},
-
-	error: function (...args: any[])
-	{
-		if (!shouldLog("error"))
-		{
-			return;
-		}
-
-		console.error(`❌ [ERROR]`, ...args);
 	},
 };
