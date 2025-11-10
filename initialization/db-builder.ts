@@ -7,6 +7,7 @@ import type { PoolOptions } from "mysql2/promise";
 
 import config from "../config";
 import { stockExchanges } from "../constants";
+import logger from "../util/logger";
 
 
 const sQLStockExchanges: string = stockExchanges.map((n) =>
@@ -613,7 +614,7 @@ export const dBBuilder = async (mySQLPool: mysql.Pool, dBName: string, reset: bo
 */
 export async function dBBuilderProduction()
 {
-	console.log("[db-builder] Initializing SQL database..");
+	logger.info("[db-builder] Initializing SQL database..");
 
 	if (
 		!config.app.database.url && (
@@ -644,10 +645,10 @@ export async function dBBuilderProduction()
 	connectionInput as PoolOptions
 	).on("connection", (connection) =>
 	{
-		console.log("[db-builder] ✅ Successfully connected to the MySQL Database");
+		logger.info("[db-builder] ✅ Successfully connected to the MySQL Database");
 	}).on("error", (err) =>
 	{
-		console.error("[error] MySQL Pool:", err);
+		logger.error("[error] MySQL Pool:", err);
 	});
 
 	try
@@ -655,7 +656,7 @@ export async function dBBuilderProduction()
 		// Create the database and run the queries
 		await dBBuilder(mySQLPool, config.app.database.name);
 
-		console.log(`[db-builder] Database "${config.app.database.name}" created.`);
+		logger.info(`[db-builder] Database "${config.app.database.name}" created.`);
 	}
 	catch (error)
 	{

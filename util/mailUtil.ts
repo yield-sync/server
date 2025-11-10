@@ -1,4 +1,6 @@
 import config from "../config";
+import logger from "../util/logger";
+
 import { validateEmail } from "./validation";
 
 
@@ -91,7 +93,7 @@ export default
 		}
 		catch (error)
 		{
-			console.error(error);
+			logger.error(error);
 			throw new HttpRequestError(`Http Request Error: ${error}`);
 		}
 	},

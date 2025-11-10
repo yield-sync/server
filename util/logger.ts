@@ -1,14 +1,13 @@
-export type LogLevel = "debug" | "info" | "warn" | "error" | "silent";
+export type LogLevel = "debug" | "info" | "warn" | "error";
 
 require("dotenv").config();
 
 
 const LOG_LEVEL_WEIGHTS: Record<LogLevel, number> = {
-	silent: 0,
-	error: 10,
-	warn: 20,
-	info: 30,
-	debug: 40,
+	error: 0,
+	warn: 1,
+	info: 2,
+	debug: 3,
 };
 
 let logLevel: LogLevel = process.env.LOG_LEVEL as LogLevel || "info";
@@ -69,13 +68,5 @@ export default {
 		}
 
 		console.error(`❌ [ERROR][${new Date().toISOString()}]`, ...args);
-	},
-
-	silent: function (...args: any[])
-	{
-		if (!shouldLog("silent"))
-		{
-			return;
-		}
 	},
 };
