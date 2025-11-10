@@ -103,7 +103,7 @@ async function collectEarningsReports(mySQLPool: mysql.Pool)
 			}
 		}
 
-		logger.info(`✅ Processed ${data.length} earnings records`);
+		logger.debug(`✅ Processed ${data.length} earnings records`);
 	}
 	catch (err)
 	{
