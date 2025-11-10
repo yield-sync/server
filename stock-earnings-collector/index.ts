@@ -22,7 +22,7 @@ async function insertEarningsRow(mySQLPool: mysql.Pool, row: any)
 
 	if (!stock.length)
 	{
-		logger.warn(`⚠️ Skipping: No stock found for symbol ${row.symbol}`);
+		logger.warn(`Skipping: No stock found for symbol ${row.symbol}`);
 		return;
 	}
 
@@ -99,7 +99,7 @@ async function collectEarningsReports(mySQLPool: mysql.Pool)
 			}
 			catch (err)
 			{
-				logger.error(`❌ Error inserting earnings for ${row.symbol}:`, err);
+				logger.error(`Error inserting earnings for ${row.symbol}:`, err);
 			}
 		}
 
