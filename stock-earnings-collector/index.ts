@@ -22,7 +22,7 @@ async function insertEarningsRow(mySQLPool: mysql.Pool, row: any)
 
 	if (!stock.length)
 	{
-		logger.warn(`Skipping: No stock found for symbol ${row.symbol}`);
+		logger.info(`Skipping: No stock found for symbol ${row.symbol}`);
 		return;
 	}
 

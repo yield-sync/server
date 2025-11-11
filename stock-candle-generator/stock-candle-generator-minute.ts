@@ -162,7 +162,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 				}
 				catch (err)
 				{
-					logger.warn(`${LABEL} DB insert error:`, err);
+					logger.info(`${LABEL} DB insert error:`, err);
 				}
 			}
 		}
