@@ -64,7 +64,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 				})
 			);
 
-			logger.debug(`✅ ${LABEL} Subscribed!`);
+			logger.debug(`✅ ${LABEL} Subscribed to Massive Inc. websocket!`);
 
 		}
 
