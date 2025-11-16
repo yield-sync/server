@@ -5,6 +5,8 @@ import fetch from "node-fetch";
 
 import config from "../config";
 import logger from "../util/logger";
+import DBHandlerStock from "../db-handler/DBHandlerStock";
+import extAPIDataProviderStock from "../external-api/data-provider-stock";
 
 
 class ExternalRequestError extends Error {}
@@ -15,15 +17,19 @@ const FMP_API_KEY = config.api.financialModelingPrep.key;
 
 async function insertEarningsRow(mySQLPool: mysql.Pool, row: any)
 {
-	const [stock]: any[] = await mySQLPool.promise().query(
-		"SELECT cik FROM stock WHERE symbol = ? LIMIT 1",
-		[row.symbol]
-	);
+	const dBHandlerStock: DBHandlerStock = new DBHandlerStock(mySQLPool);
+
+	const stock: IStock[] = await dBHandlerStock.getStock({ symbol: row.symbol });
 
 	if (!stock.length)
 	{
 		logger.info(`[stock-earnings-collector] Skipping: No stock found for symbol ${row.symbol}`);
-		return;
+
+		const stockFromExtAPI: IStock = await extAPIDataProviderStock.getStockProfile({
+			symbol: row.symbol
+		});
+
+		await dBHandlerStock.createStock(stockFromExtAPI);
 	}
 
 	const cik = stock[0].cik;
