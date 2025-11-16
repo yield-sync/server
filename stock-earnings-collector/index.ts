@@ -32,8 +32,6 @@ async function insertEarningsRow(mySQLPool: mysql.Pool, row: any)
 		await dBHandlerStock.createStock(stockFromExtAPI);
 	}
 
-	const cik = stock[0].cik;
-
 	await mySQLPool.promise().query(
 		`
 			INSERT INTO stock_earnings
@@ -46,7 +44,7 @@ async function insertEarningsRow(mySQLPool: mysql.Pool, row: any)
 				revenue_actual = VALUES(revenue_actual);
 		`,
 		[
-			cik,
+			stock[0].cik,
 			row.date,
 			row.epsEstimated,
 			row.epsActual,
