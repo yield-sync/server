@@ -5,8 +5,8 @@ import mysql from "mysql2";
 
 import { websocketClient } from "@polygon.io/client-js";
 
-import config from "../config";
-import logger from "../util/logger";
+import config from "../../config";
+import logger from "../../util/logger";
 
 require("dotenv").config();
 

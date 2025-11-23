@@ -3,10 +3,10 @@ require("dotenv").config();
 import mysql from "mysql2";
 import fetch from "node-fetch";
 
-import config from "../config";
-import logger from "../util/logger";
-import DatabaseStock from "../database/DatabaseStock";
-import extAPIDataProviderStock from "../external-interfacer/data-provision/data-provider-stock";
+import config from "../../config";
+import logger from "../../util/logger";
+import DatabaseStock from "../../database/DatabaseStock";
+import extAPIDataProviderStock from "../../external-interfacer/data-provision/data-provider-stock";
 
 
 class ExternalRequestError extends Error {}
