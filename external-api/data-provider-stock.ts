@@ -13,6 +13,9 @@ const { uRL: fURL, key: fKey, } = config.api.financialModelingPrep;
 const { uRL: purl, key: pkey, } = config.api.polygonio;
 
 
+class ExternalRequestException extends Error
+{}
+
 
 const getCikFromSymbol = async (symbol: string): Promise<string> =>
 {

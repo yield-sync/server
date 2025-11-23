@@ -7,6 +7,10 @@ import { sanitizeQuery } from "../util/sanitizer";
 const { uRL, key, } = config.api.coingecko;
 
 
+class ExternalRequestException extends Error
+{}
+
+
 export default
 {
 	queryForCryptocurrency: async (query: string): Promise<CoingeckoCoin[]> =>
