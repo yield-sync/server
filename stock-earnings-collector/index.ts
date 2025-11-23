@@ -31,6 +31,8 @@ async function insertEarningsRow(mySQLPool: mysql.Pool, row: any)
 
 		await dBHandlerStock.createStock(stockFromExtAPI);
 
+		logger.info(`[stock-earnings-collector] Created stock row with symbol ${row.symbol} in the database`);
+
 		stock = await dBHandlerStock.getStock({ symbol: row.symbol });
 	}
 
