@@ -6,7 +6,7 @@ import config from "../../../config";
 import rateLimiter from "../../../rate-limiter";
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "../../../constants";
 import userToken from "../../../middleware/user-token";
-import mailUtil from "../../../util/mailUtil";
+import mailUtil from "../../../util/mailer";
 import { validateEmail, validatePassword } from "../../../util/validation";
 import sanitizer from "../../../util/sanitizer";
 

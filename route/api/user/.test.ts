@@ -8,7 +8,7 @@ import config from "../../../config";
 import { HTTPStatus } from "../../../constants";
 import rateLimiter from "../../../rate-limiter";
 import DBBuilder, { dBDrop } from "../../../initialization/db-builder";
-import mailUtil from "../../../util/mailUtil";
+import mailUtil from "../../../util/mailer";
 
 
 const request = require("supertest");

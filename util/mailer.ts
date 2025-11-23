@@ -1,5 +1,5 @@
 import config from "../config";
-import logger from "../util/logger";
+import logger from "./logger";
 
 import { validateEmail } from "./validation";
 
