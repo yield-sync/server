@@ -185,7 +185,7 @@ export default class Stock extends
 	};
 
 	/**
-	*
+	* Search stocks by symbol query
 	* @param query
 	* @returns
 	*/

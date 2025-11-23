@@ -5,6 +5,7 @@ import HandlerStock from "../../../handler/stock";
 import userToken from "../../../middleware/user-token";
 
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "../../../constants";
+import { sanitizeSymbolQuery } from "../../../util/sanitizer";
 
 
 export default (mySQLPool: mysql.Pool): express.Router =>
@@ -71,7 +72,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 			try
 			{
 				res.status(HTTPStatus.ACCEPTED).json({
-					stocks: await handlerStock.search(req.params.query),
+					stocks: await handlerStock.search(sanitizeSymbolQuery(req.params.query)),
 				});
 			}
 			catch (error: Error | any)
