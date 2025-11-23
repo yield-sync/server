@@ -1,17 +1,21 @@
 import mysql from "mysql2";
 
-import extAPIDataProviderStock from "../../../external-interfacer/data-provision/data-provider-stock";
-import DatabaseStock from "../../../database/DatabaseStock";
-import logger from "../../../util/logger";
+import Handler from "../Handler";
+import extAPIDataProviderStock from "../../external-interfacer/data-provision/data-provider-stock";
+import DatabaseStock from "../../database/DatabaseStock";
+import logger from "../../util/logger";
 
 
-export default class RouteFunctionsStock
+export default class Stock extends
+	Handler
 {
 	private databaseStock: DatabaseStock;
 
 
 	constructor(mySQLPool: mysql.Pool)
 	{
+		super();
+
 		this.databaseStock = new DatabaseStock(mySQLPool);
 	}
 

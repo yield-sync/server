@@ -1,7 +1,7 @@
 import express from "express";
 import mysql from "mysql2";
 
-import RouteFunctionsStock from "./RouteFunctionsStock";
+import HandlerStock from "../../../handler/stock";
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "../../../constants";
 import DatabaseStock from "../../../database/DatabaseStock";
 import DatabaseStockEarnings from "../../../database/DatabaseStockEarnings";
@@ -17,7 +17,8 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 {
 	const databaseStock: DatabaseStock = new DatabaseStock(mySQLPool);
 	const databaseStockEarnings: DatabaseStockEarnings = new DatabaseStockEarnings(mySQLPool);
-	const routeFunctionsStock: RouteFunctionsStock = new RouteFunctionsStock(mySQLPool);
+	const handlerStock: HandlerStock = new HandlerStock(mySQLPool);
+
 
 	return express.Router().get(
 		/**
@@ -62,7 +63,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 
 					try
 					{
-						refreshStockResult = await routeFunctionsStock.refreshStock(dBStocks[0].cik);
+						refreshStockResult = await handlerStock.refreshStock(dBStocks[0].cik);
 					}
 					catch (error)
 					{
