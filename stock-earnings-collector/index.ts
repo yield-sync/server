@@ -5,8 +5,8 @@ import fetch from "node-fetch";
 
 import config from "../config";
 import logger from "../util/logger";
-import DBHandlerStock from "../db-handler/DBHandlerStock";
-import extAPIDataProviderStock from "../external-api/data-provider-stock";
+import DatabaseStock from "../database/DatabaseStock";
+import extAPIDataProviderStock from "../external-interfacer/data-provision/data-provider-stock";
 
 
 class ExternalRequestError extends Error {}
@@ -17,9 +17,9 @@ const FMP_API_KEY = config.api.financialModelingPrep.key;
 
 async function insertEarningsRow(mySQLPool: mysql.Pool, row: any)
 {
-	const dBHandlerStock: DBHandlerStock = new DBHandlerStock(mySQLPool);
+	const databaseStock: DatabaseStock = new DatabaseStock(mySQLPool);
 
-	let stock: IStock[] = await dBHandlerStock.getStock({ symbol: row.symbol });
+	let stock: IStock[] = await databaseStock.getStock({ symbol: row.symbol });
 
 	if (!stock.length)
 	{
@@ -29,11 +29,11 @@ async function insertEarningsRow(mySQLPool: mysql.Pool, row: any)
 			symbol: row.symbol
 		});
 
-		await dBHandlerStock.createStock(stockFromExtAPI);
+		await databaseStock.createStock(stockFromExtAPI);
 
 		logger.info(`[stock-earnings-collector] Created stock row with symbol ${row.symbol} in the database`);
 
-		stock = await dBHandlerStock.getStock({ symbol: row.symbol });
+		stock = await databaseStock.getStock({ symbol: row.symbol });
 	}
 
 	await mySQLPool.promise().query(

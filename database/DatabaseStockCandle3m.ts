@@ -1,7 +1,7 @@
 import mysql from "mysql2";
 
 
-export default class DBHandlerStockCandle1m
+export default class DatabaseStockCandle1m
 {
 	private mySQLPool: mysql.Pool;
 
@@ -11,7 +11,7 @@ export default class DBHandlerStockCandle1m
 		this.mySQLPool = mySQLPool;
 	}
 
-	public getStockCandle1mBySymbol = async (symbol: string): Promise<any[]> =>
+	public getStockCandle3mBySymbol = async (symbol: string): Promise<any[]> =>
 	{
 		let [
 			stocks,
@@ -26,7 +26,7 @@ export default class DBHandlerStockCandle1m
 					start,
 					end
 				FROM
-					stock_candle_1m
+					stock_candle_3m
 				WHERE
 					symbol = ?
 				ORDER BY

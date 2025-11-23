@@ -3,9 +3,9 @@ import mysql from "mysql2";
 
 import RouteFunctionsStock from "./RouteFunctionsStock";
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "../../../constants";
-import DBHandlerStock from "../../../db-handler/DBHandlerStock";
-import DBHandlerStockEarnings from "../../../db-handler/DBHandlerStockEarnings";
-import extAPIDataProviderStock from "../../../external-api/data-provider-stock";
+import DatabaseStock from "../../../database/DatabaseStock";
+import DatabaseStockEarnings from "../../../database/DatabaseStockEarnings";
+import extAPIDataProviderStock from "../../../external-interfacer/data-provision/data-provider-stock";
 import userToken from "../../../middleware/user-token";
 import { sanitizeSymbolQuery } from "../../../util/sanitizer";
 
@@ -15,8 +15,8 @@ const ONE_WEEK_IN_MS: number = 10080 * 60 * 1000;
 
 export default (mySQLPool: mysql.Pool): express.Router =>
 {
-	const dBHandlerStock: DBHandlerStock = new DBHandlerStock(mySQLPool);
-	const dBHandlerStockEarnings: DBHandlerStockEarnings = new DBHandlerStockEarnings(mySQLPool);
+	const databaseStock: DatabaseStock = new DatabaseStock(mySQLPool);
+	const databaseStockEarnings: DatabaseStockEarnings = new DatabaseStockEarnings(mySQLPool);
 	const routeFunctionsStock: RouteFunctionsStock = new RouteFunctionsStock(mySQLPool);
 
 	return express.Router().get(
@@ -39,7 +39,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 			{
 				const { cik, } = req.params;
 
-				const dBStocks: IStock[] = await dBHandlerStock.getStock({ cik: cik });
+				const dBStocks: IStock[] = await databaseStock.getStock({ cik: cik });
 
 				if (dBStocks.length == 0)
 				{
@@ -48,7 +48,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 					return;
 				}
 
-				response.stockEarnings = await dBHandlerStockEarnings.getStockEarningsByCik(cik);
+				response.stockEarnings = await databaseStockEarnings.getStockEarningsByCik(cik);
 
 				const lastRefresh: number = (new Date(dBStocks[0].refreshed_on)).getTime();
 
@@ -82,7 +82,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 
 				res.status(HTTPStatus.OK).json({
 					...response,
-					stock: (await dBHandlerStock.getStock({ cik: cik }))[0],
+					stock: (await databaseStock.getStock({ cik: cik }))[0],
 				});
 
 				return;
@@ -123,7 +123,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 			{
 				const { query, } = req.params;
 
-				let searchResults = await dBHandlerStock.getStockByLikeSymbol(sanitizeSymbolQuery(query));
+				let searchResults = await databaseStock.getStockByLikeSymbol(sanitizeSymbolQuery(query));
 
 				res.status(HTTPStatus.ACCEPTED).json({
 					...response,
@@ -170,7 +170,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 
 				try
 				{
-					const dBAsset: IStock[] = await dBHandlerStock.getStock({ symbol: req.body.load.symbol });
+					const dBAsset: IStock[] = await databaseStock.getStock({ symbol: req.body.load.symbol });
 
 					if (dBAsset.length > 0)
 					{
@@ -181,7 +181,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 						symbol: req.body.load.symbol
 					});
 
-					await dBHandlerStock.createStock(stockFromExtAPI);
+					await databaseStock.createStock(stockFromExtAPI);
 
 					res.status(HTTPStatus.CREATED).json({
 						message: "✅ Created stock",

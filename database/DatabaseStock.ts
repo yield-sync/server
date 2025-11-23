@@ -9,7 +9,7 @@ import mysql from "mysql2";
 import { sanitizeQuery, sanitizeSymbolQuery } from "../util/sanitizer";
 
 
-export default class DBHandlerStock
+export default class DatabaseStock
 {
 	private mySQLPool: mysql.Pool;
 

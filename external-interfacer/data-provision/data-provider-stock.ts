@@ -6,7 +6,7 @@ type GetStockProfileParameters = {
 
 import axios from "axios";
 
-import config from "../config";
+import config from "../../config";
 
 
 const { uRL: fURL, key: fKey, } = config.api.financialModelingPrep;

@@ -1,8 +1,8 @@
 import mysql from "mysql2";
 
-import extAPIDataProviderCryptocurrency from "../../../external-api/data-provider-cryptocurrency";
-import DBHandlerCryptocurrency from "../../../db-handler/DBHandlerCryptocurrency";
-import DBHandlerQueryCryptocurrency from "../../../db-handler/DBHandlerQueryCryptocurrency";
+import extAPIDataProviderCryptocurrency from "../../../external-interfacer/data-provision/data-provider-cryptocurrency";
+import DatabaseCryptocurrency from "../../../database/DatabaseCryptocurrency";
+import DatabaseQueryCryptocurrency from "../../../database/DatabaseQueryCryptocurrency";
 
 
 const ONE_WEEK_IN_MINUTES: number = 10080;
@@ -11,17 +11,17 @@ const ONE_WEEK_IN_MS: number = ONE_WEEK_IN_MINUTES * 60 * 100;
 
 export default class RouteFunctionsCryptocurrency
 {
-	private _dBHandlerCryptocurrency: DBHandlerCryptocurrency;
+	private _databaseCryptocurrency: DatabaseCryptocurrency;
 
-	private _dBHandlerQueryCryptocurrency: DBHandlerQueryCryptocurrency;
+	private _databaseQueryCryptocurrency: DatabaseQueryCryptocurrency;
 
 	public ERROR_STOCK_PROFILE_EXTERNALLY_NOT_FOUND: string = "⚠️ Nothing returned from external source for symbol";
 
 
 	constructor(mySQLPool: mysql.Pool)
 	{
-		this._dBHandlerCryptocurrency = new DBHandlerCryptocurrency(mySQLPool);
-		this._dBHandlerQueryCryptocurrency = new DBHandlerQueryCryptocurrency(mySQLPool);
+		this._databaseCryptocurrency = new DatabaseCryptocurrency(mySQLPool);
+		this._databaseQueryCryptocurrency = new DatabaseQueryCryptocurrency(mySQLPool);
 	}
 
 
@@ -33,11 +33,11 @@ export default class RouteFunctionsCryptocurrency
 		// Add it to the database if it doesnt exist already
 		for (let i: number = 0; i < cryptoResults.length; i++)
 		{
-			let cryptocurrencyWithId = await this._dBHandlerCryptocurrency.getCryptocurrencyById(cryptoResults[i].id);
+			let cryptocurrencyWithId = await this._databaseCryptocurrency.getCryptocurrencyById(cryptoResults[i].id);
 
 			if (cryptocurrencyWithId.length == 0)
 			{
-				await this._dBHandlerCryptocurrency.createCryptocurrency(
+				await this._databaseCryptocurrency.createCryptocurrency(
 					{
 						id: cryptoResults[i].id,
 						name: cryptoResults[i].name,
@@ -53,7 +53,7 @@ export default class RouteFunctionsCryptocurrency
 
 	public createNewAssetById = async (id: string): Promise<ICryptocurrency> =>
 	{
-		const dBAsset: ICryptocurrency[] = await this._dBHandlerCryptocurrency.getCryptocurrencyById(id);
+		const dBAsset: ICryptocurrency[] = await this._databaseCryptocurrency.getCryptocurrencyById(id);
 
 		if (dBAsset.length > 0)
 		{
@@ -67,14 +67,14 @@ export default class RouteFunctionsCryptocurrency
 			throw new Error(this.ERROR_STOCK_PROFILE_EXTERNALLY_NOT_FOUND);
 		}
 
-		await this._dBHandlerCryptocurrency.createCryptocurrency(externalCryptocurrency);
+		await this._databaseCryptocurrency.createCryptocurrency(externalCryptocurrency);
 
 		return externalCryptocurrency;
 	};
 
 	public readCryptocurrencyById = async (id: string): Promise<ICryptocurrency> =>
 	{
-		const dBAsset: ICryptocurrency[] = await this._dBHandlerCryptocurrency.getCryptocurrencyById(id);
+		const dBAsset: ICryptocurrency[] = await this._databaseCryptocurrency.getCryptocurrencyById(id);
 
 		if (dBAsset.length == 0)
 		{
@@ -95,7 +95,7 @@ export default class RouteFunctionsCryptocurrency
 		{
 			const now: number = (new Date()).getTime();
 
-			const queryCrypto: IQueryCryptocurrency[] = await this._dBHandlerQueryCryptocurrency.getByQuery(query);
+			const queryCrypto: IQueryCryptocurrency[] = await this._databaseQueryCryptocurrency.getByQuery(query);
 
 			if (queryCrypto.length > 0)
 			{
@@ -110,7 +110,7 @@ export default class RouteFunctionsCryptocurrency
 			}
 			else
 			{
-				await this._dBHandlerQueryCryptocurrency.create(query);
+				await this._databaseQueryCryptocurrency.create(query);
 
 				updateDBRequired = true;
 			}
@@ -119,13 +119,13 @@ export default class RouteFunctionsCryptocurrency
 			{
 				await this._getCryptocurrencyLikeQuery(query);
 
-				await this._dBHandlerQueryCryptocurrency.updatedNow(query);
+				await this._databaseQueryCryptocurrency.updatedNow(query);
 			}
 		}
 
 		return {
 			updatedDB: updateDBRequired,
-			results: await this._dBHandlerCryptocurrency.getCryptocurrencyByLikeSymbol(query),
+			results: await this._databaseCryptocurrency.getCryptocurrencyByLikeSymbol(query),
 		};
 	};
 }

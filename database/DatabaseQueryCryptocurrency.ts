@@ -1,7 +1,7 @@
 import mysql from "mysql2";
 
 
-export default class DBHandlerQueryCryptocurrency
+export default class DatabaseQueryCryptocurrency
 {
 	private mySQLPool: mysql.Pool;
 

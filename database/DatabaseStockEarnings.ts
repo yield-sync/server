@@ -1,7 +1,7 @@
 import mysql from "mysql2";
 
 
-export default class DBHandlerStockEarnings
+export default class DatabaseStockEarnings
 {
 	private mySQLPool: mysql.Pool;
 

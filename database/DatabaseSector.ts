@@ -1,7 +1,7 @@
 import mysql from "mysql2";
 
 
-export default class DBHandlerSector
+export default class DatabaseSector
 {
 	private mySQLPool: mysql.Pool;
 

@@ -7,7 +7,6 @@ import routeApi from "../index";
 import routeApiUser from "../user/index";
 import config from "../../../config";
 import { HTTPStatus } from "../../../constants";
-import extAPIDataProviderCryptocurrency from "../../../external-api/data-provider-cryptocurrency";
 import DBBuilder, { dBDrop } from "../../../initialization/db-builder";
 
 
@@ -24,7 +23,7 @@ let app: express.Express;
 let mySQLPool: mysql.Pool;
 
 
-jest.mock("../../../external-api/data-provider-cryptocurrency", () => ({ queryForCryptocurrency: jest.fn(), }));
+jest.mock("../../../external-api/data-provision/data-provider-cryptocurrency", () => ({ queryForCryptocurrency: jest.fn(), }));
 
 
 beforeAll(async () =>

@@ -11,7 +11,7 @@ import routeApiUser from "../user/index";
 // Config and Utilities
 import config from "../../../config";
 import { HTTPStatus } from "../../../constants";
-import extAPIDataProviderStock from "../../../external-api/data-provider-stock";
+import extAPIDataProviderStock from "../../../external-interfacer/data-provision/data-provider-stock";
 import DBBuilder, { dBDrop } from "../../../initialization/db-builder";
 
 

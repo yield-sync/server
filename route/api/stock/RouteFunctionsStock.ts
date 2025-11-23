@@ -1,18 +1,18 @@
 import mysql from "mysql2";
 
-import extAPIDataProviderStock from "../../../external-api/data-provider-stock";
-import DBHandlerStock from "../../../db-handler/DBHandlerStock";
+import extAPIDataProviderStock from "../../../external-interfacer/data-provision/data-provider-stock";
+import DatabaseStock from "../../../database/DatabaseStock";
 import logger from "../../../util/logger";
 
 
 export default class RouteFunctionsStock
 {
-	private dBHandlerStock: DBHandlerStock;
+	private databaseStock: DatabaseStock;
 
 
 	constructor(mySQLPool: mysql.Pool)
 	{
-		this.dBHandlerStock = new DBHandlerStock(mySQLPool);
+		this.databaseStock = new DatabaseStock(mySQLPool);
 	}
 
 
@@ -25,7 +25,7 @@ export default class RouteFunctionsStock
 	public refreshStock = async (cik: string): Promise<{ dBStockWithExSymbolFound: boolean }> =>
 	{
 		// Check if stock with CIK even exists
-		const query: IStock[] = await this.dBHandlerStock.getStock({ cik: cik });
+		const query: IStock[] = await this.databaseStock.getStock({ cik: cik });
 
 		if (!query || query.length == 0)
 		{
@@ -43,7 +43,7 @@ export default class RouteFunctionsStock
 		}
 
 		// Could be possible that the symbol used to belong to another stock that no longer owns it
-		const internalStockWithExternalSymbol: IStock[] = await this.dBHandlerStock.getStock({
+		const internalStockWithExternalSymbol: IStock[] = await this.databaseStock.getStock({
 			symbol: externalStock.symbol
 		});
 
@@ -54,7 +54,7 @@ export default class RouteFunctionsStock
 		*/
 		if (internalStockWithExternalSymbol.length > 0 && internalStockWithExternalSymbol[0].cik !== externalStock.cik)
 		{
-			await this.dBHandlerStock.markStockSymbolAsItsCik(internalStockWithExternalSymbol[0].cik);
+			await this.databaseStock.markStockSymbolAsItsCik(internalStockWithExternalSymbol[0].cik);
 
 			const externallySearchedStock: IStock = await extAPIDataProviderStock.getStockProfile({
 				cik: internalStockWithExternalSymbol[0].cik
@@ -62,8 +62,8 @@ export default class RouteFunctionsStock
 
 			if (externallySearchedStock)
 			{
-				await this.dBHandlerStock.updateStock(externallySearchedStock);
-				await this.dBHandlerStock.updateRefreshedOn(externallySearchedStock);
+				await this.databaseStock.updateStock(externallySearchedStock);
+				await this.databaseStock.updateRefreshedOn(externallySearchedStock);
 			}
 			else
 			{
@@ -75,8 +75,8 @@ export default class RouteFunctionsStock
 		}
 
 		// Stock with CIK provided from external source already exists -> Refresh it
-		await this.dBHandlerStock.updateStock(externalStock);
-		await this.dBHandlerStock.updateRefreshedOn(externalStock);
+		await this.databaseStock.updateStock(externalStock);
+		await this.databaseStock.updateRefreshedOn(externalStock);
 
 		return {
 			dBStockWithExSymbolFound: internalStockWithExternalSymbol.length > 0,

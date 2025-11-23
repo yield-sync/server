@@ -1,7 +1,7 @@
 import axios from "axios";
 
-import config from "../config";
-import { sanitizeQuery } from "../util/sanitizer";
+import config from "../../config";
+import { sanitizeQuery } from "../../util/sanitizer";
 
 
 const { uRL, key, } = config.api.coingecko;
