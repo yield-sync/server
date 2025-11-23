@@ -105,7 +105,7 @@ async function collectEarningsReports(mySQLPool: mysql.Pool)
 			}
 			catch (err)
 			{
-				logger.error(`Error inserting earnings for ${row.symbol}:`, err);
+				logger.error(`[stock-earnings-recorder] Error inserting earnings for ${row.symbol}:`, err);
 			}
 		}
 
