@@ -19,7 +19,7 @@ async function insertEarningsRow(mySQLPool: mysql.Pool, row: any)
 {
 	const dBHandlerStock: DBHandlerStock = new DBHandlerStock(mySQLPool);
 
-	const stock: IStock[] = await dBHandlerStock.getStock({ symbol: row.symbol });
+	let stock: IStock[] = await dBHandlerStock.getStock({ symbol: row.symbol });
 
 	if (!stock.length)
 	{
@@ -30,6 +30,8 @@ async function insertEarningsRow(mySQLPool: mysql.Pool, row: any)
 		});
 
 		await dBHandlerStock.createStock(stockFromExtAPI);
+
+		stock = await dBHandlerStock.getStock({ symbol: row.symbol });
 	}
 
 	await mySQLPool.promise().query(
