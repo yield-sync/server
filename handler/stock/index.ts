@@ -1,15 +1,29 @@
+type StockReadByCik = {
+	refreshed: boolean,
+	stock: IStock,
+	stockEarnings: IStockEarnings[],
+	dBStockWithExSymbolFound: boolean,
+}
+
+
 import mysql from "mysql2";
 
 import Handler from "../Handler";
 import extAPIDataProviderStock from "../../external-interfacer/data-provision/data-provider-stock";
+import DatabaseStockEarnings from "../../database/DatabaseStockEarnings";
 import DatabaseStock from "../../database/DatabaseStock";
 import logger from "../../util/logger";
+import { sanitizeSymbolQuery } from "../../util/sanitizer";
 
 
 export default class Stock extends
 	Handler
 {
+	readonly ONE_WEEK_IN_MS: number = 10080 * 60 * 1000;
+	readonly LABEL: string = "[StockHandler]";
+
 	private databaseStock: DatabaseStock;
+	private databaseStockEarnings: DatabaseStockEarnings;
 
 
 	constructor(mySQLPool: mysql.Pool)
@@ -17,6 +31,7 @@ export default class Stock extends
 		super();
 
 		this.databaseStock = new DatabaseStock(mySQLPool);
+		this.databaseStockEarnings = new DatabaseStockEarnings(mySQLPool);
 	}
 
 
@@ -26,7 +41,7 @@ export default class Stock extends
 	* @param cik {string}
 	* @returns Promise object
 	*/
-	public refreshStock = async (cik: string): Promise<{ dBStockWithExSymbolFound: boolean }> =>
+	private refreshStock = async (cik: string): Promise<{ dBStockWithExSymbolFound: boolean }> =>
 	{
 		// Check if stock with CIK even exists
 		const query: IStock[] = await this.databaseStock.getStock({ cik: cik });
@@ -86,4 +101,101 @@ export default class Stock extends
 			dBStockWithExSymbolFound: internalStockWithExternalSymbol.length > 0,
 		};
 	};
+
+
+	/**
+	* Create a stock by its symbol
+	* @notice Utilizes external API
+	* @param symbol
+	* @returns
+	*/
+	public createBySymbol = async (symbol: string): Promise<IStock> =>
+	{
+		if (!symbol || symbol.trim() === "")
+		{
+			throw new Error("Invalid symbol provided");
+		}
+
+		const dBAsset: IStock[] = await this.databaseStock.getStock({ symbol: symbol });
+
+		if (dBAsset.length > 0)
+		{
+			throw new Error("Stock already exists");
+		}
+
+		const stockFromExtAPI: IStock = await extAPIDataProviderStock.getStockProfile({
+			symbol: symbol
+		});
+
+		if (!stockFromExtAPI)
+		{
+			throw new Error("Stock profile not found externally");
+		}
+
+		logger.debug(`${this.LABEL} Creating stock with symbol: ${symbol}`);
+
+		await this.databaseStock.createStock(stockFromExtAPI);
+
+		return stockFromExtAPI;
+	};
+
+	/**
+	*
+	* @param cik
+	* @returns
+	*/
+	public readByCik = async (cik: string): Promise<StockReadByCik> =>
+	{
+		let response: StockReadByCik = {
+			refreshed: false,
+			stock: null,
+			stockEarnings: [],
+			dBStockWithExSymbolFound: false,
+		};
+
+		const dBStocks: IStock[] = await this.databaseStock.getStock({ cik: cik });
+
+		if (dBStocks.length == 0)
+		{
+			throw new Error("Stock not found");
+		}
+
+		response.stockEarnings = await this.databaseStockEarnings.getStockEarningsByCik(cik);
+
+		const lastRefresh: number = (new Date(dBStocks[0].refreshed_on)).getTime();
+
+		const now: number = (new Date()).getTime();
+
+		const refreshDue: boolean = now - lastRefresh >= this.ONE_WEEK_IN_MS;
+
+		if (refreshDue)
+		{
+			const refreshStockResult: { dBStockWithExSymbolFound: boolean; } = await this.refreshStock(dBStocks[0].cik);
+
+			response = {
+				...response,
+				refreshed: true,
+				dBStockWithExSymbolFound: refreshStockResult.dBStockWithExSymbolFound,
+			};
+		}
+
+		response.stock = (await this.databaseStock.getStock({ cik: cik }))[0];
+
+		return response;
+	};
+
+	/**
+	*
+	* @param query
+	* @returns
+	*/
+	public search = async (query: string): Promise<IStock[]> =>
+	{
+		if (!query || query.trim() === "")
+		{
+			throw new Error("Invalid query provided");
+		}
+
+		return this.databaseStock.getStockByLikeSymbol(sanitizeSymbolQuery(query));
+	}
 }

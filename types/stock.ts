@@ -7,13 +7,6 @@ type StockCreate = Load & {
 	symbol?: string;
 };
 
-type StockSearchQuery = {
-	refreshed: boolean,
-	stock: IStock,
-	stockEarnings: IStockEarnings[],
-	dBStockWithExSymbolFound: boolean,
-}
-
 type ResponseStockCandle1m = {
 
 }
