@@ -6,15 +6,11 @@ import Database from "./Database";
 export default class DatabaseStockCandle1m extends
 	Database
 {
-	private mySQLPool: mysql.Pool;
-
-
 	constructor(mySQLPool: mysql.Pool)
 	{
-		super();
-
-		this.mySQLPool = mySQLPool;
+		super(mySQLPool);
 	}
+
 
 	public getStockCandle1440mBySymbol = async (symbol: string): Promise<any[]> =>
 	{

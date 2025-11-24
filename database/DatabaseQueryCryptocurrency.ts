@@ -6,12 +6,9 @@ import Database from "./Database";
 export default class DatabaseQueryCryptocurrency extends
 	Database
 {
-	private mySQLPool: mysql.Pool;
-
-
 	constructor(mySQLPool: mysql.Pool)
 	{
-		super();
+		super(mySQLPool);
 
 		this.mySQLPool = mySQLPool;
 	}
