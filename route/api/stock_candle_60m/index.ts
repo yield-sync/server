@@ -15,7 +15,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 	return express.Router().get(
 		/**
 		* @route GET /api/stock_candle_1m/read/:symbol
-		* @description Get 1 minute candles for a stock by its symbol
+		* @description Get 60 minute candles for a stock by its symbol
 		* @access Public
 		* @param symbol {string} - The stock symbol to fetch candles for
 		*/
@@ -23,23 +23,13 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		userToken.userTokenDecode(mySQLPool),
 		async (req: express.Request, res: express.Response) =>
 		{
-			let response: ResponseStockCandle1m = {
-			};
-
 			try
 			{
 				const { symbol, } = req.params;
 
-				const sanitizedSymbol = sanitizeSymbolQuery(symbol);
-
-				const candles = await databaseStockCandle3m.getStockCandle60mBySymbol(sanitizedSymbol);
-
-				response = {
-					...response,
-					candles,
-				};
-
-				res.status(HTTPStatus.OK).json(response);
+				res.status(HTTPStatus.OK).json({
+					candles: await databaseStockCandle3m.getStockCandle60mBySymbol(sanitizeSymbolQuery(symbol))
+				});
 			}
 			catch (error: Error | any)
 			{
