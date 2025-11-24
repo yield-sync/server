@@ -10,7 +10,7 @@ import config from "../../config";
 
 
 const { uRL: fURL, key: fKey, } = config.api.financialModelingPrep;
-const { uRL: purl, key: pkey, } = config.api.polygonio;
+const { uRL: purl, key: pkey, } = config.api.massive;
 
 
 class ExternalRequestException extends Error
@@ -21,7 +21,7 @@ const getCikFromSymbol = async (symbol: string): Promise<string> =>
 {
 	symbol = symbol.trim().toUpperCase();
 
-	// Get the CIK from polygon.io by symbol
+	// Get the CIK from API by symbol
 	const polygonioTickerResults = await axios.get(`${purl}/v3/reference/tickers/${symbol}?apiKey=${pkey}`);
 
 	if (
@@ -31,7 +31,7 @@ const getCikFromSymbol = async (symbol: string): Promise<string> =>
 		!("cik" in polygonioTickerResults.data.results)
 	)
 	{
-		throw new ExternalRequestException("Could not find CIK for symbol from polygon.io: " + symbol);
+		throw new ExternalRequestException("Could not find CIK for symbol from API: " + symbol);
 	}
 
 	return polygonioTickerResults.data.results.cik;
@@ -41,7 +41,7 @@ const getSymbolFromCik = async (cik: string): Promise<string> =>
 {
 	cik = cik.trim();
 
-	// Get the symbol from polygon.io by CIK
+	// Get the symbol from API by CIK
 	const polygonioTickerResults = await axios.get(
 		`${purl}/v3/reference/tickers?market=stocks&active=true&limit=1&cik=${cik}&apiKey=${pkey}`
 	);
@@ -53,7 +53,7 @@ const getSymbolFromCik = async (cik: string): Promise<string> =>
 		!("ticker" in polygonioTickerResults.data.results[0])
 	)
 	{
-		throw new ExternalRequestException("Could not find symbol for CIK from polygon.io: " + cik);
+		throw new ExternalRequestException("Could not find symbol for CIK from external API: " + cik);
 	}
 
 	return polygonioTickerResults.data.results[0].ticker.toUpperCase();
@@ -84,7 +84,9 @@ export default
 				_cik = await getCikFromSymbol(_symbol);
 			}
 
-			const fMPStockProfile = await axios.get(`${fURL}/stable/profile-cik?cik=${_cik}&apikey=${fKey}`);
+			const profileRequestURL = `${fURL}/stable/profile-cik?cik=${_cik}&apikey=${fKey}`;
+
+			const fMPStockProfile = await axios.get(profileRequestURL);
 
 			if (fMPStockProfile.data.length == 0)
 			{
@@ -97,7 +99,7 @@ export default
 
 			if (polygonioStockProfile.data.status !== "OK" || !polygonioStockProfile.data.results)
 			{
-				throw new Error("Polygon.io Could not fetch stock profile for symbol: " + _symbol);
+				throw new Error("External API Could not fetch stock profile for symbol: " + _symbol);
 			}
 
 			const FMP_STOCK_PROFILE = fMPStockProfile.data[0];
@@ -115,7 +117,7 @@ export default
 				ceo: FMP_STOCK_PROFILE.ceo,
 				city: FMP_STOCK_PROFILE.city,
 				country: FMP_STOCK_PROFILE.country,
-				description: `polygon.io: ${PIO_STOCK_PROFILE.description}\n\nFMP: ${FMP_STOCK_PROFILE.description}`,
+				description: `massive.com: ${PIO_STOCK_PROFILE.description}\n\nFMP: ${FMP_STOCK_PROFILE.description}`,
 				fullTimeEmployees: FMP_STOCK_PROFILE.fullTimeEmployees,
 				ipoDate: PIO_STOCK_PROFILE.list_date,
 				isEtf: FMP_STOCK_PROFILE.isEtf,

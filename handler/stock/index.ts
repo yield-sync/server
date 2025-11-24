@@ -6,6 +6,8 @@ type StockReadByCik = {
 }
 
 
+require("dotenv").config();
+
 import mysql from "mysql2";
 
 import Handler from "../Handler";
@@ -116,6 +118,13 @@ export default class Stock extends
 			throw new Error("Invalid symbol provided");
 		}
 
+		const BLACK_LISTED_SYMBOLS = process.env.BLACK_LISTED_SYMBOLS?.split(',') ?? [];
+
+		if (BLACK_LISTED_SYMBOLS.includes(symbol.toUpperCase()))
+		{
+			throw new Error(`${this.LABEL} Symbol ${symbol} is blacklisted`);
+		}
+
 		const dBAsset: IStock[] = await this.databaseStock.getStock({ symbol: symbol });
 
 		if (dBAsset.length > 0)
@@ -132,7 +141,7 @@ export default class Stock extends
 			throw new Error("Stock profile not found externally");
 		}
 
-		logger.debug(`${this.LABEL} Creating stock with symbol: ${symbol}`);
+		logger.info(`${this.LABEL} Creating stock with symbol: ${symbol}`);
 
 		await this.databaseStock.createStock(stockFromExtAPI);
 
