@@ -37,11 +37,13 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 	// Connection Opened:
 	ws.on("open", () =>
 	{
-		ws.send(`{"action":"auth","params":"${process.env.API__MASSIVE__KEY}"}`)
+		logger.debug(`⏳ ${LABEL} Connecting to Massive Inc websocket..`);
 
-		// Minute aggregates channel subscription:
-		ws.send(`{"action":"subscribe","params":"AM.*"}`)
+		ws.send(`{"action":"auth","params":"${process.env.API__MASSIVE__KEY}"}`);
 
+		logger.debug(`⏳ ${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
+
+		ws.send(`{"action":"subscribe","params":"AM.*"}`);
 	});
 
 	// register a handler to log errors
@@ -87,8 +89,6 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 			// wait until the message saying authentication was successful, then subscribe to a channel
 			if (msg.ev === "status" && msg.status === "auth_success")
 			{
-				logger.debug(`⏳ ${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
-
 				ws.send(
 					JSON.stringify({
 						action: "subscribe",
@@ -96,7 +96,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 					})
 				);
 
-				logger.debug(`✅ ${LABEL} Subscribed to Massive Inc. websocket!`);
+				logger.debug(`✅ ${LABEL} Subscribed to the minute aggregates channel!`);
 
 			}
 
