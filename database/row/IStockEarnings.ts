@@ -1,8 +1,8 @@
-import { RowDataPacket } from "mysql2";
+import Row from "./Row";
 
 
 export default interface IStockEarnings extends
-	RowDataPacket
+	Row
 {
 	cik: string;
 	report_date: string;
@@ -12,7 +12,7 @@ export default interface IStockEarnings extends
 	revenue_actual: string;
 };
 
-export type CreateStockEarningsRow = {
+export type CreateStockEarnings = {
 	cik: string,
 	date: string,
 	epsEstimated: string,

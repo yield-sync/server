@@ -1,6 +1,6 @@
 import { FieldPacket, OkPacket, RowDataPacket } from "mysql2";
 
-import IStockEarnings, { CreateStockEarningsRow } from "./database/row/IStockEarnings";
+import IStockEarnings, { CreateStockEarnings } from "./database/row/IStockEarnings";
 
 
 declare global
@@ -18,7 +18,7 @@ declare global
 	{}
 
 	// Wrappers
-	type CreateStockEarningsRow = CreateStockEarningsRow;
+	type CreateStockEarnings = CreateStockEarnings;
 	type IStockEarnings = IStockEarnings;
 	type FieldPacket = FieldPacket;
 	type RowDataPacket = RowDataPacket;
