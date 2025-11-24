@@ -42,7 +42,7 @@ export default class StockCandleGenerator extends
 	}
 
 
-	public async run(): Promise<void>
+	public async generate(): Promise<void>
 	{
 		// Intentionally left blank
 		if (process.env.ENABLE_CANDLE_GENERATOR !== "true")

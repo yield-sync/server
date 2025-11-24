@@ -13,7 +13,7 @@ import extAPIDataProviderStock from "../../external-interfacer/data-provision/da
 class ExternalRequestError extends Error {}
 
 
-export default class StockEarningsCollector extends
+export default class StockEarnings extends
 	Handler
 {
 	readonly FMP_API_KEY = config.api.financialModelingPrep.key;
@@ -142,7 +142,7 @@ export default class StockEarningsCollector extends
 	}
 
 
-	public async run(): Promise<void>
+	public async collect(): Promise<void>
 	{
 		if (process.env.ENABLE_STOCK_EARNINGS_RECORDER !== "true")
 		{
