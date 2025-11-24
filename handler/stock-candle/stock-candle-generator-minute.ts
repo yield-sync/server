@@ -14,6 +14,10 @@ const LABEL: string = `[stock-candle-generator-minute]`;
 
 const BLACK_LISTED_SYMBOLS: string[] = process.env.BLACK_LISTED_SYMBOLS?.split(',') ?? [];
 
+const connectionInterval = 60000;
+
+let connectionAttempt = 0;
+
 
 export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 {
@@ -37,11 +41,11 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 	// Connection Opened:
 	ws.on("open", () =>
 	{
-		logger.debug(`⏳ ${LABEL} Connecting to Massive Inc websocket..`);
+		logger.info(`⏳ ${LABEL} Connecting to Massive Inc websocket..`);
 
 		ws.send(`{"action":"auth","params":"${process.env.API__MASSIVE__KEY}"}`);
 
-		logger.debug(`⏳ ${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
+		logger.info(`⏳ ${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
 
 		ws.send(`{"action":"subscribe","params":"AM.*"}`);
 	});
@@ -96,8 +100,9 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 					})
 				);
 
-				logger.debug(`✅ ${LABEL} Subscribed to the minute aggregates channel!`);
+				logger.info(`✅ ${LABEL} Subscribed to the minute aggregates channel!`);
 
+				connectionAttempt = 0;
 			}
 
 			// Check for candlestick (minute aggregate) data
@@ -181,12 +186,22 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 
 	ws.on('close', function close(code, reason) {
 		logger.error(`WebSocket connection closed. Code: ${code}, Reason: ${reason.toString()}`);
+
+		const connectionIntervalInSeconds = connectionInterval * connectionAttempt / 1000;
+
+		logger.info(
+			`⏳ ${LABEL} Attempting to reconnect to Massive Inc. websocket in ${connectionIntervalInSeconds} seconds..`
+		);
+
 		// Implement reconnection logic here if desired
-		// For example:
-		// setTimeout(() => {
-		//   console.log('Attempting to reconnect...');
-		//   const newWs = new WebSocket('ws://localhost:8080');
-		//   // Add event listeners to newWs
-		// }, 5000);
+		setTimeout(() => {
+			ws.send(`{"action":"auth","params":"${process.env.API__MASSIVE__KEY}"}`);
+
+			logger.debug(`⏳ ${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
+
+			ws.send(`{"action":"subscribe","params":"AM.*"}`);
+
+			connectionAttempt += 3;
+		}, connectionInterval * connectionAttempt);
 	});
 };
