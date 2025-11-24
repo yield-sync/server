@@ -8,6 +8,8 @@ import mysql from "mysql2";
 import type { PoolOptions } from "mysql2/promise";
 
 import config from "./config";
+import StockCandleGenerator from "./handler/stock-candle-generator";
+import StockEarningsCollector from "./handler/stock-earnings-collector";
 import rateLimiter from "./rate-limiter";
 import routeApi from "./route/api";
 import routeApiCryptocurrency from "./route/api/cryptocurrency";
@@ -23,8 +25,6 @@ import routeApiStockCandle15m from "./route/api/stock_candle_15m";
 import routeApiStockCandle60m from "./route/api/stock_candle_60m";
 import routeApiStockCandle1440m from "./route/api/stock_candle_1440m";
 import routeApiUser from "./route/api/user";
-import stockCandleGenerator from "./stock-candle-generator";
-import stockEarningsCollector from "./stock-earnings-collector";
 import logger from "./util/logger";
 
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "./constants";
@@ -76,15 +76,16 @@ const MYSQL_POOL: mysql.Pool = typeof connectionInput === "string" ? mysql.creat
 });
 
 
-stockCandleGenerator(MYSQL_POOL).catch((err) =>
+new StockCandleGenerator(MYSQL_POOL, true).run().catch((err) =>
 {
 	throw new Error(`❌ Stock Candle Generator Error: ${err}`);
 });
 
-stockEarningsCollector(MYSQL_POOL).catch((err) =>
+new StockEarningsCollector(MYSQL_POOL).run().catch((err) =>
 {
 	throw new Error(`❌ Stock Earnings Recorder Error: ${err}`);
 });
+
 
 http.createServer(
 	express().use(

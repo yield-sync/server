@@ -3,8 +3,8 @@ import mysql from "mysql2";
 import { DateTime } from "luxon";
 
 import { SupportedCandleInterval, SUPPORTED_INTERVALS, SUPPORTED_CANDLE_INTERVAL_QUERIES } from "./constants";
-import config from "../config";
-import logger from "../util/logger";
+import config from "../../config";
+import logger from "../../util/logger";
 
 
 const DELAY_15_M_IN_MS: number = 15 * 60 * 1000;

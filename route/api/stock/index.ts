@@ -1,23 +1,17 @@
 import express from "express";
 import mysql from "mysql2";
 
-import RouteFunctionsStock from "./RouteFunctionsStock";
-import { INTERNAL_SERVER_ERROR, HTTPStatus } from "../../../constants";
-import DatabaseStock from "../../../database/DatabaseStock";
-import DatabaseStockEarnings from "../../../database/DatabaseStockEarnings";
-import extAPIDataProviderStock from "../../../external-interfacer/data-provision/data-provider-stock";
+import HandlerStock from "../../../handler/stock";
 import userToken from "../../../middleware/user-token";
+
+import { INTERNAL_SERVER_ERROR, HTTPStatus } from "../../../constants";
 import { sanitizeSymbolQuery } from "../../../util/sanitizer";
-
-
-const ONE_WEEK_IN_MS: number = 10080 * 60 * 1000;
 
 
 export default (mySQLPool: mysql.Pool): express.Router =>
 {
-	const databaseStock: DatabaseStock = new DatabaseStock(mySQLPool);
-	const databaseStockEarnings: DatabaseStockEarnings = new DatabaseStockEarnings(mySQLPool);
-	const routeFunctionsStock: RouteFunctionsStock = new RouteFunctionsStock(mySQLPool);
+	const handlerStock: HandlerStock = new HandlerStock(mySQLPool);
+
 
 	return express.Router().get(
 		/**
@@ -28,64 +22,18 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		userToken.userTokenDecode(mySQLPool),
 		async (req: express.Request, res: express.Response) =>
 		{
-			let response: StockSearchQuery = {
-				refreshed: false,
-				stock: null,
-				stockEarnings: [],
-				dBStockWithExSymbolFound: false,
-			};
-
-			try
+			if (!req.params.cik)
 			{
-				const { cik, } = req.params;
-
-				const dBStocks: IStock[] = await databaseStock.getStock({ cik: cik });
-
-				if (dBStocks.length == 0)
-				{
-					res.status(HTTPStatus.OK).json(response);
-
-					return;
-				}
-
-				response.stockEarnings = await databaseStockEarnings.getStockEarningsByCik(cik);
-
-				const lastRefresh: number = (new Date(dBStocks[0].refreshed_on)).getTime();
-
-				const now: number = (new Date()).getTime();
-
-				const refreshDue: boolean = now - lastRefresh >= ONE_WEEK_IN_MS;
-
-				if (refreshDue)
-				{
-					let refreshStockResult: { dBStockWithExSymbolFound: boolean;};
-
-					try
-					{
-						refreshStockResult = await routeFunctionsStock.refreshStock(dBStocks[0].cik);
-					}
-					catch (error)
-					{
-						res.status(HTTPStatus.BAD_REQUEST).json({
-							message: `Refreshing stock error: ${error.message}`,
-						});
-
-						return;
-					}
-
-					response = {
-						...response,
-						refreshed: true,
-						dBStockWithExSymbolFound: refreshStockResult.dBStockWithExSymbolFound,
-					};
-				}
-
-				res.status(HTTPStatus.OK).json({
-					...response,
-					stock: (await databaseStock.getStock({ cik: cik }))[0],
+				res.status(HTTPStatus.BAD_REQUEST).json({
+					message: "❌ No cik provided",
 				});
 
 				return;
+			}
+
+			try
+			{
+				res.status(HTTPStatus.OK).json(await handlerStock.readByCik(req.params.cik));
 			}
 			catch (error: Error | any)
 			{
@@ -112,22 +60,19 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		userToken.userTokenDecode(mySQLPool),
 		async (req: express.Request, res: express.Response) =>
 		{
-			let response: {
-				stocks: IStock[]
-			} = {
-				stocks: [
-				],
-			};
+			if (!req.params.query)
+			{
+				res.status(HTTPStatus.BAD_REQUEST).json({
+					message: "❌ No query provided",
+				});
+
+				return;
+			}
 
 			try
 			{
-				const { query, } = req.params;
-
-				let searchResults = await databaseStock.getStockByLikeSymbol(sanitizeSymbolQuery(query));
-
 				res.status(HTTPStatus.ACCEPTED).json({
-					...response,
-					stocks: searchResults,
+					stocks: await handlerStock.search(sanitizeSymbolQuery(req.params.query)),
 				});
 			}
 			catch (error: Error | any)
@@ -157,31 +102,29 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		userToken.userTokenDecode(mySQLPool),
 		async (req: express.Request, res: express.Response) =>
 		{
+			if (!req.body.load)
+			{
+				res.status(HTTPStatus.BAD_REQUEST).json({
+					message: "❌ No load provided",
+				});
+
+				return;
+			}
+
+			if (!req.body.load.symbol)
+			{
+				res.status(HTTPStatus.BAD_REQUEST).json({
+					message: "❌ No symbol provided",
+				});
+
+				return;
+			}
+
 			try
 			{
-				if (!req.body.load.symbol)
-				{
-					res.status(HTTPStatus.BAD_REQUEST).json({
-						message: "❌ No symbol provided",
-					});
-
-					return;
-				}
-
 				try
 				{
-					const dBAsset: IStock[] = await databaseStock.getStock({ symbol: req.body.load.symbol });
-
-					if (dBAsset.length > 0)
-					{
-						throw new Error("Stock already exists");
-					}
-
-					const stockFromExtAPI: IStock = await extAPIDataProviderStock.getStockProfile({
-						symbol: req.body.load.symbol
-					});
-
-					await databaseStock.createStock(stockFromExtAPI);
+					const stockFromExtAPI: IStock = await handlerStock.createBySymbol(req.body.load.symbol);
 
 					res.status(HTTPStatus.CREATED).json({
 						message: "✅ Created stock",
@@ -193,8 +136,6 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 					res.status(HTTPStatus.BAD_REQUEST).json({
 						message: error.message,
 					});
-
-					return;
 				}
 			}
 			catch (error: Error | any)

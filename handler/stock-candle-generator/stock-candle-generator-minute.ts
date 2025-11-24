@@ -1,12 +1,12 @@
 /**
-* @dev This script sets up a WebSocket client to connect to the Polygon.io delayedCandles stock feed.
+* @dev This script sets up a WebSocket client to connect to the API delayedCandles stock feed.
 */
 import mysql from "mysql2";
 
 import { websocketClient } from "@polygon.io/client-js";
 
-import config from "../config";
-import logger from "../util/logger";
+import config from "../../config";
+import logger from "../../util/logger";
 
 require("dotenv").config();
 
@@ -23,20 +23,20 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 {
 	logger.info(`🟢 ${LABEL} Websocket Stock Feed Running`);
 
-	if (!process.env.API__POLYGON__KEY)
+	if (!process.env.API__MASSIVE__KEY)
 	{
 		throw new Error(`❌ ${LABEL} Polygon Websocket Stock Feed Error: API key not set in environment variables`);
 	}
 
-	let socketUrl: string = "wss://delayed.polygon.io";
+	let socketUrl: string = "wss://delayed.massive.com";
 
 	if (!delayedCandles)
 	{
-		socketUrl = "wss://socket.polygon.io";
+		socketUrl = "wss://socket.massive.com";
 	}
 
 	// create a 15-min delay websocket client using the polygon client-js library
-	const ws = websocketClient(process.env.API__POLYGON__KEY, socketUrl).stocks();
+	const ws = websocketClient(process.env.API__MASSIVE__KEY, socketUrl).stocks();
 
 	// register a handler to log errors
 	ws.onerror = (err) =>
