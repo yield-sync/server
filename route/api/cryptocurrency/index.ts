@@ -1,7 +1,7 @@
 import express from "express";
 import mysql from "mysql2";
 
-import RouteFunctionsCryptocurrency from "./RouteFunctionsCryptocurrency";
+import HandlerCryptocurrency from "../../../handler/cryptocurrency";
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "../../../constants";
 import { loadRequired } from "../../../middleware/load";
 import userToken from "../../../middleware/user-token";
@@ -10,7 +10,7 @@ import { sanitizeQuery, sanitizeSymbolQuery } from "../../../util/sanitizer";
 
 export default (mySQLPool: mysql.Pool): express.Router =>
 {
-	const routeHandlerCryptocurrency: RouteFunctionsCryptocurrency = new RouteFunctionsCryptocurrency(mySQLPool);
+	const handlerCryptocurrency: HandlerCryptocurrency = new HandlerCryptocurrency(mySQLPool);
 
 	return express.Router().delete(
 		/**
@@ -76,7 +76,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 
 				res.status(HTTPStatus.OK).json({
 					...response,
-					cryptocurrency: await routeHandlerCryptocurrency.readCryptocurrencyById(id),
+					cryptocurrency: await handlerCryptocurrency.readCryptocurrencyById(id),
 				});
 			}
 			catch (error: Error | any)
@@ -114,7 +114,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 			{
 				const { query, } = req.params;
 
-				let searchResults = await routeHandlerCryptocurrency.searchCryptocurrencyByLikeSymbol(
+				let searchResults = await handlerCryptocurrency.searchCryptocurrencyByLikeSymbol(
 					sanitizeQuery(query)
 				);
 
@@ -163,7 +163,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 
 				const { id, } = req.body.load;
 
-				await routeHandlerCryptocurrency.createNewAssetById(id);
+				await handlerCryptocurrency.createNewAssetById(id);
 
 				res.status(HTTPStatus.CREATED).json({
 					message: "Created cryptocurrency with provided id",
@@ -210,7 +210,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 
 			try
 			{
-				let searchResults = await routeHandlerCryptocurrency.searchCryptocurrencyByLikeSymbol(
+				let searchResults = await handlerCryptocurrency.searchCryptocurrencyByLikeSymbol(
 					sanitizeQuery(query),
 					true
 				);
