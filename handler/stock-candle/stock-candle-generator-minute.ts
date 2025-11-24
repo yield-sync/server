@@ -184,7 +184,8 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		});
 	});
 
-	ws.on('close', function close(code, reason) {
+	ws.on('close', function close(code, reason)
+	{
 		logger.error(`WebSocket connection closed. Code: ${code}, Reason: ${reason.toString()}`);
 
 		const connectionIntervalInSeconds = connectionInterval * connectionAttempt / 1000;
@@ -201,7 +202,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 
 			ws.send(`{"action":"subscribe","params":"AM.*"}`);
 
-			connectionAttempt += 3;
+			connectionAttempt += 5;
 		}, connectionInterval * connectionAttempt);
 	});
 };
