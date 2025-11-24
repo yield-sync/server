@@ -49,14 +49,7 @@ export default class DatabaseStockEarnings extends
 	* @param revenueEstimated
 	* @param revenueActual
 	*/
-	public createStockEarnings = async (
-		stockCik: string,
-		date: string,
-		epsEstimated: string,
-		epsActual: string,
-		revenueEstimated: string,
-		revenueActual: string,
-	): Promise<void> =>
+	public createStockEarnings = async (stockEarnings: IStockEarningsRow): Promise<void> =>
 	{
 		await this.mySQLPool.promise().query(
 			`
@@ -72,12 +65,12 @@ export default class DatabaseStockEarnings extends
 				;
 			`,
 			[
-				stockCik,
-				date,
-				epsEstimated,
-				epsActual,
-				revenueEstimated,
-				revenueActual,
+				stockEarnings.cik,
+				stockEarnings.date,
+				stockEarnings.epsEstimated,
+				stockEarnings.epsActual,
+				stockEarnings.revenueEstimated,
+				stockEarnings.revenueActual,
 			]
 		);
 	};

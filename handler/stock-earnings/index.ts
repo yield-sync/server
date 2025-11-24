@@ -59,14 +59,14 @@ export default class StockEarnings extends
 			stock = await this.databaseStock.getStock({ symbol: row.symbol });
 		}
 
-		await this.databaseStockEarnings.createStockEarnings(
-			stock[0].cik,
-			row.date,
-			row.epsEstimated,
-			row.epsActual,
-			row.revenueEstimated,
-			row.revenueActual,
-		);
+		await this.databaseStockEarnings.createStockEarnings({
+			cik: stock[0].cik,
+			date: row.date,
+			epsEstimated: row.epsEstimated,
+			epsActual: row.epsActual,
+			revenueEstimated: row.revenueEstimated,
+			revenueActual: row.revenueActual,
+		});
 	}
 
 
