@@ -103,7 +103,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 			// Check for candlestick (minute aggregate) data
 			if (msg.ev === "AM")
 			{
-				if (BLACK_LISTED_SYMBOLS.includes(msg.symsymbol.toUpperCase()))
+				if (BLACK_LISTED_SYMBOLS.includes(msg.sym.toUpperCase()))
 				{
 					return;
 				}
