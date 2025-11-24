@@ -5,9 +5,10 @@ import fetch from "node-fetch";
 
 import Handler from "../Handler";
 import config from "../../config";
-import logger from "../../util/logger";
 import DatabaseStock from "../../database/DatabaseStock";
+import DatabaseStockEarnings from "../../database/DatabaseStockEarnings";
 import extAPIDataProviderStock from "../../external-interfacer/data-provision/data-provider-stock";
+import logger from "../../util/logger";
 
 
 class ExternalRequestError extends Error {}
@@ -21,6 +22,7 @@ export default class StockEarnings extends
 
 	private mySQLPool: mysql.Pool;
 	private databaseStock: DatabaseStock;
+	private databaseStockEarnings: DatabaseStockEarnings;
 
 
 	/**
@@ -34,6 +36,7 @@ export default class StockEarnings extends
 		this.mySQLPool = mySQLPool;
 
 		this.databaseStock = new DatabaseStock(this.mySQLPool);
+		this.databaseStockEarnings = new DatabaseStockEarnings(this.mySQLPool);
 	}
 
 
@@ -56,25 +59,13 @@ export default class StockEarnings extends
 			stock = await this.databaseStock.getStock({ symbol: row.symbol });
 		}
 
-		await this.mySQLPool.promise().query(
-			`
-				INSERT INTO stock_earnings
-					(cik, report_date, eps_estimated, eps_actual, revenue_estimated, revenue_actual)
-				VALUES (?, ?, ?, ?, ?, ?)
-				ON DUPLICATE KEY UPDATE
-					eps_estimated = VALUES(eps_estimated),
-					eps_actual = VALUES(eps_actual),
-					revenue_estimated = VALUES(revenue_estimated),
-					revenue_actual = VALUES(revenue_actual);
-			`,
-			[
-				stock[0].cik,
-				row.date,
-				row.epsEstimated,
-				row.epsActual,
-				row.revenueEstimated,
-				row.revenueActual,
-			]
+		await this.databaseStockEarnings.createStockEarnings(
+			stock[0].cik,
+			row.date,
+			row.epsEstimated,
+			row.epsActual,
+			row.revenueEstimated,
+			row.revenueActual,
 		);
 	}
 

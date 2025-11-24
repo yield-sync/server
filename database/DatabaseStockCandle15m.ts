@@ -1,13 +1,18 @@
 import mysql from "mysql2";
 
+import Database from "./Database";
 
-export default class DatabaseStockCandle15m
+
+export default class DatabaseStockCandle15m extends
+	Database
 {
 	private mySQLPool: mysql.Pool;
 
 
 	constructor(mySQLPool: mysql.Pool)
 	{
+		super();
+
 		this.mySQLPool = mySQLPool;
 	}
 
