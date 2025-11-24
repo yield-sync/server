@@ -35,11 +35,9 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		socketUrl = "wss://socket.massive.com";
 	}
 
-	// create a 15-min delay websocket client using the polygon client-js library
 	const ws = new WebSocket(`${socketUrl}/stocks`);
 
-	// Connection Opened:
-	ws.on("open", () =>
+	const connectWebSocket = () =>
 	{
 		logger.info(`⏳ ${LABEL} Connecting to Massive Inc websocket..`);
 
@@ -48,161 +46,168 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		logger.info(`⏳ ${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
 
 		ws.send(`{"action":"subscribe","params":"AM.*"}`);
-	});
+	};
 
 
-	ws.on("error", (err) =>
-	{
-		logger.error(`❌ ${LABEL} Failed to connect`, err);
-
-		return;
-	});
-
-
-	ws.on("message", (data) =>
-	{
-		data = JSON.parse(data);
-
-		data.map(async (msg) =>
+	// Connection Opened:
+	ws.on(
+		"open",
+		() =>
 		{
-			/**
-			* Example msg fields
-			*	{
-			*		"ev": "AM",
-			*		"sym": "GTE",
-			*		"v": 4110,
-			*		"av": 9470157,
-			*		"op": 0.4372,
-			*		"vw": 0.4488,
-			*		"o": 0.4488,
-			*		"c": 0.4486,
-			*		"h": 0.4489,
-			*		"l": 0.4486,
-			*		"a": 0.4352,
-			*		"z": 685,
-			*		"s": 1610144640000,
-			*		"e": 1610144700000
-			*	}
-			* Or
-			*	{
-			*		"ev": "status",
-			*		"status": "auth_success",
-			*	}
-			*/
+			connectWebSocket();
+		}
+	).on(
+		"error",
+		(err) =>
+		{
+			logger.error(`❌ ${LABEL} Failed to connect`, err);
 
-			// wait until the message saying authentication was successful, then subscribe to a channel
-			if (msg.ev === "status" && msg.status === "auth_success")
+			return;
+		}
+	).on(
+		"message",
+		(data) =>
+		{
+			data = JSON.parse(data);
+
+			data.map(async (msg) =>
 			{
-				ws.send(
-					JSON.stringify({
-						action: "subscribe",
-						params: "AM.*",
-					})
-				);
+				/**
+				* Example msg fields
+				*	{
+				*		"ev": "AM",
+				*		"sym": "GTE",
+				*		"v": 4110,
+				*		"av": 9470157,
+				*		"op": 0.4372,
+				*		"vw": 0.4488,
+				*		"o": 0.4488,
+				*		"c": 0.4486,
+				*		"h": 0.4489,
+				*		"l": 0.4486,
+				*		"a": 0.4352,
+				*		"z": 685,
+				*		"s": 1610144640000,
+				*		"e": 1610144700000
+				*	}
+				* Or
+				*	{
+				*		"ev": "status",
+				*		"status": "auth_success",
+				*	}
+				*/
 
-				logger.info(`✅ ${LABEL} Subscribed to the minute aggregates channel!`);
-
-				connectionAttempt = 0;
-			}
-
-			// Check for candlestick (minute aggregate) data
-			if (msg.ev === "AM")
-			{
-				if (BLACK_LISTED_SYMBOLS.includes(msg.sym.toUpperCase()))
+				// wait until the message saying authentication was successful, then subscribe to a channel
+				if (msg.ev === "status" && msg.status === "auth_success")
 				{
-					return;
-				}
-
-				try
-				{
-					await mySQLPool.promise().query(
-						`
-							INSERT INTO
-								stock_candle_1m (
-								symbol,
-								open,
-								close,
-								high,
-								low,
-								volume,
-								unix_ms_start,
-								unix_ms_end,
-								start,
-								end
-							)
-							VALUES
-								(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
-							;
-						`,
-						[
-							msg.sym,
-							msg.o,
-							msg.c,
-							msg.h,
-							msg.l,
-							msg.v,
-							msg.s,
-							msg.e,
-							Math.floor(msg.s / 1000),
-							Math.floor(msg.e / 1000),
-						]
+					ws.send(
+						JSON.stringify({
+							action: "subscribe",
+							params: "AM.*",
+						})
 					);
 
-					await mySQLPool.promise().query(
-						`
-							DELETE FROM
-								stock_candle_1m
-							WHERE
-								symbol = ?
-							AND id NOT IN (
-								SELECT id FROM (
-									SELECT
-										id
-									FROM
-										stock_candle_1m
-									WHERE
-										symbol = ?
-									ORDER BY
-										unix_ms_start
-									DESC
-									LIMIT ?
-								) AS recent
-							);
-						`,
-						[
-							msg.sym,
-							msg.sym,
-							config.app.candlesticks.maximumCandlesPerInterval,
-						]
-					);
+					logger.info(`✅ ${LABEL} Subscribed to the minute aggregates channel!`);
+
+					connectionAttempt = 0;
 				}
-				catch (err)
+
+				// Check for candlestick (minute aggregate) data
+				if (msg.ev === "AM")
 				{
-					logger.info(`${LABEL} DB insert error:`, err);
+					if (BLACK_LISTED_SYMBOLS.includes(msg.sym.toUpperCase()))
+					{
+						return;
+					}
+
+					try
+					{
+						await mySQLPool.promise().query(
+							`
+								INSERT INTO
+									stock_candle_1m (
+									symbol,
+									open,
+									close,
+									high,
+									low,
+									volume,
+									unix_ms_start,
+									unix_ms_end,
+									start,
+									end
+								)
+								VALUES
+									(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
+								;
+							`,
+							[
+								msg.sym,
+								msg.o,
+								msg.c,
+								msg.h,
+								msg.l,
+								msg.v,
+								msg.s,
+								msg.e,
+								Math.floor(msg.s / 1000),
+								Math.floor(msg.e / 1000),
+							]
+						);
+
+						await mySQLPool.promise().query(
+							`
+								DELETE FROM
+									stock_candle_1m
+								WHERE
+									symbol = ?
+								AND id NOT IN (
+									SELECT id FROM (
+										SELECT
+											id
+										FROM
+											stock_candle_1m
+										WHERE
+											symbol = ?
+										ORDER BY
+											unix_ms_start
+										DESC
+										LIMIT ?
+									) AS recent
+								);
+							`,
+							[
+								msg.sym,
+								msg.sym,
+								config.app.candlesticks.maximumCandlesPerInterval,
+							]
+						);
+					}
+					catch (err)
+					{
+						logger.info(`${LABEL} DB insert error:`, err);
+					}
 				}
-			}
-		});
-	});
+			});
+		}
+	).on(
+		"close",
+		(code, reason) =>
+		{
+			logger.error(`WebSocket connection closed. Code: ${code}, Reason: ${reason.toString()}`);
 
-	ws.on('close', function close(code, reason)
-	{
-		logger.error(`WebSocket connection closed. Code: ${code}, Reason: ${reason.toString()}`);
+			const connectionIntervalInSeconds = connectionInterval * connectionAttempt / 1000;
 
-		const connectionIntervalInSeconds = connectionInterval * connectionAttempt / 1000;
+			logger.info(
+				`⏳ ${LABEL} Attempting to reconnect to Massive Inc. websocket in ${connectionIntervalInSeconds} seconds..`
+			);
 
-		logger.info(
-			`⏳ ${LABEL} Attempting to reconnect to Massive Inc. websocket in ${connectionIntervalInSeconds} seconds..`
-		);
+			// Implement reconnection logic here if desired
+			setTimeout(() => {
+				connectWebSocket();
 
-		// Implement reconnection logic here if desired
-		setTimeout(() => {
-			ws.send(`{"action":"auth","params":"${process.env.API__MASSIVE__KEY}"}`);
-
-			logger.debug(`⏳ ${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
-
-			ws.send(`{"action":"subscribe","params":"AM.*"}`);
-
-			connectionAttempt += 5;
-		}, connectionInterval * connectionAttempt);
-	});
+				connectionAttempt += 5;
+			}, connectionInterval * connectionAttempt);
+		}
+	);
 };
