@@ -55,14 +55,6 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 			connectWebSocket();
 		}
 	).on(
-		"error",
-		(err) =>
-		{
-			logger.error(`❌ ${LABEL} Failed to connect`, err);
-
-			return;
-		}
-	).on(
 		"message",
 		(message) =>
 		{
@@ -185,6 +177,14 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 					}
 				}
 			});
+		}
+	).on(
+		"error",
+		(err) =>
+		{
+			logger.error(`❌ ${LABEL} Failed to connect`, err);
+
+			return;
 		}
 	).on(
 		"close",
