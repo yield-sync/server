@@ -48,8 +48,6 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		ws.send(`{"action":"subscribe","params":"AM.*"}`);
 	};
 
-
-	// Connection Opened:
 	ws.on(
 		"open",
 		() =>
