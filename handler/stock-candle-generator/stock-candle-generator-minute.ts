@@ -2,8 +2,7 @@
 * @dev This script sets up a WebSocket client to connect to the API delayedCandles stock feed.
 */
 import mysql from "mysql2";
-
-import { websocketClient } from "@polygon.io/client-js";
+import WebSocket from "ws";
 
 import config from "../../config";
 import logger from "../../util/logger";
@@ -13,10 +12,7 @@ require("dotenv").config();
 
 const LABEL: string = `[stock-candle-generator-minute]`;
 
-const BLACK_LISTED_SYMBOLS: Set<string> = new Set<string>([
-	"TpC",
-	"TPC",
-]);
+const BLACK_LISTED_SYMBOLS: string[] = process.env.BLACK_LISTED_SYMBOLS?.split(',') ?? [];
 
 
 export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
@@ -36,65 +32,80 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 	}
 
 	// create a 15-min delay websocket client using the polygon client-js library
-	const ws = websocketClient(process.env.API__MASSIVE__KEY, socketUrl).stocks();
+	const ws = new WebSocket(`${socketUrl}/stocks`);
+
+	// Connection Opened:
+	ws.on("open", () =>
+	{
+		ws.send(`{"action":"auth","params":"${process.env.API__MASSIVE__KEY}"}`)
+
+		// Minute aggregates channel subscription:
+		ws.send(`{"action":"subscribe","params":"AM.*"}`)
+
+	});
 
 	// register a handler to log errors
-	ws.onerror = (err) =>
+	ws.on("error", (err) =>
 	{
 		logger.error(`❌ ${LABEL} Failed to connect`, err);
 
 		return;
-	};
+	});
 
-	// register a handler when messages are received
-	ws.onmessage = async (msg) =>
+	// Per message packet:
+	ws.on("message", (data) =>
 	{
-		// parse the data from the message
-		const parsedMessage = JSON.parse(msg.data);
+		data = JSON.parse(data);
 
-		// wait until the message saying authentication was successful, then subscribe to a channel
-		if (parsedMessage[0].ev === "status" && parsedMessage[0].status === "auth_success")
+		data.map(async (msg) =>
 		{
-			logger.debug(`⏳ ${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
+			/**
+			* Example msg fields
+			*	{
+			*		"ev": "AM",
+			*		"sym": "GTE",
+			*		"v": 4110,
+			*		"av": 9470157,
+			*		"op": 0.4372,
+			*		"vw": 0.4488,
+			*		"o": 0.4488,
+			*		"c": 0.4486,
+			*		"h": 0.4489,
+			*		"l": 0.4486,
+			*		"a": 0.4352,
+			*		"z": 685,
+			*		"s": 1610144640000,
+			*		"e": 1610144700000
+			*	}
+			* Or
+			*	{
+			*		"ev": "status",
+			*		"status": "auth_success",
+			*	}
+			*/
 
-			ws.send(
-				JSON.stringify({
-					action: "subscribe",
-					params: "AM.*",
-				})
-			);
-
-			logger.debug(`✅ ${LABEL} Subscribed to Massive Inc. websocket!`);
-
-		}
-
-		// Check for candlestick (minute aggregate) data
-		for (const data of parsedMessage)
-		{
-			if (data.ev === "AM")
+			// wait until the message saying authentication was successful, then subscribe to a channel
+			if (msg.ev === "status" && msg.status === "auth_success")
 			{
-				/**
-				* Example fields
+				logger.debug(`⏳ ${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
+
+				ws.send(
+					JSON.stringify({
+						action: "subscribe",
+						params: "AM.*",
+					})
+				);
+
+				logger.debug(`✅ ${LABEL} Subscribed to Massive Inc. websocket!`);
+
+			}
+
+			// Check for candlestick (minute aggregate) data
+			if (msg.ev === "AM")
+			{
+				if (BLACK_LISTED_SYMBOLS.includes(msg.symsymbol.toUpperCase()))
 				{
-					"ev": "AM",
-					"sym": "GTE",
-					"v": 4110,
-					"av": 9470157,
-					"op": 0.4372,
-					"vw": 0.4488,
-					"o": 0.4488,
-					"c": 0.4486,
-					"h": 0.4489,
-					"l": 0.4486,
-					"a": 0.4352,
-					"z": 685,
-					"s": 1610144640000,
-					"e": 1610144700000
-				}
-				*/
-				if (BLACK_LISTED_SYMBOLS.has(data.sym))
-				{
-					continue;
+					return;
 				}
 
 				try
@@ -165,12 +176,11 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 					logger.info(`${LABEL} DB insert error:`, err);
 				}
 			}
-		}
-	};
+		});
+	});
 
-	// register a handler to log info if websocket closes
-	ws.onclose = (code, reason) =>
+	ws.on("close", (code, reason) =>
 	{
 		logger.error(`${LABEL} Polygon Websocket Stock Feed Connection closed`, code, reason);
-	};
+	});
 };
