@@ -19,6 +19,18 @@ const connectionInterval = 60000;
 let connectionAttempt = 0;
 
 
+const connectWebSocket = (webSocket: WebSocket) =>
+{
+	logger.info(`⏳ ${LABEL} Connecting to Massive Inc websocket..`);
+
+	webSocket.send(`{"action":"auth","params":"${process.env.API__MASSIVE__KEY}"}`);
+
+	logger.info(`⏳ ${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
+
+	webSocket.send(`{"action":"subscribe","params":"AM.*"}`);
+};
+
+
 export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 {
 	logger.info(`🟢 ${LABEL} Websocket Stock Feed Running`);
@@ -35,24 +47,14 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		socketUrl = "wss://socket.massive.com";
 	}
 
+
 	const ws = new WebSocket(`${socketUrl}/stocks`);
-
-	const connectWebSocket = () =>
-	{
-		logger.info(`⏳ ${LABEL} Connecting to Massive Inc websocket..`);
-
-		ws.send(`{"action":"auth","params":"${process.env.API__MASSIVE__KEY}"}`);
-
-		logger.info(`⏳ ${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
-
-		ws.send(`{"action":"subscribe","params":"AM.*"}`);
-	};
 
 	ws.on(
 		"open",
 		() =>
 		{
-			connectWebSocket();
+			connectWebSocket(ws);
 		}
 	).on(
 		"message",
@@ -200,7 +202,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 
 			setTimeout(() =>
 			{
-				connectWebSocket();
+				connectWebSocket(ws);
 
 				connectionAttempt += 5;
 			}, connectionInterval * connectionAttempt);
