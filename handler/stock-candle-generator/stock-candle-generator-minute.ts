@@ -179,8 +179,8 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		});
 	});
 
-	ws.on("close", (code, reason) =>
+	ws.on("close", (data) =>
 	{
-		logger.error(`${LABEL} Polygon Websocket Stock Feed Connection closed`, code, reason);
+		logger.error(`${LABEL} Polygon Websocket Stock Feed Connection closed`, data);
 	});
 };
