@@ -179,8 +179,14 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		});
 	});
 
-	ws.on("close", (data) =>
-	{
-		logger.error(`${LABEL} Polygon Websocket Stock Feed Connection closed`, data);
+	ws.on('close', function close(code, reason) {
+		logger.error(`WebSocket connection closed. Code: ${code}, Reason: ${reason.toString()}`);
+		// Implement reconnection logic here if desired
+		// For example:
+		// setTimeout(() => {
+		//   console.log('Attempting to reconnect...');
+		//   const newWs = new WebSocket('ws://localhost:8080');
+		//   // Add event listeners to newWs
+		// }, 5000);
 	});
 };
