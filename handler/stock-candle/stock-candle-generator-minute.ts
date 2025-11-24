@@ -64,11 +64,9 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		}
 	).on(
 		"message",
-		(data) =>
+		(message) =>
 		{
-			data = JSON.parse(data);
-
-			data.map(async (msg) =>
+			JSON.parse(message).map(async (msg) =>
 			{
 				/**
 				* Example msg fields
@@ -192,7 +190,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		"close",
 		(code, reason) =>
 		{
-			logger.error(`WebSocket connection closed. Code: ${code}, Reason: ${reason.toString()}`);
+			logger.error(`WebSocket connection closed. Code: ${code}, Reason: ${reason}`);
 
 			const connectionIntervalInSeconds = connectionInterval * connectionAttempt / 1000;
 
@@ -200,8 +198,8 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 				`⏳ ${LABEL} Attempting to reconnect to Massive Inc. websocket in ${connectionIntervalInSeconds} seconds..`
 			);
 
-			// Implement reconnection logic here if desired
-			setTimeout(() => {
+			setTimeout(() =>
+			{
 				connectWebSocket();
 
 				connectionAttempt += 5;
