@@ -130,16 +130,16 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 							;
 						`,
 						[
-							data.sym,
-							data.o,
-							data.c,
-							data.h,
-							data.l,
-							data.v,
-							data.s,
-							data.e,
-							Math.floor(data.s / 1000),
-							Math.floor(data.e / 1000),
+							msg.sym,
+							msg.o,
+							msg.c,
+							msg.h,
+							msg.l,
+							msg.v,
+							msg.s,
+							msg.e,
+							Math.floor(msg.s / 1000),
+							Math.floor(msg.e / 1000),
 						]
 					);
 
@@ -165,8 +165,8 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 							);
 						`,
 						[
-							data.sym,
-							data.sym,
+							msg.sym,
+							msg.sym,
 							config.app.candlesticks.maximumCandlesPerInterval,
 						]
 					);
