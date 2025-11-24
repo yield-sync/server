@@ -50,7 +50,7 @@ export default class Stock extends
 
 		if (!query || query.length == 0)
 		{
-			throw new Error("⚠️ No stock found from database for CIK: " + cik);
+			throw new Error("⚠️ [refreshStock] No stock found from database for CIK: " + cik);
 		}
 
 		// Get the stock profile from external source
@@ -60,7 +60,7 @@ export default class Stock extends
 
 		if (!externalStock)
 		{
-			throw new Error("⚠️ Nothing returned from external source");
+			throw new Error("⚠️ [refreshStock] Nothing returned from external source");
 		}
 
 		// Could be possible that the symbol used to belong to another stock that no longer owns it
