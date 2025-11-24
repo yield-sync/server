@@ -46,7 +46,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		ws.send(`{"action":"subscribe","params":"AM.*"}`);
 	});
 
-	// register a handler to log errors
+
 	ws.on("error", (err) =>
 	{
 		logger.error(`❌ ${LABEL} Failed to connect`, err);
@@ -54,7 +54,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		return;
 	});
 
-	// Per message packet:
+
 	ws.on("message", (data) =>
 	{
 		data = JSON.parse(data);
