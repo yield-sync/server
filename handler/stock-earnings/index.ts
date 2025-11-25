@@ -40,6 +40,66 @@ export default class StockEarnings extends
 	}
 
 
+	private async collectEarningsReports()
+	{
+		try
+		{
+			const data: any[] = await this.fetchEarnings();
+
+			if (!Array.isArray(data))
+			{
+				logger.error("Unexpected earnings API response:", data);
+
+				return;
+			}
+
+			for (const row of data)
+			{
+				try
+				{
+					await this.insertEarningsRow(row);
+				}
+				catch (err)
+				{
+					logger.error(`${this.LABEL} Error inserting earnings for ${row.symbol}:`, err);
+				}
+			}
+
+			logger.debug(`✅ Processed ${data.length} earnings records`);
+		}
+		catch (err)
+		{
+			logger.error("Error collecting earnings reports:", err);
+		}
+	}
+
+	private async fetchEarnings(): Promise<any[]>
+	{
+		/**
+		* @notice Example response format:
+			[
+				{
+					symbol: 'NVDA',
+					date: '2025-05-28',
+					epsActual: 0.81,
+					epsEstimated: 0.737,
+					revenueActual: 44062000000,
+					revenueEstimated: 43334160366,
+					lastUpdated: '2025-08-22'
+				}
+			]
+		*/
+
+		const res = await fetch(`https://financialmodelingprep.com/stable/earnings-calendar?apikey=${this.FMP_API_KEY}`);
+
+		if (!res.ok)
+		{
+			throw new ExternalRequestError(`FMP API error: ${res.statusText}`);
+		}
+
+		return res.json();
+	}
+
 	private async insertEarningsRow(row: any)
 	{
 		let stock: IStock[] = await this.databaseStock.getStock({ symbol: row.symbol });
@@ -67,69 +127,6 @@ export default class StockEarnings extends
 			revenueEstimated: row.revenueEstimated,
 			revenueActual: row.revenueActual,
 		});
-	}
-
-
-	private async collectEarningsReports()
-	{
-		async function fetchEarnings(): Promise<any[]>
-		{
-			/**
-			* @notice Example response format:
-				[
-					{
-						symbol: 'NVDA',
-						date: '2025-05-28',
-						epsActual: 0.81,
-						epsEstimated: 0.737,
-						revenueActual: 44062000000,
-						revenueEstimated: 43334160366,
-						lastUpdated: '2025-08-22'
-					}
-				]
-			*/
-
-			const F = config.api.financialModelingPrep.key;
-
-			const res = await fetch(`https://financialmodelingprep.com/stable/earnings-calendar?apikey=${F}`);
-
-			if (!res.ok)
-			{
-				throw new ExternalRequestError(`FMP API error: ${res.statusText}`);
-			}
-
-			return res.json();
-		}
-
-		try
-		{
-			const data: any[] = await fetchEarnings();
-
-			if (!Array.isArray(data))
-			{
-				logger.error("Unexpected earnings API response:", data);
-
-				return;
-			}
-
-			for (const row of data)
-			{
-				try
-				{
-					await this.insertEarningsRow(row);
-				}
-				catch (err)
-				{
-					logger.error(`${this.LABEL} Error inserting earnings for ${row.symbol}:`, err);
-				}
-			}
-
-			logger.debug(`✅ Processed ${data.length} earnings records`);
-		}
-		catch (err)
-		{
-			logger.error("Error collecting earnings reports:", err);
-		}
 	}
 
 
