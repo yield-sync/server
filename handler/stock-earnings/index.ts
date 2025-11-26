@@ -86,7 +86,7 @@ export default class StockEarnings extends
 
 			await this.databaseStock.createStock(stockFromExtAPI);
 
-			logger.info(`${this.LABEL}} Created stock row with symbol ${row.symbol} in the database`);
+			logger.info(`${this.LABEL} Created stock row with symbol ${row.symbol} in the database`);
 
 			stock = await this.databaseStock.getStock({ symbol: row.symbol });
 		}
@@ -125,7 +125,7 @@ export default class StockEarnings extends
 
 			if (!Array.isArray(data))
 			{
-				logger.error("Unexpected earnings API response:", data);
+				logger.error(`${this.LABEL} Unexpected earnings API response:`, data);
 
 				return;
 			}
