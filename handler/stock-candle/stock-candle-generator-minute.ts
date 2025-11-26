@@ -1,13 +1,13 @@
 /**
 * @dev This script sets up a WebSocket client to connect to the API delayedCandles stock feed.
 */
+require("dotenv").config();
+
 import mysql from "mysql2";
 import WebSocket from "ws";
 
-import config from "../../config";
+import DatabaseStockCandle1m from "../../database/DatabaseStockCandle1m";
 import logger from "../../util/logger";
-
-require("dotenv").config();
 
 
 const LABEL: string = `[stock-candle-generator-minute]`;
@@ -33,11 +33,11 @@ const connectWebSocket = (webSocket: WebSocket) =>
 
 export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 {
-	logger.info(`🟢 ${LABEL} Websocket Stock Feed Running`);
+	logger.info(`🟢 ${LABEL} Running`);
 
 	if (!process.env.API__MASSIVE__KEY)
 	{
-		throw new Error(`❌ ${LABEL} Polygon Websocket Stock Feed Error: API key not set in environment variables`);
+		throw new Error(`❌ ${LABEL} API key not set in environment variables`);
 	}
 
 	let socketUrl: string = "wss://delayed.massive.com";
@@ -47,6 +47,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		socketUrl = "wss://socket.massive.com";
 	}
 
+	const databaseStockCandle1m = new DatabaseStockCandle1m(mySQLPool);
 
 	const ws = new WebSocket(`${socketUrl}/stocks`);
 
@@ -65,6 +66,11 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 				/**
 				* Example msg fields
 				*	{
+				*		"ev": "status",
+				*		"status": "auth_success",
+				*	}
+				* Or
+				*	{
 				*		"ev": "AM",
 				*		"sym": "GTE",
 				*		"v": 4110,
@@ -79,11 +85,6 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 				*		"z": 685,
 				*		"s": 1610144640000,
 				*		"e": 1610144700000
-				*	}
-				* Or
-				*	{
-				*		"ev": "status",
-				*		"status": "auth_success",
 				*	}
 				*/
 
@@ -112,66 +113,18 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 
 					try
 					{
-						await mySQLPool.promise().query(
-							`
-								INSERT INTO
-									stock_candle_1m (
-									symbol,
-									open,
-									close,
-									high,
-									low,
-									volume,
-									unix_ms_start,
-									unix_ms_end,
-									start,
-									end
-								)
-								VALUES
-									(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
-								;
-							`,
-							[
-								msg.sym,
-								msg.o,
-								msg.c,
-								msg.h,
-								msg.l,
-								msg.v,
-								msg.s,
-								msg.e,
-								Math.floor(msg.s / 1000),
-								Math.floor(msg.e / 1000),
-							]
-						);
+						await databaseStockCandle1m.create({
+							symbol: msg.sym,
+							open: msg.o,
+							close: msg.c,
+							high: msg.h,
+							low: msg.l,
+							volume: msg.v,
+							unix_ms_start: msg.s,
+							unix_ms_end: msg.e,
+						});
 
-						await mySQLPool.promise().query(
-							`
-								DELETE FROM
-									stock_candle_1m
-								WHERE
-									symbol = ?
-								AND id NOT IN (
-									SELECT id FROM (
-										SELECT
-											id
-										FROM
-											stock_candle_1m
-										WHERE
-											symbol = ?
-										ORDER BY
-											unix_ms_start
-										DESC
-										LIMIT ?
-									) AS recent
-								);
-							`,
-							[
-								msg.sym,
-								msg.sym,
-								config.app.candlesticks.maximumCandlesPerInterval,
-							]
-						);
+						await databaseStockCandle1m.deleteOldCandlesBySymbol(msg.sym);
 					}
 					catch (err)
 					{
