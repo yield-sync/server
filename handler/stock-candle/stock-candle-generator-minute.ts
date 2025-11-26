@@ -142,9 +142,13 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		}
 	).on(
 		"close",
-		(code, reason) =>
+		(code: number, reason: Buffer) =>
 		{
-			logger.error(`WebSocket connection closed. Code: ${code}, Reason: ${reason}`);
+			const textReason = (
+				reason instanceof Buffer && reason.length > 0
+			) ? reason.toString("utf8") : "(no reason provided)";
+
+			logger.error(`WebSocket connection closed. Code: ${code}, Reason: ${textReason}`);
 
 			const connectionIntervalInSeconds = connectionInterval * connectionAttempt / 1000;
 
