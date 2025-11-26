@@ -42,7 +42,6 @@ class ExternalRequestError extends Error {}
 export default class StockEarnings extends
 	Handler
 {
-	readonly FMP_API_KEY: string = config.api.financialModelingPrep.key;
 	readonly LABEL: string = "[StockEarningsCollector]";
 
 	private mySQLPool: mysql.Pool;
@@ -108,7 +107,7 @@ export default class StockEarnings extends
 		async function fetchEarnings(): Promise<FetchedStockEarnings[]>
 		{
 			const res = await fetch(
-				`https://financialmodelingprep.com/stable/earnings-calendar?apikey=${this.FMP_API_KEY}`
+				`https://financialmodelingprep.com/stable/earnings-calendar?apikey=${config.api.financialModelingPrep.key}`
 			);
 
 			if (!res.ok)
