@@ -14,9 +14,8 @@ const LABEL: string = `[stock-candle-generator-minute]`;
 
 const BLACK_LISTED_SYMBOLS: string[] = process.env.BLACK_LISTED_SYMBOLS?.split(',') ?? [];
 
-const connectionInterval = 60000;
-
-let connectionAttempt = 0;
+const BASE_DELAY = 2000;         // 2 seconds
+const MAX_DELAY = 60000 * 5;     // cap at 5 minutes
 
 
 export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
@@ -37,81 +36,68 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 
 	const databaseStockCandle1m = new DatabaseStockCandle1m(mySQLPool);
 
-	const ws = new WebSocket(`${socketUrl}/stocks`);
+	let ws: WebSocket | null = null;
 
-	const connectWebSocket = () =>
-	{
-		logger.info(`⏳ ${LABEL} Connecting to Massive Inc websocket..`);
+	let reconnectAttempts = 0;
 
-		ws.send(`{"action":"auth","params":"${process.env.API__MASSIVE__KEY}"}`);
 
-		logger.info(`⏳ ${LABEL} Subscribing to the minute aggregates channel for ALL stocks..`);
-
-		ws.send(`{"action":"subscribe","params":"AM.*"}`);
+	const decodeReason = (reason: Buffer) => {
+		return reason instanceof Buffer && reason.length > 0 ? reason.toString("utf8") : "(no reason provided)";
 	};
 
-	ws.on(
-		"open",
-		() =>
-		{
-			connectWebSocket();
-		}
-	).on(
-		"message",
-		(message) =>
-		{
-			JSON.parse(message).map(async (msg) =>
-			{
-				/**
-				* Example msg fields
-				*	{
-				*		"ev": "status",
-				*		"status": "auth_success",
-				*	}
-				* Or
-				*	{
-				*		"ev": "AM",
-				*		"sym": "GTE",
-				*		"v": 4110,
-				*		"av": 9470157,
-				*		"op": 0.4372,
-				*		"vw": 0.4488,
-				*		"o": 0.4488,
-				*		"c": 0.4486,
-				*		"h": 0.4489,
-				*		"l": 0.4486,
-				*		"a": 0.4352,
-				*		"z": 685,
-				*		"s": 1610144640000,
-				*		"e": 1610144700000
-				*	}
-				*/
 
-				// wait until the message saying authentication was successful, then subscribe to a channel
-				if (msg.ev === "status" && msg.status === "auth_success")
-				{
-					ws.send(
+	const connectWebSocket = () => {
+		logger.info(`⏳ ${LABEL} Connecting to Massive Inc websocket..`);
+
+		ws = new WebSocket(`${socketUrl}/stocks`);
+
+		/**
+		 * On successful connection
+		 */
+		ws.on("open", () => {
+			logger.info(`🟢 ${LABEL} Connected to Massive.`);
+
+			reconnectAttempts = 0;
+
+			// Authenticate
+			ws!.send(
+				JSON.stringify({
+					action: "auth",
+					params: process.env.API__MASSIVE__KEY,
+				})
+			);
+
+			logger.info(`⏳ ${LABEL} Authenticating...`);
+		}).on("message", async (raw) => {
+			let messages;
+
+			try {
+				messages = JSON.parse(raw.toString());
+			} catch (err) {
+				logger.error(`${LABEL} Failed to parse message`, err);
+				return;
+			}
+
+			for (const msg of messages) {
+				// Auth success → subscribe
+				if (msg.ev === "status" && msg.status === "auth_success") {
+					logger.info(`🟢 ${LABEL} Auth success. Subscribing to AM.*`);
+
+					ws!.send(
 						JSON.stringify({
 							action: "subscribe",
 							params: "AM.*",
 						})
 					);
 
-					logger.info(`✅ ${LABEL} Subscribed to the minute aggregates channel!`);
-
-					connectionAttempt = 0;
+					continue;
 				}
 
-				// Check for candlestick (minute aggregate) data
-				if (msg.ev === "AM")
-				{
-					if (BLACK_LISTED_SYMBOLS.includes(msg.sym.toUpperCase()))
-					{
-						return;
-					}
+				// Candlestick minute data
+				if (msg.ev === "AM") {
+					if (BLACK_LISTED_SYMBOLS.includes(msg.sym.toUpperCase())) continue;
 
-					try
-					{
+					try {
 						await databaseStockCandle1m.create({
 							symbol: msg.sym,
 							open: msg.o,
@@ -124,44 +110,42 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 						});
 
 						await databaseStockCandle1m.deleteOldCandlesBySymbol(msg.sym);
-					}
-					catch (err)
-					{
-						logger.info(`${LABEL} DB insert error:`, err);
+					} catch (err) {
+						logger.error(`${LABEL} DB insert error`, err);
 					}
 				}
-			});
-		}
-	).on(
-		"error",
-		(err) =>
+			}
+		}).on(
+			"error",
+			(err) =>
+			{
+				logger.error(`❌ ${LABEL} Failed to connect`, err);
+
+				return;
+			}
+		).on(
+			"close",
+			(code: number, reason: Buffer) =>
 		{
-			logger.error(`❌ ${LABEL} Failed to connect`, err);
+			const reasonText = decodeReason(reason);
 
-			return;
-		}
-	).on(
-		"close",
-		(code: number, reason: Buffer) =>
-		{
-			const textReason = (
-				reason instanceof Buffer && reason.length > 0
-			) ? reason.toString("utf8") : "(no reason provided)";
+			logger.error(`🔴 ${LABEL} WebSocket closed. Code=${code} Reason=${reasonText}`);
 
-			logger.error(`WebSocket connection closed. Code: ${code}, Reason: ${textReason}`);
+			// Prevent old socket from being used
+			ws = null;
 
-			const connectionIntervalInSeconds = connectionInterval * connectionAttempt / 1000;
+			reconnectAttempts++;
+
+			const delay = Math.min(BASE_DELAY * 2 ** reconnectAttempts, MAX_DELAY);
 
 			logger.info(
-				`⏳ ${LABEL} Attempting to reconnect to Massive Inc. websocket in ${connectionIntervalInSeconds} seconds..`
+				`⏳ ${LABEL} Reconnecting in ${(delay / 1000).toFixed(1)} seconds (attempt ${reconnectAttempts})...`
 			);
 
-			setTimeout(() =>
-			{
-				connectWebSocket();
+			setTimeout(connectWebSocket, delay);
+		});
+	}
 
-				connectionAttempt += 5;
-			}, connectionInterval * connectionAttempt);
-		}
-	);
+
+	connectWebSocket();
 };
