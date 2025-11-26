@@ -15,8 +15,8 @@ export default interface IStockEarnings extends
 export type CreateStockEarnings = {
 	cik: string,
 	date: string,
-	epsEstimated: string,
-	epsActual: string,
-	revenueEstimated: string,
-	revenueActual: string,
+	epsEstimated: number,
+	epsActual: number,
+	revenueEstimated: number,
+	revenueActual: number,
 };

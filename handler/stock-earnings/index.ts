@@ -10,6 +10,31 @@ import DatabaseStockEarnings from "../../database/DatabaseStockEarnings";
 import extAPIDataProviderStock from "../../external-interfacer/data-provision/data-provider-stock";
 import logger from "../../util/logger";
 
+import { CreateStockEarnings } from "../../database/row/IStockEarnings";
+
+
+type FetchedStockEarnings = {
+	/**
+	* @notice Example response format:
+		{
+			symbol: 'NVDA',
+			date: '2025-05-28',
+			epsActual: 0.81,
+			epsEstimated: 0.737,
+			revenueActual: 44062000000,
+			revenueEstimated: 43334160366,
+			lastUpdated: '2025-08-22'
+		}
+	*/
+	symbol: string,
+	date: string,
+	epsActual: number,
+	epsEstimated: number,
+	revenueActual: number,
+	revenueEstimated: number,
+	lastUpdated: string,
+};
+
 
 class ExternalRequestError extends Error {}
 
@@ -40,11 +65,63 @@ export default class StockEarnings extends
 	}
 
 
+	private async insertEarningsRow(row: FetchedStockEarnings)
+	{
+		const BLACK_LISTED_SYMBOLS = process.env.BLACK_LISTED_SYMBOLS?.split(',') ?? [];
+
+		if (BLACK_LISTED_SYMBOLS.includes(row.symbol.toUpperCase()))
+		{
+			throw new Error(`${this.LABEL} Symbol ${row.symbol} is blacklisted`);
+		}
+
+		let stock: IStock[] = await this.databaseStock.getStock({ symbol: row.symbol });
+
+		if (!stock.length)
+		{
+			logger.info(`${this.LABEL} Skipping: No stock found for symbol ${row.symbol}`);
+
+			const stockFromExtAPI: IStock = await extAPIDataProviderStock.getStockProfile({
+				symbol: row.symbol
+			});
+
+			await this.databaseStock.createStock(stockFromExtAPI);
+
+			logger.info(`${this.LABEL}} Created stock row with symbol ${row.symbol} in the database`);
+
+			stock = await this.databaseStock.getStock({ symbol: row.symbol });
+		}
+
+		const stockEarnings: CreateStockEarnings = {
+			cik: stock[0].cik,
+			date: row.date,
+			epsEstimated: row.epsEstimated,
+			epsActual: row.epsActual,
+			revenueEstimated: row.revenueEstimated,
+			revenueActual: row.revenueActual,
+		};
+
+		await this.databaseStockEarnings.createStockEarnings(stockEarnings);
+	}
+
 	private async collectEarningsReports()
 	{
+		async function fetchEarnings(): Promise<FetchedStockEarnings[]>
+		{
+			const res = await fetch(
+				`https://financialmodelingprep.com/stable/earnings-calendar?apikey=${this.FMP_API_KEY}`
+			);
+
+			if (!res.ok)
+			{
+				throw new ExternalRequestError(`${this.LABEL} FMP API error: ${res.statusText}`);
+			}
+
+			return res.json();
+		}
+
 		try
 		{
-			const data: any[] = await this.fetchEarnings();
+			const data: FetchedStockEarnings[] = await fetchEarnings();
 
 			if (!Array.isArray(data))
 			{
@@ -65,70 +142,13 @@ export default class StockEarnings extends
 				}
 			}
 
-			logger.debug(`✅ Processed ${data.length} earnings records`);
+			logger.debug(`✅ ${this.LABEL} Processed ${data.length} earnings records`);
 		}
 		catch (err)
 		{
-			logger.error("Error collecting earnings reports:", err);
+			logger.error(`${this.LABEL} Error collecting earnings reports:`, err);
 		}
 	}
-
-	private async fetchEarnings(): Promise<any[]>
-	{
-		/**
-		* @notice Example response format:
-			[
-				{
-					symbol: 'NVDA',
-					date: '2025-05-28',
-					epsActual: 0.81,
-					epsEstimated: 0.737,
-					revenueActual: 44062000000,
-					revenueEstimated: 43334160366,
-					lastUpdated: '2025-08-22'
-				}
-			]
-		*/
-
-		const res = await fetch(`https://financialmodelingprep.com/stable/earnings-calendar?apikey=${this.FMP_API_KEY}`);
-
-		if (!res.ok)
-		{
-			throw new ExternalRequestError(`FMP API error: ${res.statusText}`);
-		}
-
-		return res.json();
-	}
-
-	private async insertEarningsRow(row: any)
-	{
-		let stock: IStock[] = await this.databaseStock.getStock({ symbol: row.symbol });
-
-		if (!stock.length)
-		{
-			logger.info(`[stock-earnings-collector] Skipping: No stock found for symbol ${row.symbol}`);
-
-			const stockFromExtAPI: IStock = await extAPIDataProviderStock.getStockProfile({
-				symbol: row.symbol
-			});
-
-			await this.databaseStock.createStock(stockFromExtAPI);
-
-			logger.info(`[stock-earnings-collector] Created stock row with symbol ${row.symbol} in the database`);
-
-			stock = await this.databaseStock.getStock({ symbol: row.symbol });
-		}
-
-		await this.databaseStockEarnings.createStockEarnings({
-			cik: stock[0].cik,
-			date: row.date,
-			epsEstimated: row.epsEstimated,
-			epsActual: row.epsActual,
-			revenueEstimated: row.revenueEstimated,
-			revenueActual: row.revenueActual,
-		});
-	}
-
 
 	public async collect(): Promise<void>
 	{

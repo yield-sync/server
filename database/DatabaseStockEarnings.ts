@@ -1,6 +1,7 @@
 import mysql from "mysql2";
 
 import Database from "./Database";
+import IStockEarnings, { CreateStockEarnings } from "../database/row/IStockEarnings";
 
 
 export default class DatabaseStockEarnings extends

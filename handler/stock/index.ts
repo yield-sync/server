@@ -1,11 +1,3 @@
-type StockReadByCik = {
-	refreshed: boolean,
-	stock: IStock,
-	stockEarnings: IStockEarnings[],
-	dBStockWithExSymbolFound: boolean,
-}
-
-
 require("dotenv").config();
 
 import mysql from "mysql2";
@@ -13,9 +5,18 @@ import mysql from "mysql2";
 import Handler from "../Handler";
 import extAPIDataProviderStock from "../../external-interfacer/data-provision/data-provider-stock";
 import DatabaseStockEarnings from "../../database/DatabaseStockEarnings";
+import IStockEarnings from "../../database/row/IStockEarnings";
 import DatabaseStock from "../../database/DatabaseStock";
 import logger from "../../util/logger";
 import { sanitizeSymbolQuery } from "../../util/sanitizer";
+
+
+type StockReadByCik = {
+	refreshed: boolean,
+	stock: IStock,
+	stockEarnings: IStockEarnings[],
+	dBStockWithExSymbolFound: boolean,
+}
 
 
 export default class Stock extends

@@ -1,7 +1,5 @@
 import { FieldPacket, OkPacket, RowDataPacket } from "mysql2";
 
-import IStockEarnings, { CreateStockEarnings } from "./database/row/IStockEarnings";
-
 
 declare global
 {
@@ -18,8 +16,6 @@ declare global
 	{}
 
 	// Wrappers
-	type CreateStockEarnings = CreateStockEarnings;
-	type IStockEarnings = IStockEarnings;
 	type FieldPacket = FieldPacket;
 	type RowDataPacket = RowDataPacket;
 
@@ -133,18 +129,6 @@ declare global
 		volume: string;
 		start: string;
 		end: string;
-	}
-
-	interface IStockEarnings extends
-		RowDataPacket,
-		OkPacket
-	{
-		cik: string;
-		report_date: string;
-		eps_expected: string;
-		eps_actual: string;
-		revenue_expected: string;
-		revenue_actual: string;
 	}
 
 	// Interfaces
