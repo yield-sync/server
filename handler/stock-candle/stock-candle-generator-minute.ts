@@ -14,8 +14,8 @@ const LABEL: string = `[stock-candle-generator-minute]`;
 
 const BLACK_LISTED_SYMBOLS: string[] = process.env.BLACK_LISTED_SYMBOLS?.split(',') ?? [];
 
-const BASE_DELAY = 2000;         // 2 seconds
-const MAX_DELAY = 60000 * 5;     // cap at 5 minutes
+const BASE_DELAY = 2000;
+const MAX_DELAY = 60000 * 5;
 
 
 export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
@@ -41,12 +41,14 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 	let reconnectAttempts = 0;
 
 
-	const decodeReason = (reason: Buffer) => {
+	const decodeReason = (reason: Buffer) =>
+	{
 		return reason instanceof Buffer && reason.length > 0 ? reason.toString("utf8") : "(no reason provided)";
 	};
 
 
-	const connectWebSocket = () => {
+	const connectWebSocket = () =>
+	{
 		logger.info(`⏳ ${LABEL} Connecting to Massive Inc websocket..`);
 
 		ws = new WebSocket(`${socketUrl}/stocks`);
@@ -54,7 +56,8 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		/**
 		 * On successful connection
 		 */
-		ws.on("open", () => {
+		ws.on("open", () =>
+		{
 			logger.info(`🟢 ${LABEL} Connected to Massive.`);
 
 			reconnectAttempts = 0;
@@ -67,55 +70,75 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 				})
 			);
 
-			logger.info(`⏳ ${LABEL} Authenticating...`);
-		}).on("message", async (raw) => {
-			let messages;
+			logger.info(`⏳ ${LABEL} Authenticating..`);
+		}).on(
+			"message",
+			async (raw) =>
+			{
+				let messages;
 
-			try {
-				messages = JSON.parse(raw.toString());
-			} catch (err) {
-				logger.error(`${LABEL} Failed to parse message`, err);
-				return;
-			}
-
-			for (const msg of messages) {
-				// Auth success → subscribe
-				if (msg.ev === "status" && msg.status === "auth_success") {
-					logger.info(`🟢 ${LABEL} Auth success. Subscribing to AM.*`);
-
-					ws!.send(
-						JSON.stringify({
-							action: "subscribe",
-							params: "AM.*",
-						})
-					);
-
-					continue;
+				try
+				{
+					messages = JSON.parse(raw.toString());
+				}
+				catch (err)
+				{
+					logger.error(`${LABEL} Failed to parse message`, err);
+					return;
 				}
 
-				// Candlestick minute data
-				if (msg.ev === "AM") {
-					if (BLACK_LISTED_SYMBOLS.includes(msg.sym.toUpperCase())) continue;
+				for (const msg of messages)
+				{
+					// Auth success → subscribe
+					if (msg.ev === "status" && msg.status === "auth_success")
+					{
+						logger.info(`🟢 ${LABEL} Authentication successful. Subscribing to "AM.*"..`);
 
-					try {
-						await databaseStockCandle1m.create({
-							symbol: msg.sym,
-							open: msg.o,
-							close: msg.c,
-							high: msg.h,
-							low: msg.l,
-							volume: msg.v,
-							unix_ms_start: msg.s,
-							unix_ms_end: msg.e,
-						});
+						ws!.send(
+							JSON.stringify({
+								action: "subscribe",
+								params: "AM.*",
+							})
+						);
 
-						await databaseStockCandle1m.deleteOldCandlesBySymbol(msg.sym);
-					} catch (err) {
-						logger.error(`${LABEL} DB insert error`, err);
+						continue;
+					}
+
+					// Candlestick minute data
+					if (msg.ev === "AM")
+					{
+						if (BLACK_LISTED_SYMBOLS.includes(msg.sym.toUpperCase()))
+						{
+							continue;
+						}
+
+						try
+						{
+							await databaseStockCandle1m.create({
+								symbol: msg.sym,
+								open: msg.o,
+								close: msg.c,
+								high: msg.h,
+								low: msg.l,
+								volume: msg.v,
+								unix_ms_start: msg.s,
+								unix_ms_end: msg.e,
+							});
+
+							await databaseStockCandle1m.deleteOldCandlesBySymbol(msg.sym);
+						}
+						catch (err)
+						{
+							logger.info(
+								`${LABEL} Error occured for symbol ${msg.sym} to see error enable debug logging`
+							);
+
+							logger.debug(`${LABEL} DB insert error:`, err);
+						}
 					}
 				}
 			}
-		}).on(
+		).on(
 			"error",
 			(err) =>
 			{
@@ -126,24 +149,25 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 		).on(
 			"close",
 			(code: number, reason: Buffer) =>
-		{
-			const reasonText = decodeReason(reason);
+			{
+				const reasonText = decodeReason(reason);
 
-			logger.error(`🔴 ${LABEL} WebSocket closed. Code=${code} Reason=${reasonText}`);
+				logger.error(`🔴 ${LABEL} WebSocket closed. Code=${code} Reason=${reasonText}`);
 
-			// Prevent old socket from being used
-			ws = null;
+				// Prevent old socket from being used
+				ws = null;
 
-			reconnectAttempts++;
+				reconnectAttempts++;
 
-			const delay = Math.min(BASE_DELAY * 2 ** reconnectAttempts, MAX_DELAY);
+				const delay = Math.min(BASE_DELAY * 2 ** reconnectAttempts, MAX_DELAY);
 
-			logger.info(
-				`⏳ ${LABEL} Reconnecting in ${(delay / 1000).toFixed(1)} seconds (attempt ${reconnectAttempts})...`
-			);
+				logger.info(
+					`⏳ ${LABEL} Reconnecting in ${(delay / 1000).toFixed(1)} seconds (attempt ${reconnectAttempts})..`
+				);
 
-			setTimeout(connectWebSocket, delay);
-		});
+				setTimeout(connectWebSocket, delay);
+			}
+		);
 	}
 
 
