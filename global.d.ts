@@ -1,165 +1,46 @@
-import { FieldPacket, OkPacket, RowDataPacket } from "mysql2";
+import { FieldPacket } from "mysql2";
+
+import _ICryptocurrency from "./database/row/ICryptocurrency";
+import _IQueryCryptocurrency from "./database/row/IQueryCryptocurrency";
+import _IPortfolio from "./database/row/IPortfolio";
+import _IPortfolioAsset from "./database/row/IPortfolioAsset";
+import _IRecovery from "./database/row/IRecovery";
+import _ISector from "./database/row/ISector";
+import _IStock from "./database/row/IStock";
+import _IStockCandle1m from "./database/row/IStockCandle1m";
+import _IStockEarnings from "./database/row/IStockEarnings";
+import _IUser from "./database/row/IUser";
+import _IVerification from "./database/row/IVerification";
 
 
 declare global
 {
+	// Wrapper Types
+	type FieldPacket = FieldPacket;
+
 	const ONE_WEEK_IN_MINUTES: number = 10080;
 	const ONE_WEEK_IN_MS: number = ONE_WEEK_IN_MINUTES * 60 * 100;
 
-	// Exception Classes
-	class ExternalRequestException extends
-		Error
-	{}
-
-	class InvalidParametersException extends
-		Error
-	{}
-
-	// Wrappers
-	type FieldPacket = FieldPacket;
-	type RowDataPacket = RowDataPacket;
-
 	// Types
 	type Load = object;
-
 	type MySQLQueryResult = [QueryResult, FieldPacket[]];
 
 	// Interfaces
-	interface ICryptocurrency extends
-		RowDataPacket,
-		OkPacket
-	{
-		id: string;
-		name: string;
-		symbol: string;
-		sector: string;
-		industry: string;
-	}
+	interface ICryptocurrency extends _ICryptocurrency {}
+	interface IQueryCryptocurrency extends _IQueryCryptocurrency {}
+	interface IPortfolio extends _IPortfolio {}
+	interface IPortfolioAsset extends _IPortfolioAsset {}
+	interface IRecovery extends _IRecovery {}
+	interface ISector extends _ISector {}
+	interface IStock extends _IStock {}
+	interface IStockCandle1m extends _IStockCandle1m {}
+	interface IStockEarnings extends _IStockEarnings {}
+	interface IUser extends _IUser {}
+	interface IVerification extends _IVerification {}
 
-	interface IPortfolio extends
-		RowDataPacket,
-		OkPacket
-	{
-		id: number;
-		user_id: number;
-		name: string;
-		create: number;
-	}
-
-	interface IPortfolioAsset extends
-		RowDataPacket,
-		OkPacket
-	{
-		id: number;
-		portfolio_id: number;
-		cryptocurrency_id: number;
-		stock_cik: string;
-		percent_allocation: number;
-		created: number;
-	}
-
-	interface IUser extends
-		RowDataPacket,
-		OkPacket
-	{
-		id: number;
-		email: string;
-		password: string;
-		admin: number;
-		verified: number;
-		created: Date;
-	}
-
-	interface IRecovery extends
-		RowDataPacket,
-		OkPacket
-	{
-		id: number;
-		user_id: number;
-		attempts: number;
-		name: string;
-		pin: string;
-		created: Date;
-	}
-
-	interface IStock extends
-		RowDataPacket,
-		OkPacket
-	{
-		cik: string;
-		symbol: string;
-
-		exchange: string;
-
-		industry: string;
-		name: string;
-		sector: string;
-
-		address: string;
-		ceo: string;
-		city: string;
-		country: string;
-		fullTimeEmployees: string;
-		ipoDate: string;
-		isEtf: string;
-		phone: string;
-		price_on_refresh: number;
-		state: string;
-		website: string;
-		zip: string;
-
-		description: string;
-
-		refreshed_on: string;
-
-		share_class_shares_outstanding?: string;
-		weighted_shares_outstanding?: string;
-	}
-
-	interface IStockCandle1m extends
-		RowDataPacket,
-		OkPacket
-	{
-		id: string;
-		symbol: string;
-		open: string;
-		close: string;
-		high: string;
-		low: string;
-		volume: string;
-		start: string;
-		end: string;
-	}
-
-	// Interfaces
-	interface IQueryCryptocurrency extends
-		RowDataPacket,
-		OkPacket
-	{
-		id: number;
-		query: string;
-		last_updated: Date;
-	}
-
-	interface ISector extends
-		RowDataPacket,
-		OkPacket
-	{
-		sector: string;
-	}
-
-	interface IVerification extends
-		RowDataPacket,
-		OkPacket
-	{
-		id: number;
-		user_id: number;
-		attempts: number;
-		name: string;
-		pin: string;
-		created: Date;
-	}
-
+	// Classes
+	class ExternalRequestException extends Error {}
+	class InvalidParametersException extends Error {}
 
 	declare namespace Express {
 		export interface Request {

@@ -3,6 +3,8 @@ import mysql from "mysql2";
 import Database from "./Database";
 import config from "../config";
 
+import { CreateStockCandle1m } from "./row/IStockCandle1m";
+
 
 export default class DatabaseStockCandle1m extends
 	Database
@@ -58,11 +60,11 @@ export default class DatabaseStockCandle1m extends
 		);
 	};
 
-	public getStockCandle1mBySymbol = async (symbol: string): Promise<any[]> =>
+	public getStockCandle1mBySymbol = async (symbol: string): Promise<IStockCandle1m[]> =>
 	{
 		let [
 			stocks,
-		] = await this.mySQLPool.promise().query<any[]>(
+		] = await this.mySQLPool.promise().query<IStockCandle1m[]>(
 			`
 				SELECT
 					open,

@@ -5,7 +5,6 @@ import mysql from "mysql2";
 import Handler from "../Handler";
 import extAPIDataProviderStock from "../../external-interfacer/data-provision/data-provider-stock";
 import DatabaseStockEarnings from "../../database/DatabaseStockEarnings";
-import IStockEarnings from "../../database/row/IStockEarnings";
 import DatabaseStock from "../../database/DatabaseStock";
 import logger from "../../util/logger";
 import { sanitizeSymbolQuery } from "../../util/sanitizer";
