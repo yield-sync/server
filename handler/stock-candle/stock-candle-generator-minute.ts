@@ -1,6 +1,3 @@
-/**
-* @dev This script sets up a WebSocket client to connect to the API delayedCandles stock feed.
-*/
 require("dotenv").config();
 
 import mysql from "mysql2";
@@ -10,68 +7,68 @@ import DatabaseStockCandle1m from "../../database/DatabaseStockCandle1m";
 import logger from "../../util/logger";
 
 
-const LABEL: string = `[stock-candle-generator-minute]`;
-
-const BLACK_LISTED_SYMBOLS: string[] = process.env.BLACK_LISTED_SYMBOLS?.split(',') ?? [];
-
-const BASE_DELAY = 2000;
-const MAX_DELAY = 60000 * 5;
-
-
-export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
+export default class StockCandleGeneratorMinute
 {
-	logger.info(`🟢 ${LABEL} Running`);
+	readonly BASE_DELAY: number = 2000;
+	readonly MAX_DELAY: number = 60000 * 5;
+	readonly LABEL: string = "[StockCandleGeneratorMinute]";
 
-	if (!process.env.API__MASSIVE__KEY)
+
+	private subscribed: boolean = false;
+
+	private reconnectAttempts: number = 0;
+
+	private socketUrl: string = "wss://delayed.massive.com";
+
+	private databaseStockCandle1m: DatabaseStockCandle1m;
+
+	private mySQLPool: mysql.Pool;
+
+	private ws: WebSocket | null = null;
+
+
+	constructor(mySQLPool: mysql.Pool, delayedCandles: boolean)
 	{
-		throw new Error(`❌ ${LABEL} API key not set in environment variables`);
+		this.mySQLPool = mySQLPool;
+
+		this.databaseStockCandle1m = new DatabaseStockCandle1m(this.mySQLPool);
+
+		if (!delayedCandles)
+		{
+			this.socketUrl = "wss://socket.massive.com";
+		}
 	}
 
-	let socketUrl: string = "wss://delayed.massive.com";
 
-	if (!delayedCandles)
-	{
-		socketUrl = "wss://socket.massive.com";
-	}
-
-	const databaseStockCandle1m = new DatabaseStockCandle1m(mySQLPool);
-
-	let ws: WebSocket | null = null;
-
-	let reconnectAttempts = 0;
-
-
-	const decodeReason = (reason: Buffer) =>
+	private decodeReason = (reason: Buffer): string =>
 	{
 		return reason instanceof Buffer && reason.length > 0 ? reason.toString("utf8") : "(no reason provided)";
 	};
 
 
-	const connectWebSocket = () =>
+	private connectWebSocket = () =>
 	{
-		logger.info(`⏳ ${LABEL} Connecting to Massive Inc websocket..`);
+		logger.info(`⏳ ${this.LABEL} Connecting to Massive Inc websocket..`);
 
-		ws = new WebSocket(`${socketUrl}/stocks`);
+		this.ws = new WebSocket(`${this.socketUrl}/stocks`);
 
-		/**
-		 * On successful connection
-		 */
-		ws.on("open", () =>
-		{
-			logger.info(`🟢 ${LABEL} Connected to Massive.`);
+		this.ws.on(
+			"open",
+			() =>
+			{
+				logger.info(`✅ ${this.LABEL} Connected to Massive Inc. websocket`);
 
-			reconnectAttempts = 0;
+				// Authenticate
+				this.ws!.send(
+					JSON.stringify({
+						action: "auth",
+						params: process.env.API__MASSIVE__KEY,
+					})
+				);
 
-			// Authenticate
-			ws!.send(
-				JSON.stringify({
-					action: "auth",
-					params: process.env.API__MASSIVE__KEY,
-				})
-			);
-
-			logger.info(`⏳ ${LABEL} Authenticating..`);
-		}).on(
+				logger.info(`⏳ ${this.LABEL} Authenticating..`);
+			}
+		).on(
 			"message",
 			async (raw) =>
 			{
@@ -83,7 +80,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 				}
 				catch (err)
 				{
-					logger.error(`${LABEL} Failed to parse message`, err);
+					logger.error(`${this.LABEL} Failed to parse message`, err);
 					return;
 				}
 
@@ -92,14 +89,18 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 					// Auth success → subscribe
 					if (msg.ev === "status" && msg.status === "auth_success")
 					{
-						logger.info(`🟢 ${LABEL} Authentication successful. Subscribing to "AM.*"..`);
+						logger.info(`✅ ${this.LABEL} Authentication successful`);
 
-						ws!.send(
+						logger.info(`⏳ ${this.LABEL} Subscribing to "AM.*"..`);
+
+						this.ws!.send(
 							JSON.stringify({
 								action: "subscribe",
 								params: "AM.*",
 							})
 						);
+
+						this.reconnectAttempts = 0;
 
 						continue;
 					}
@@ -107,14 +108,21 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 					// Candlestick minute data
 					if (msg.ev === "AM")
 					{
-						if (BLACK_LISTED_SYMBOLS.includes(msg.sym.toUpperCase()))
+						if (this.subscribed == false)
+						{
+							this.subscribed = true;
+
+							logger.info(`✅ ${this.LABEL} Subscribed to "AM.*"!`);
+						}
+
+						if (process.env.BLACK_LISTED_SYMBOLS?.split(',') ?? [].includes(msg.sym.toUpperCase()))
 						{
 							continue;
 						}
 
 						try
 						{
-							await databaseStockCandle1m.create({
+							await this.databaseStockCandle1m.create({
 								symbol: msg.sym,
 								open: msg.o,
 								close: msg.c,
@@ -125,15 +133,15 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 								unix_ms_end: msg.e,
 							});
 
-							await databaseStockCandle1m.deleteOldCandlesBySymbol(msg.sym);
+							await this.databaseStockCandle1m.deleteOldCandlesBySymbol(msg.sym);
 						}
 						catch (err)
 						{
 							logger.info(
-								`${LABEL} Error occured for symbol ${msg.sym} to see error enable debug logging`
+								`${this.LABEL} Error occured for symbol ${msg.sym} to see error enable debug logging`
 							);
 
-							logger.debug(`${LABEL} DB insert error:`, err);
+							logger.debug(`${this.LABEL} DB insert error:`, err);
 						}
 					}
 				}
@@ -142,7 +150,7 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 			"error",
 			(err) =>
 			{
-				logger.error(`❌ ${LABEL} Failed to connect`, err);
+				logger.error(`❌ ${this.LABEL} Failed to connect`, err);
 
 				return;
 			}
@@ -150,26 +158,33 @@ export default async (mySQLPool: mysql.Pool, delayedCandles: boolean) =>
 			"close",
 			(code: number, reason: Buffer) =>
 			{
-				const reasonText = decodeReason(reason);
+				const reasonText = this.decodeReason(reason);
 
-				logger.error(`🔴 ${LABEL} WebSocket closed. Code=${code} Reason=${reasonText}`);
+				logger.error(`🔴 ${this.LABEL} WebSocket closed. Code=${code} Reason=${reasonText}`);
 
 				// Prevent old socket from being used
-				ws = null;
+				this.ws = null;
+				this.subscribed = false;
 
-				reconnectAttempts++;
+				this.reconnectAttempts++;
 
-				const delay = Math.min(BASE_DELAY * 2 ** reconnectAttempts, MAX_DELAY);
+				const delay = Math.min(this.BASE_DELAY * 2 ** this.reconnectAttempts, this.MAX_DELAY);
 
 				logger.info(
-					`⏳ ${LABEL} Reconnecting in ${(delay / 1000).toFixed(1)} seconds (attempt ${reconnectAttempts})..`
+					`⏳ ${this.LABEL} Reconnecting in ${(delay / 1000).toFixed(1)} seconds (attempt ${this.reconnectAttempts})..`
 				);
 
-				setTimeout(connectWebSocket, delay);
+				setTimeout(this.connectWebSocket, delay);
 			}
 		);
 	}
 
 
-	connectWebSocket();
-};
+	public async run(): Promise<void>
+	{
+		logger.info(`🟢 ${this.LABEL} Running`);
+
+		this.connectWebSocket();
+	}
+}
+

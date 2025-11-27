@@ -53,7 +53,7 @@ export default class StockCandleGenerator extends
 
 		logger.info(`🟢 ${this.LABEL} Running`);
 
-		StockCandleGeneratorMinute(this.mySQLPool, this.delayedCandles).catch((err) =>
+		new StockCandleGeneratorMinute(this.mySQLPool, this.delayedCandles).run().catch((err) =>
 		{
 			throw new StockCandleGeneratorMinuteError(`❌ Error: ${err}`);
 		});
