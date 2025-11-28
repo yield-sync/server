@@ -61,10 +61,13 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 		// start is one full interval before end
 		const start = end - candleIntervalMS;
 
-		return { start, end };
+		return {
+			start, end, 
+		};
 	}
 
-	function computeHOLCV(candles: Candle[]): HOLCV {
+	function computeHOLCV(candles: Candle[]): HOLCV 
+	{
 		const open = candles[0].open;
 
 		const close = candles[candles.length - 1].close;
@@ -90,7 +93,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 			low,
 			close,
 			volume,
-		}
+		};
 	}
 
 
@@ -100,7 +103,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 		return;
 	}
 
-	const { start, end } = computeIntervalRelevantStartAndEnd();
+	const { start, end, } = computeIntervalRelevantStartAndEnd();
 
 	const startLocale = new Date(start).toLocaleTimeString();
 
@@ -112,7 +115,8 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 	{
 		logger.error(LABEL, "error fetching symbols", err);
 
-		return [];
+		return [
+		];
 	});
 
 
@@ -122,141 +126,129 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 
 		try
 		{
-			switch (candleInterval)
+			if (candleInterval == 3)
 			{
-				case 3: {
-					const tableStockCandle1m: TableStockCandle1m = new TableStockCandle1m(mySQLPool);
-					const tableStockCandle3m: TableStockCandle3m = new TableStockCandle3m(mySQLPool);
+				const tableStockCandle1m: TableStockCandle1m = new TableStockCandle1m(mySQLPool);
+				const tableStockCandle3m: TableStockCandle3m = new TableStockCandle3m(mySQLPool);
 
-					const candles = await tableStockCandle1m.selectBySymbolStartEnd(symbol, start, end);
+				const candles = await tableStockCandle1m.selectBySymbolStartEnd(symbol, start, end);
 
-					if (candles.length === 0) continue;
+				if (candles.length === 0) continue;
 
-					const hOLCV: HOLCV = computeHOLCV(candles);
+				const hOLCV: HOLCV = computeHOLCV(candles);
 
-					await tableStockCandle3m.createRow({
-						symbol,
-						open: hOLCV.open,
-						close: hOLCV.close,
-						high: hOLCV.high,
-						low: hOLCV.low,
-						volume: hOLCV.volume,
-						unix_ms_start: start,
-						unix_ms_end: end,
-					});
+				await tableStockCandle3m.createRow({
+					symbol,
+					open: hOLCV.open,
+					close: hOLCV.close,
+					high: hOLCV.high,
+					low: hOLCV.low,
+					volume: hOLCV.volume,
+					unix_ms_start: start,
+					unix_ms_end: end,
+				});
 
-					await tableStockCandle3m.deleteOldCandlesBySymbol(symbol);
+				await tableStockCandle3m.deleteOldCandlesBySymbol(symbol);
+			}
+			else if (candleInterval == 5)
+			{
+				const tableStockCandle1m: TableStockCandle1m = new TableStockCandle1m(mySQLPool);
+				const tableStockCandle5m: TableStockCandle5m = new TableStockCandle5m(mySQLPool);
 
-					break;
-				}
+				const candles = await tableStockCandle1m.selectBySymbolStartEnd(symbol, start, end);
 
-				case 5: {
-					const tableStockCandle1m: TableStockCandle1m = new TableStockCandle1m(mySQLPool);
-					const tableStockCandle5m: TableStockCandle5m = new TableStockCandle5m(mySQLPool);
+				if (candles.length === 0) continue;
 
-					const candles = await tableStockCandle1m.selectBySymbolStartEnd(symbol, start, end);
+				const hOLCV: HOLCV = computeHOLCV(candles);
 
-					if (candles.length === 0) continue;
+				await tableStockCandle5m.createRow({
+					symbol,
+					open: hOLCV.open,
+					close: hOLCV.close,
+					high: hOLCV.high,
+					low: hOLCV.low,
+					volume: hOLCV.volume,
+					unix_ms_start: start,
+					unix_ms_end: end,
+				});
 
-					const hOLCV: HOLCV = computeHOLCV(candles);
+				await tableStockCandle5m.deleteOldCandlesBySymbol(symbol);
+			}
+			else if (candleInterval == 15)
+			{
+				const tableStockCandle5m: TableStockCandle5m = new TableStockCandle5m(mySQLPool);
+				const tableStockCandle15m: TableStockCandle15m = new TableStockCandle15m(mySQLPool);
 
-					await tableStockCandle5m.createRow({
-						symbol,
-						open: hOLCV.open,
-						close: hOLCV.close,
-						high: hOLCV.high,
-						low: hOLCV.low,
-						volume: hOLCV.volume,
-						unix_ms_start: start,
-						unix_ms_end: end,
-					});
+				const candles = await tableStockCandle5m.selectBySymbolStartEnd(symbol, start, end);
 
-					await tableStockCandle5m.deleteOldCandlesBySymbol(symbol);
+				if (candles.length === 0) continue;
 
-					break;
-				}
+				const hOLCV: HOLCV = computeHOLCV(candles);
 
-				case 15: {
-					const tableStockCandle5m: TableStockCandle5m = new TableStockCandle5m(mySQLPool);
-					const tableStockCandle15m: TableStockCandle15m = new TableStockCandle15m(mySQLPool);
+				await tableStockCandle15m.createRow({
+					symbol,
+					open: hOLCV.open,
+					close: hOLCV.close,
+					high: hOLCV.high,
+					low: hOLCV.low,
+					volume: hOLCV.volume,
+					unix_ms_start: start,
+					unix_ms_end: end,
+				});
 
-					const candles = await tableStockCandle5m.selectBySymbolStartEnd(symbol, start, end);
+				await tableStockCandle15m.deleteOldCandlesBySymbol(symbol);
+			}
+			else if (candleInterval == 60)
+			{
+				const tableStockCandle15m: TableStockCandle15m = new TableStockCandle15m(mySQLPool);
+				const tableStockCandle60m: TableStockCandle60m = new TableStockCandle60m(mySQLPool);
 
-					if (candles.length === 0) continue;
+				const candles = await tableStockCandle15m.selectBySymbolStartEnd(symbol, start, end);
 
-					const hOLCV: HOLCV = computeHOLCV(candles);
+				if (candles.length === 0) continue;
 
-					await tableStockCandle15m.createRow({
-						symbol,
-						open: hOLCV.open,
-						close: hOLCV.close,
-						high: hOLCV.high,
-						low: hOLCV.low,
-						volume: hOLCV.volume,
-						unix_ms_start: start,
-						unix_ms_end: end,
-					});
+				const hOLCV: HOLCV = computeHOLCV(candles);
 
-					await tableStockCandle15m.deleteOldCandlesBySymbol(symbol);
+				await tableStockCandle60m.createRow({
+					symbol,
+					open: hOLCV.open,
+					close: hOLCV.close,
+					high: hOLCV.high,
+					low: hOLCV.low,
+					volume: hOLCV.volume,
+					unix_ms_start: start,
+					unix_ms_end: end,
+				});
 
-					break;
-				}
+				await tableStockCandle60m.deleteOldCandlesBySymbol(symbol);
+			}
+			else if (candleInterval == 1440)
+			{
+				const tableStockCandle60m: TableStockCandle60m = new TableStockCandle60m(mySQLPool);
+				const tableStockCandle1440m: TableStockCandle1440m = new TableStockCandle1440m(mySQLPool);
 
-				case 60: {
-					const tableStockCandle15m: TableStockCandle15m = new TableStockCandle15m(mySQLPool);
-					const tableStockCandle60m: TableStockCandle60m = new TableStockCandle60m(mySQLPool);
+				const candles = await tableStockCandle60m.selectBySymbolStartEnd(symbol, start, end);
 
-					const candles = await tableStockCandle15m.selectBySymbolStartEnd(symbol, start, end);
+				if (candles.length === 0) continue;
 
-					if (candles.length === 0) continue;
+				const hOLCV: HOLCV = computeHOLCV(candles);
 
-					const hOLCV: HOLCV = computeHOLCV(candles);
+				await tableStockCandle1440m.createRow({
+					symbol,
+					open: hOLCV.open,
+					close: hOLCV.close,
+					high: hOLCV.high,
+					low: hOLCV.low,
+					volume: hOLCV.volume,
+					unix_ms_start: start,
+					unix_ms_end: end,
+				});
 
-					await tableStockCandle60m.createRow({
-						symbol,
-						open: hOLCV.open,
-						close: hOLCV.close,
-						high: hOLCV.high,
-						low: hOLCV.low,
-						volume: hOLCV.volume,
-						unix_ms_start: start,
-						unix_ms_end: end,
-					});
-
-					await tableStockCandle60m.deleteOldCandlesBySymbol(symbol);
-
-					break;
-				}
-
-				case 1440: {
-					const tableStockCandle60m: TableStockCandle60m = new TableStockCandle60m(mySQLPool);
-					const tableStockCandle1440m: TableStockCandle1440m = new TableStockCandle1440m(mySQLPool);
-
-					const candles = await tableStockCandle60m.selectBySymbolStartEnd(symbol, start, end);
-
-					if (candles.length === 0) continue;
-
-					const hOLCV: HOLCV = computeHOLCV(candles);
-
-					await tableStockCandle1440m.createRow({
-						symbol,
-						open: hOLCV.open,
-						close: hOLCV.close,
-						high: hOLCV.high,
-						low: hOLCV.low,
-						volume: hOLCV.volume,
-						unix_ms_start: start,
-						unix_ms_end: end,
-					});
-
-					await tableStockCandle1440m.deleteOldCandlesBySymbol(symbol);
-
-					break;
-				}
-
-				default: {
-					throw new Error("Something went wrong");
-				}
+				await tableStockCandle1440m.deleteOldCandlesBySymbol(symbol);
+			}
+			else
+			{
+				throw new Error("Something went wrong");
 			}
 		}
 		catch (error)
@@ -280,19 +272,25 @@ function computeMsUntilNextBoundary(relevantTime: Date, candleInterval: Supporte
 
 	if (candleInterval === 1440)
 	{
-		const nextMidnight = nowNY.plus({ days: 1 }).startOf('day');
+		const nextMidnight = nowNY.plus({
+			days: 1, 
+		}).startOf("day");
 
 		return nextMidnight.toMillis() - nowNY.toMillis();
 	}
 
 	// Round down to the minute
-	const now = nowNY.set({ second: 0, millisecond: 0 });
+	const now = nowNY.set({
+		second: 0, millisecond: 0, 
+	});
 
 	const remainder = now.minute % candleInterval;
 
 	const minutesToNext = remainder === 0 ? candleInterval : candleInterval - remainder;
 
-	const nextBoundary = now.plus({ minutes: minutesToNext });
+	const nextBoundary = now.plus({
+		minutes: minutesToNext, 
+	});
 
 	return nextBoundary.toMillis() - nowNY.toMillis();
 }
