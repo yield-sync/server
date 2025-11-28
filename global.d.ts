@@ -20,6 +20,7 @@ declare global
 
 	const ONE_WEEK_IN_MINUTES: number = 10080;
 	const ONE_WEEK_IN_MS: number = ONE_WEEK_IN_MINUTES * 60 * 100;
+	const MS_15_MINUTES: number = 15 * 60 * 1000;
 
 	// Types
 	type Load = object;

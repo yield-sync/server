@@ -11,8 +11,9 @@ import DatabaseStockCandle15m from "../../database/DatabaseStockCandle15m";
 import DatabaseStockCandle60m from "../../database/DatabaseStockCandle60m";
 import DatabaseStockCandle1440m from "../../database/DatabaseStockCandle1440m";
 
-const DELAY_15_M_IN_MS: number = 15 * 60 * 1000;
-const LABEL: string = `🔔 [StockCandleGeneratorDerivatives]`;
+
+const LABEL: string = "🔔 [StockCandleGeneratorDerivatives";
+
 
 type Candle = {
 	high: number;
@@ -300,7 +301,7 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 {
 	async function generator()
 	{
-		const relevantTime: Date = delayedCandles ? new Date(Date.now() - DELAY_15_M_IN_MS) : new Date();
+		const relevantTime: Date = delayedCandles ? new Date(Date.now() - MS_15_MINUTES) : new Date();
 
 		await aggregateCandles(mySQLPool, relevantTime, candleInterval);
 
@@ -318,7 +319,7 @@ export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInte
 
 	}
 
-	const initialDelay: number = (delayedCandles ? DELAY_15_M_IN_MS : 0) + computeMsUntilNextBoundary(
+	const initialDelay: number = (delayedCandles ? MS_15_MINUTES : 0) + computeMsUntilNextBoundary(
 		new Date(),
 		candleInterval
 	);
