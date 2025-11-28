@@ -2,14 +2,28 @@ import mysql from "mysql2";
 
 import { DateTime } from "luxon";
 
-import { SupportedCandleInterval, SUPPORTED_INTERVALS, SUPPORTED_CANDLE_INTERVAL_QUERIES } from "./constants";
-import config from "../../config";
-import { IDatabaseStockCandle } from "../../database/DatabaseStockCandle";
+import { SupportedCandleInterval, SUPPORTED_INTERVALS } from "./constants";
 import logger from "../../util/logger";
-
+import DatabaseStockCandle1m from "../../database/DatabaseStockCandle1m";
+import DatabaseStockCandle3m from "../../database/DatabaseStockCandle3m";
+import DatabaseStockCandle5m from "../../database/DatabaseStockCandle5m";
+import DatabaseStockCandle15m from "../../database/DatabaseStockCandle15m";
+import DatabaseStockCandle60m from "../../database/DatabaseStockCandle60m";
+import DatabaseStockCandle1440m from "../../database/DatabaseStockCandle1440m";
 
 const DELAY_15_M_IN_MS: number = 15 * 60 * 1000;
 const LABEL: string = `🔔 [StockCandleGeneratorDerivatives]`;
+
+type Candle = {
+	high: number;
+	open: any;
+	low: number;
+	close: any;
+	volume: any;
+};
+
+type HOLCV = Candle;
+
 
 /**
 *
@@ -48,6 +62,35 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 		return { start, end };
 	}
 
+	function computeHOLCV(candles: Candle[]): HOLCV {
+		const open = candles[0].open;
+
+		const close = candles[candles.length - 1].close;
+
+		const high = Math.max(...candles.map((c) =>
+		{
+			return c.high;
+		}));
+
+		const low = Math.min(...candles.map((c) =>
+		{
+			return c.low;
+		}));
+
+		const volume = candles.reduce((sum, c) =>
+		{
+			return sum + c.volume;
+		}, 0);
+
+		return {
+			high,
+			open,
+			low,
+			close,
+			volume,
+		}
+	}
+
 
 	if (!SUPPORTED_INTERVALS.includes(candleInterval))
 	{
@@ -77,53 +120,142 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 
 		try
 		{
-			const databaseStockCandle: IDatabaseStockCandle = new SUPPORTED_CANDLE_INTERVAL_QUERIES[
-				candleInterval
-			].DatabaseStockCandle(
-				mySQLPool
-			);
-
-			const sourceDatabaseStockCandle: IDatabaseStockCandle = new SUPPORTED_CANDLE_INTERVAL_QUERIES[
-				candleInterval
-			].SourceDatabaseStockCandle(
-				mySQLPool
-			);
-
-			const candles: any[] = await sourceDatabaseStockCandle.getBySymbolStartEnd(symbol, start, end);
-
-			if (candles.length === 0) continue;
-
-			const open = candles[0].open;
-
-			const close = candles[candles.length - 1].close;
-
-			const high = Math.max(...candles.map((c) =>
+			switch (candleInterval)
 			{
-				return c.high;
-			}));
+				case 3: {
+					const databaseStockCandle1m: DatabaseStockCandle1m = new DatabaseStockCandle1m(mySQLPool);
+					const databaseStockCandle3m: DatabaseStockCandle3m = new DatabaseStockCandle3m(mySQLPool);
 
-			const low = Math.min(...candles.map((c) =>
-			{
-				return c.low;
-			}));
+					const candles = await databaseStockCandle1m.getBySymbolStartEnd(symbol, start, end);
 
-			const volume = candles.reduce((sum, c) =>
-			{
-				return sum + c.volume;
-			}, 0);
+					if (candles.length === 0) continue;
 
-			await databaseStockCandle.create({
-				symbol,
-				open,
-				close,
-				high,
-				low,
-				volume,
-				unix_ms_start: start,
-				unix_ms_end: end,
-			});
+					const hOLCV: HOLCV = computeHOLCV(candles);
 
-			await databaseStockCandle.deleteOldCandlesBySymbol(symbol);
+					await databaseStockCandle3m.create({
+						symbol,
+						open: hOLCV.open,
+						close: hOLCV.close,
+						high: hOLCV.high,
+						low: hOLCV.low,
+						volume: hOLCV.volume,
+						unix_ms_start: start,
+						unix_ms_end: end,
+					});
+
+					await databaseStockCandle3m.deleteOldCandlesBySymbol(symbol);
+
+					break;
+				}
+
+				case 5: {
+					const databaseStockCandle1m: DatabaseStockCandle1m = new DatabaseStockCandle1m(mySQLPool);
+					const databaseStockCandle5m: DatabaseStockCandle5m = new DatabaseStockCandle5m(mySQLPool);
+
+					const candles = await databaseStockCandle1m.getBySymbolStartEnd(symbol, start, end);
+
+					if (candles.length === 0) continue;
+
+					const hOLCV: HOLCV = computeHOLCV(candles);
+
+					await databaseStockCandle5m.create({
+						symbol,
+						open: hOLCV.open,
+						close: hOLCV.close,
+						high: hOLCV.high,
+						low: hOLCV.low,
+						volume: hOLCV.volume,
+						unix_ms_start: start,
+						unix_ms_end: end,
+					});
+
+					await databaseStockCandle5m.deleteOldCandlesBySymbol(symbol);
+
+					break;
+				}
+
+				case 15: {
+					const databaseStockCandle5m: DatabaseStockCandle5m = new DatabaseStockCandle5m(mySQLPool);
+					const databaseStockCandle15m: DatabaseStockCandle15m = new DatabaseStockCandle15m(mySQLPool);
+
+					const candles = await databaseStockCandle5m.getBySymbolStartEnd(symbol, start, end);
+
+					if (candles.length === 0) continue;
+
+					const hOLCV: HOLCV = computeHOLCV(candles);
+
+					await databaseStockCandle15m.create({
+						symbol,
+						open: hOLCV.open,
+						close: hOLCV.close,
+						high: hOLCV.high,
+						low: hOLCV.low,
+						volume: hOLCV.volume,
+						unix_ms_start: start,
+						unix_ms_end: end,
+					});
+
+					await databaseStockCandle15m.deleteOldCandlesBySymbol(symbol);
+
+					break;
+				}
+
+				case 60: {
+					const databaseStockCandle15m: DatabaseStockCandle15m = new DatabaseStockCandle15m(mySQLPool);
+					const databaseStockCandle60m: DatabaseStockCandle60m = new DatabaseStockCandle60m(mySQLPool);
+
+					const candles = await databaseStockCandle15m.getBySymbolStartEnd(symbol, start, end);
+
+					if (candles.length === 0) continue;
+
+					const hOLCV: HOLCV = computeHOLCV(candles);
+
+					await databaseStockCandle60m.create({
+						symbol,
+						open: hOLCV.open,
+						close: hOLCV.close,
+						high: hOLCV.high,
+						low: hOLCV.low,
+						volume: hOLCV.volume,
+						unix_ms_start: start,
+						unix_ms_end: end,
+					});
+
+					await databaseStockCandle60m.deleteOldCandlesBySymbol(symbol);
+
+					break;
+				}
+
+				case 1440: {
+					const databaseStockCandle60m: DatabaseStockCandle60m = new DatabaseStockCandle60m(mySQLPool);
+					const databaseStockCandle1440m: DatabaseStockCandle1440m = new DatabaseStockCandle1440m(mySQLPool);
+
+					const candles = await databaseStockCandle60m.getBySymbolStartEnd(symbol, start, end);
+
+					if (candles.length === 0) continue;
+
+					const hOLCV: HOLCV = computeHOLCV(candles);
+
+					await databaseStockCandle1440m.create({
+						symbol,
+						open: hOLCV.open,
+						close: hOLCV.close,
+						high: hOLCV.high,
+						low: hOLCV.low,
+						volume: hOLCV.volume,
+						unix_ms_start: start,
+						unix_ms_end: end,
+					});
+
+					await databaseStockCandle1440m.deleteOldCandlesBySymbol(symbol);
+
+					break;
+				}
+
+				default: {
+					throw new Error("Something went wrong");
+				}
+			}
 		}
 		catch (error)
 		{
@@ -163,13 +295,14 @@ function computeMsUntilNextBoundary(relevantTime: Date, candleInterval: Supporte
 	return nextBoundary.toMillis() - nowNY.toMillis();
 }
 
+
 export default async (mySQLPool: mysql.Pool, candleInterval: SupportedCandleInterval, delayedCandles: boolean) =>
 {
 	async function generator()
 	{
 		const relevantTime: Date = delayedCandles ? new Date(Date.now() - DELAY_15_M_IN_MS) : new Date();
 
-		aggregateCandles(mySQLPool, relevantTime, candleInterval);
+		await aggregateCandles(mySQLPool, relevantTime, candleInterval);
 
 		const nextDelay = computeMsUntilNextBoundary(relevantTime, candleInterval);
 

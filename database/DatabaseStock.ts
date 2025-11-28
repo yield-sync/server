@@ -66,7 +66,7 @@ export default class DatabaseStock extends
 
 
 	/**
-	* @implements IDatabase
+	* @implements Database
 	* @param stock {IStock}
 	*/
 	override create = async (stock: IStock): Promise<void> =>

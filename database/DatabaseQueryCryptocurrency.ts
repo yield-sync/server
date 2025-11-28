@@ -12,7 +12,7 @@ export default class DatabaseQueryCryptocurrency extends
 	}
 
 	/**
-	* @inheritdoc IDatabase
+	* @implements Database
 	* @param query
 	*/
 	override create = async (query): Promise<void> =>

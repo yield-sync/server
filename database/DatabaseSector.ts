@@ -13,7 +13,7 @@ export default class DatabaseSector extends
 
 
 	/**
-	* @implements IDatabase
+	* @implements Database
 	*/
 	override create = async (): Promise<void> =>
 	{};

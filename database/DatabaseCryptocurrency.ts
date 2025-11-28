@@ -13,7 +13,7 @@ export default class DatabaseCryptocurrency extends
 
 
 	/**
-	* @implements IDatabase
+	* @implements Database
 	* @param cryptocurrency
 	*/
 	override create = async (cryptocurrency: ICryptocurrency): Promise<void> =>

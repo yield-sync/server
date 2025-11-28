@@ -1,14 +1,7 @@
 import mysql from "mysql2";
 
 
-export interface IDatabase
-{
-	create(...args: any[]): Promise<void>;
-}
-
-
-export default abstract class Database implements
-	IDatabase
+export default abstract class Database
 {
 	protected mySQLPool: mysql.Pool;
 
@@ -20,7 +13,7 @@ export default abstract class Database implements
 
 
 	/**
-	* @implements IDatabase
+	* @implements Database
 	*/
 	abstract create(...args: any[]): Promise<void>;
 }

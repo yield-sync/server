@@ -1,13 +1,13 @@
 import mysql from "mysql2";
 
-import IDatabaseStockCandle from "./DatabaseStockCandle";
+import Database from "./Database";
 import config from "../config";
 
 import { CreateStockCandle60m } from "./row/IStockCandle60m";
 
 
 export default class DatabaseStockCandle60m extends
-	IDatabaseStockCandle
+	Database
 {
 	constructor(mySQLPool: mysql.Pool)
 	{
@@ -62,13 +62,12 @@ export default class DatabaseStockCandle60m extends
 
 
 	/**
-	* @inheritdoc
 	* @param symbol
 	* @param start
 	* @param end
 	* @returns
 	*/
-	override getBySymbolStartEnd = async (symbol: string, start: number, end: number): Promise<any[]> =>
+	public getBySymbolStartEnd = async (symbol: string, start: number, end: number): Promise<any[]> =>
 	{
 		const [
 			candles,
@@ -92,10 +91,9 @@ export default class DatabaseStockCandle60m extends
 		return candles;
 	};
 	/**
-	 * @implements IDatabaseStockCandle
-	 * @param symbol
-	 */
-	override deleteOldCandlesBySymbol = async (symbol: string): Promise<void> =>
+	* @param symbol
+	*/
+	public deleteOldCandlesBySymbol = async (symbol: string): Promise<void> =>
 	{
 		await this.mySQLPool.promise().query(
 			`

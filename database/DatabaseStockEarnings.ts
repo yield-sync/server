@@ -14,7 +14,7 @@ export default class DatabaseStockEarnings extends
 
 
 	/**
-	* @implements IDatabase
+	* @implements Database
 	* @param stockCik
 	* @param date
 	* @param epsEstimated
