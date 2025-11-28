@@ -65,7 +65,11 @@ export default class DatabaseStock extends
 	};
 
 
-	public createStock = async (stock: IStock) =>
+	/**
+	* @implements IDatabase
+	* @param stock {IStock}
+	*/
+	override create = async (stock: IStock): Promise<void> =>
 	{
 		await this.mySQLPool.promise().query(
 			`

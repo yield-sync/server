@@ -4,6 +4,7 @@ import { DateTime } from "luxon";
 
 import { SupportedCandleInterval, SUPPORTED_INTERVALS, SUPPORTED_CANDLE_INTERVAL_QUERIES } from "./constants";
 import config from "../../config";
+import { IDatabaseStockCandle } from "../../database/DatabaseStockCandle";
 import logger from "../../util/logger";
 
 
@@ -76,18 +77,19 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 
 		try
 		{
-			const candleSourceQuery: string = SUPPORTED_CANDLE_INTERVAL_QUERIES[candleInterval].candleSourceQuery;
-			const insertIntoQuery: string = SUPPORTED_CANDLE_INTERVAL_QUERIES[candleInterval].insertIntoQuery;
-			const deleteFromQuery: string = SUPPORTED_CANDLE_INTERVAL_QUERIES[candleInterval].deleteFromQuery;
+			const databaseStockCandle: IDatabaseStockCandle = new SUPPORTED_CANDLE_INTERVAL_QUERIES[
+				candleInterval
+			].DatabaseStockCandle(
+				mySQLPool
+			);
 
-			const [
-				candles,
-			]: any[
-			] = await mySQLPool.promise().query(candleSourceQuery, [
-				symbol,
-				start,
-				end,
-			]);
+			const sourceDatabaseStockCandle: IDatabaseStockCandle = new SUPPORTED_CANDLE_INTERVAL_QUERIES[
+				candleInterval
+			].SourceDatabaseStockCandle(
+				mySQLPool
+			);
+
+			const candles: any[] = await sourceDatabaseStockCandle.getBySymbolStartEnd(symbol, start, end);
 
 			if (candles.length === 0) continue;
 
@@ -110,27 +112,18 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 				return sum + c.volume;
 			}, 0);
 
-			await mySQLPool.promise().query(
-				insertIntoQuery,
-				[
-					symbol,
-					open,
-					close,
-					high,
-					low,
-					volume,
-					start,
-					end,
-					Math.floor(start / 1000),
-					Math.floor(end / 1000),
-				]
-			);
+			await databaseStockCandle.create({
+				symbol,
+				open,
+				close,
+				high,
+				low,
+				volume,
+				unix_ms_start: start,
+				unix_ms_end: end,
+			});
 
-			await mySQLPool.promise().query(deleteFromQuery, [
-				symbol,
-				symbol,
-				config.app.candlesticks.maximumCandlesPerInterval,
-			]);
+			await databaseStockCandle.deleteOldCandlesBySymbol(symbol);
 		}
 		catch (error)
 		{

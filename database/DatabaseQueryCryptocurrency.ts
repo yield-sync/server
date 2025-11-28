@@ -9,12 +9,13 @@ export default class DatabaseQueryCryptocurrency extends
 	constructor(mySQLPool: mysql.Pool)
 	{
 		super(mySQLPool);
-
-		this.mySQLPool = mySQLPool;
 	}
 
-
-	public create = async (query) =>
+	/**
+	* @inheritdoc IDatabase
+	* @param query
+	*/
+	override create = async (query): Promise<void> =>
 	{
 		await this.mySQLPool.promise().query<IQueryCryptocurrency[]>(
 			"INSERT INTO query_cryptocurrency (query, last_updated) VALUES (?, ?);",
@@ -24,6 +25,7 @@ export default class DatabaseQueryCryptocurrency extends
 			]
 		);
 	};
+
 
 	public updatedNow = async (query) =>
 	{

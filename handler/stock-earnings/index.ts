@@ -83,7 +83,7 @@ export default class StockEarnings extends
 				symbol: row.symbol
 			});
 
-			await this.databaseStock.createStock(stockFromExtAPI);
+			await this.databaseStock.create(stockFromExtAPI);
 
 			logger.info(`${this.LABEL} Created stock row with symbol ${row.symbol} in the database`);
 
@@ -99,7 +99,7 @@ export default class StockEarnings extends
 			revenueActual: row.revenueActual,
 		};
 
-		await this.databaseStockEarnings.createStockEarnings(stockEarnings);
+		await this.databaseStockEarnings.create(stockEarnings);
 	}
 
 	private async collectEarningsReports()

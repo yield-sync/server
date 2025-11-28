@@ -11,6 +11,14 @@ export default class DatabaseSector extends
 		super(mySQLPool);
 	}
 
+
+	/**
+	* @implements IDatabase
+	*/
+	override create = async (): Promise<void> =>
+	{};
+
+
 	/**
 	* Retrieves all sectors from the database.
 	* @returns {Promise<ISector[]>} A promise that resolves to an array of sectors.

@@ -1,13 +1,13 @@
 import mysql from "mysql2";
 
-import Database from "./Database";
+import IDatabaseStockCandle from "./DatabaseStockCandle";
 import config from "../config";
 
 import { CreateStockCandle1m } from "./row/IStockCandle1m";
 
 
 export default class DatabaseStockCandle1m extends
-	Database
+	IDatabaseStockCandle
 {
 	constructor(mySQLPool: mysql.Pool)
 	{
@@ -16,7 +16,7 @@ export default class DatabaseStockCandle1m extends
 
 
 	/**
-	*
+	* @implements IDatabase
 	* @param stockCik
 	* @param date
 	* @param epsEstimated
@@ -24,7 +24,7 @@ export default class DatabaseStockCandle1m extends
 	* @param revenueEstimated
 	* @param revenueActual
 	*/
-	public create = async (stockEarnings: CreateStockCandle1m): Promise<void> =>
+	override create = async (stockEarnings: CreateStockCandle1m): Promise<void> =>
 	{
 		await this.mySQLPool.promise().query(
 			`
@@ -60,6 +60,74 @@ export default class DatabaseStockCandle1m extends
 		);
 	};
 
+	/**
+	* @implements IDatabaseStockCandle
+	* @param symbol
+	*/
+	override deleteOldCandlesBySymbol = async (symbol: string): Promise<void> =>
+	{
+		await this.mySQLPool.promise().query(
+			`
+				DELETE FROM
+					stock_candle_1m
+				WHERE
+					symbol = ?
+				AND id NOT IN (
+					SELECT id FROM (
+						SELECT
+							id
+						FROM
+							stock_candle_1m
+						WHERE
+							symbol = ?
+						ORDER BY
+							unix_ms_start
+						DESC
+						LIMIT ?
+					) AS recent
+				);
+			`,
+			[
+				symbol,
+				symbol,
+				Number(config.app.candlesticks.maximumCandlesPerInterval),
+			]
+		);
+	};
+
+	/**
+	* @inheritdoc
+	* @param symbol
+	* @param start
+	* @param end
+	* @returns
+	*/
+	override getBySymbolStartEnd = async (symbol: string, start: number, end: number): Promise<any[]> =>
+	{
+		const [
+			candles,
+		]: any[
+		] = await this.mySQLPool.promise().query(
+			`
+				SELECT *
+				FROM stock_candle_1m
+				WHERE symbol = ?
+				AND unix_ms_start >= ?
+				AND unix_ms_end < ?
+				ORDER BY unix_ms_start ASC;
+			`,
+			[
+				symbol,
+				start,
+				end,
+			]
+		);
+
+		return candles;
+	};
+
+
+
 	public getStockCandle1mBySymbol = async (symbol: string): Promise<IStockCandle1m[]> =>
 	{
 		let [
@@ -92,36 +160,5 @@ export default class DatabaseStockCandle1m extends
 		);
 
 		return stocks;
-	};
-
-	public deleteOldCandlesBySymbol = async (symbol: string): Promise<void> =>
-	{
-		await this.mySQLPool.promise().query(
-			`
-				DELETE FROM
-					stock_candle_1m
-				WHERE
-					symbol = ?
-				AND id NOT IN (
-					SELECT id FROM (
-						SELECT
-							id
-						FROM
-							stock_candle_1m
-						WHERE
-							symbol = ?
-						ORDER BY
-							unix_ms_start
-						DESC
-						LIMIT ?
-					) AS recent
-				);
-			`,
-			[
-				symbol,
-				symbol,
-				Number(config.app.candlesticks.maximumCandlesPerInterval),
-			]
-		);
 	};
 }

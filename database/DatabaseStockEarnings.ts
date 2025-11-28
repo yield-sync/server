@@ -14,30 +14,7 @@ export default class DatabaseStockEarnings extends
 
 
 	/**
-	*
-	* @param cik
-	* @param limit
-	* @returns
-	*/
-	public getStockEarningsByCik = async (cik: string, limit: number = 4): Promise<IStockEarnings[]> =>
-	{
-		let [
-			stocksEarnings,
-		] = await this.mySQLPool.promise().query<IStockEarnings[]>(
-			"SELECT * FROM stock_earnings WHERE cik = ? LIMIT ?;",
-			[
-				// Identifier
-				cik,
-				// Limit
-				limit
-			]
-		);
-
-		return stocksEarnings;
-	};
-
-	/**
-	*
+	* @implements IDatabase
 	* @param stockCik
 	* @param date
 	* @param epsEstimated
@@ -45,7 +22,7 @@ export default class DatabaseStockEarnings extends
 	* @param revenueEstimated
 	* @param revenueActual
 	*/
-	public createStockEarnings = async (stockEarnings: CreateStockEarnings): Promise<void> =>
+	override create = async (stockEarnings: CreateStockEarnings): Promise<void> =>
 	{
 		await this.mySQLPool.promise().query(
 			`
@@ -69,5 +46,29 @@ export default class DatabaseStockEarnings extends
 				stockEarnings.revenueActual,
 			]
 		);
+	};
+
+
+	/**
+	*
+	* @param cik
+	* @param limit
+	* @returns
+	*/
+	public getStockEarningsByCik = async (cik: string, limit: number = 4): Promise<IStockEarnings[]> =>
+	{
+		let [
+			stocksEarnings,
+		] = await this.mySQLPool.promise().query<IStockEarnings[]>(
+			"SELECT * FROM stock_earnings WHERE cik = ? LIMIT ?;",
+			[
+				// Identifier
+				cik,
+				// Limit
+				limit
+			]
+		);
+
+		return stocksEarnings;
 	};
 }

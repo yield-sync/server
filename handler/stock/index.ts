@@ -143,7 +143,7 @@ export default class Stock extends
 
 		logger.info(`${this.LABEL} Creating stock with symbol: ${symbol}`);
 
-		await this.databaseStock.createStock(stockFromExtAPI);
+		await this.databaseStock.create(stockFromExtAPI);
 
 		return stockFromExtAPI;
 	};

@@ -12,7 +12,11 @@ export default class DatabaseCryptocurrency extends
 	}
 
 
-	public async createCryptocurrency(cryptocurrency: ICryptocurrency)
+	/**
+	* @implements IDatabase
+	* @param cryptocurrency
+	*/
+	override create = async (cryptocurrency: ICryptocurrency): Promise<void> =>
 	{
 		await this.mySQLPool.promise().query(
 			"INSERT INTO cryptocurrency (id, symbol, name, sector, industry) VALUES (?, ?, ?, ?, ?);",
@@ -25,6 +29,7 @@ export default class DatabaseCryptocurrency extends
 			]
 		);
 	};
+
 
 	public async deleteCryptocurrency(id: string): Promise<ICryptocurrency[]>
 	{

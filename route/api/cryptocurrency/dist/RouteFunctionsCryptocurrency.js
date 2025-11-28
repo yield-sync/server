@@ -59,7 +59,7 @@ var RouteFunctionsCryptocurrency = /** @class */ (function () {
                         if (!externalCryptocurrency) {
                             throw new Error(ERROR_STOCK_PROFILE_EXTERNALLY_NOT_FOUND);
                         }
-                        return [4 /*yield*/, this._dBHandlerCryptocurrency.createCryptocurrency(externalCryptocurrency)];
+                        return [4 /*yield*/, this._dBHandlerCryptocurrency.create(externalCryptocurrency)];
                     case 3:
                         _a.sent();
                         return [2 /*return*/, externalCryptocurrency];

@@ -1,3 +1,15 @@
+import mysql from "mysql2";
+
+import DatabaseStockCandle1m from "../../database/DatabaseStockCandle1m";
+import DatabaseStockCandle3m from "../../database/DatabaseStockCandle3m";
+import DatabaseStockCandle5m from "../../database/DatabaseStockCandle5m";
+import DatabaseStockCandle15m from "../../database/DatabaseStockCandle15m";
+import DatabaseStockCandle60m from "../../database/DatabaseStockCandle60m";
+import DatabaseStockCandle1440m from "../../database/DatabaseStockCandle1440m";
+
+import { IDatabaseStockCandle } from "../../database/DatabaseStockCandle";
+
+
 export type SupportedCandleInterval = 3 | 5 | 15 | 60 | 1440;
 
 export const SUPPORTED_INTERVALS: SupportedCandleInterval[] = [
@@ -9,198 +21,27 @@ export const SUPPORTED_INTERVALS: SupportedCandleInterval[] = [
 ];
 
 export const SUPPORTED_CANDLE_INTERVAL_QUERIES: Record<SupportedCandleInterval, {
-	candleSourceQuery: string,
-	insertIntoQuery: string,
-	deleteFromQuery: string,
+	DatabaseStockCandle: new (mySQLPool: mysql.Pool) => IDatabaseStockCandle,
+	SourceDatabaseStockCandle: new (mySQLPool: mysql.Pool) => IDatabaseStockCandle,
 }> = {
 	3: {
-		candleSourceQuery: `
-			SELECT *
-			FROM stock_candle_1m
-			WHERE symbol = ?
-			AND unix_ms_start >= ?
-			AND unix_ms_end < ?
-			ORDER BY unix_ms_start ASC;
-		`,
-		insertIntoQuery: `
-			INSERT INTO stock_candle_3m (
-				symbol,
-				open,
-				close,
-				high,
-				low,
-				volume,
-				unix_ms_start,
-				unix_ms_end,
-				start,
-				end
-			)
-			VALUES
-				(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
-			;
-		`,
-		deleteFromQuery: `
-			DELETE FROM
-				stock_candle_3m
-			WHERE
-				symbol = ?
-			AND id NOT IN (
-				SELECT id FROM (
-					SELECT id FROM stock_candle_3m WHERE symbol = ? ORDER BY unix_ms_start DESC LIMIT ?
-				) AS recent
-			);
-		`
+		DatabaseStockCandle: DatabaseStockCandle3m,
+		SourceDatabaseStockCandle: DatabaseStockCandle1m,
 	},
 	5: {
-		candleSourceQuery: `
-			SELECT *
-			FROM stock_candle_1m
-			WHERE symbol = ?
-			AND unix_ms_start >= ?
-			AND unix_ms_end < ?
-			ORDER BY unix_ms_start ASC;
-		`,
-		insertIntoQuery: `
-			INSERT INTO stock_candle_5m (
-				symbol,
-				open,
-				close,
-				high,
-				low,
-				volume,
-				unix_ms_start,
-				unix_ms_end,
-				start,
-				end
-			)
-			VALUES
-				(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
-			;
-		`,
-		deleteFromQuery: `
-			DELETE FROM
-				stock_candle_5m
-			WHERE
-				symbol = ?
-			AND id NOT IN (
-				SELECT id FROM (
-					SELECT id FROM stock_candle_5m WHERE symbol = ? ORDER BY unix_ms_start DESC LIMIT ?
-				) AS recent
-			);
-		`,
+		DatabaseStockCandle: DatabaseStockCandle5m,
+		SourceDatabaseStockCandle: DatabaseStockCandle1m,
 	},
 	15: {
-		candleSourceQuery: `
-			SELECT *
-			FROM stock_candle_5m
-			WHERE symbol = ?
-			AND unix_ms_start >= ?
-			AND unix_ms_end < ?
-			ORDER BY unix_ms_start ASC;
-		`,
-		insertIntoQuery: `
-			INSERT INTO stock_candle_15m (
-				symbol,
-				open,
-				close,
-				high,
-				low,
-				volume,
-				unix_ms_start,
-				unix_ms_end,
-				start,
-				end
-			)
-			VALUES
-				(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
-			;
-		`,
-		deleteFromQuery: `
-			DELETE FROM
-				stock_candle_15m
-			WHERE
-				symbol = ?
-			AND id NOT IN (
-				SELECT id FROM (
-					SELECT id FROM stock_candle_15m WHERE symbol = ? ORDER BY unix_ms_start DESC LIMIT ?
-				) AS recent
-			);
-		`,
+		DatabaseStockCandle: DatabaseStockCandle15m,
+		SourceDatabaseStockCandle: DatabaseStockCandle5m,
 	},
 	60: {
-		candleSourceQuery: `
-			SELECT *
-			FROM stock_candle_15m
-			WHERE symbol = ?
-			AND unix_ms_start >= ?
-			AND unix_ms_end < ?
-			ORDER BY unix_ms_start ASC;
-		`,
-		insertIntoQuery: `
-			INSERT INTO stock_candle_60m (
-				symbol,
-				open,
-				close,
-				high,
-				low,
-				volume,
-				unix_ms_start,
-				unix_ms_end,
-				start,
-				end
-			)
-			VALUES
-				(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
-			;
-		`,
-		deleteFromQuery: `
-			DELETE FROM
-				stock_candle_60m
-			WHERE
-				symbol = ?
-			AND id NOT IN (
-				SELECT id FROM (
-					SELECT id FROM stock_candle_60m WHERE symbol = ? ORDER BY unix_ms_start DESC LIMIT ?
-				) AS recent
-			);
-		`,
+		DatabaseStockCandle: DatabaseStockCandle60m,
+		SourceDatabaseStockCandle: DatabaseStockCandle15m,
 	},
 	1440: {
-		candleSourceQuery: `
-			SELECT *
-			FROM stock_candle_60m
-			WHERE symbol = ?
-			AND unix_ms_start >= ?
-			AND unix_ms_end < ?
-			ORDER BY unix_ms_start ASC;
-		`,
-		insertIntoQuery: `
-			INSERT INTO stock_candle_1440m (
-				symbol,
-				open,
-				close,
-				high,
-				low,
-				volume,
-				unix_ms_start,
-				unix_ms_end,
-				start,
-				end
-			)
-			VALUES
-				(?, ?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
-			;
-		`,
-		deleteFromQuery: `
-			DELETE FROM
-				stock_candle_1440m
-			WHERE
-				symbol = ?
-			AND id NOT IN (
-				SELECT id FROM (
-					SELECT id FROM stock_candle_1440m WHERE symbol = ? ORDER BY unix_ms_start DESC LIMIT ?
-				) AS recent
-			);
-		`,
+		DatabaseStockCandle: DatabaseStockCandle1440m,
+		SourceDatabaseStockCandle: DatabaseStockCandle60m,
 	}
 };

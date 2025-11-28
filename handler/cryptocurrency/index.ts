@@ -41,7 +41,7 @@ export default class Cryptocurrency extends
 
             if (cryptocurrencyWithId.length == 0)
             {
-                await this._databaseCryptocurrency.createCryptocurrency(
+                await this._databaseCryptocurrency.create(
                     {
                         id: cryptoResults[i].id,
                         name: cryptoResults[i].name,
@@ -71,7 +71,7 @@ export default class Cryptocurrency extends
             throw new Error(this.ERROR_STOCK_PROFILE_EXTERNALLY_NOT_FOUND);
         }
 
-        await this._databaseCryptocurrency.createCryptocurrency(externalCryptocurrency);
+        await this._databaseCryptocurrency.create(externalCryptocurrency);
 
         return externalCryptocurrency;
     };
