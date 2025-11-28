@@ -2,12 +2,12 @@ import express from "express";
 import mysql from "mysql2";
 
 import { loadRequired } from "../../../middleware/load";
-import DatabaseSector from "../../../database/DatabaseSector";
+import TableSector from "../../../database/TableSector";
 
 
 export default (mySQLPool: mysql.Pool): express.Router =>
 {
-	let databaseSector: DatabaseSector = new DatabaseSector(mySQLPool);
+	let tableSector: TableSector = new TableSector(mySQLPool);
 
 
 	/**
@@ -25,7 +25,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 		"/",
 		async (req: express.Request, res: express.Response) =>
 		{
-			const sectors: ISector[] = await databaseSector.getSectors();
+			const sectors: ISector[] = await tableSector.getSectors();
 
 			const sectorsOnly = sectors.map((s) =>
 			{

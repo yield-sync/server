@@ -15,5 +15,5 @@ export default abstract class Database
 	/**
 	* @implements Database
 	*/
-	abstract create(...args: any[]): Promise<void>;
+	abstract createRow(...args: any[]): Promise<void>;
 }

@@ -3,7 +3,7 @@ require("dotenv").config();
 import mysql from "mysql2";
 import WebSocket from "ws";
 
-import DatabaseStockCandle1m from "../../database/DatabaseStockCandle1m";
+import TableStockCandle1m from "../../database/TableStockCandle1m";
 import logger from "../../util/logger";
 
 
@@ -20,7 +20,7 @@ export default class StockCandleGeneratorMinute
 
 	private socketUrl: string = "wss://delayed.massive.com";
 
-	private databaseStockCandle1m: DatabaseStockCandle1m;
+	private tableStockCandle1m: TableStockCandle1m;
 
 	private mySQLPool: mysql.Pool;
 
@@ -31,7 +31,7 @@ export default class StockCandleGeneratorMinute
 	{
 		this.mySQLPool = mySQLPool;
 
-		this.databaseStockCandle1m = new DatabaseStockCandle1m(this.mySQLPool);
+		this.tableStockCandle1m = new TableStockCandle1m(this.mySQLPool);
 
 		if (!delayedCandles)
 		{
@@ -126,7 +126,7 @@ export default class StockCandleGeneratorMinute
 
 						try
 						{
-							await this.databaseStockCandle1m.create({
+							await this.tableStockCandle1m.createRow({
 								symbol: msg.sym,
 								open: msg.o,
 								close: msg.c,
@@ -137,7 +137,7 @@ export default class StockCandleGeneratorMinute
 								unix_ms_end: msg.e,
 							});
 
-							await this.databaseStockCandle1m.deleteOldCandlesBySymbol(msg.sym);
+							await this.tableStockCandle1m.deleteOldCandlesBySymbol(msg.sym);
 						}
 						catch (err)
 						{

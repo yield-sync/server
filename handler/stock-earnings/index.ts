@@ -5,8 +5,8 @@ import fetch from "node-fetch";
 
 import Handler from "../Handler";
 import config from "../../config";
-import DatabaseStock from "../../database/DatabaseStock";
-import DatabaseStockEarnings from "../../database/DatabaseStockEarnings";
+import TableStock from "../../database/TableStock";
+import TableStockEarnings from "../../database/TableStockEarnings";
 import extAPIDataProviderStock from "../../external-interfacer/data-provision/data-provider-stock";
 import logger from "../../util/logger";
 
@@ -45,8 +45,8 @@ export default class StockEarnings extends
 	readonly LABEL: string = "[StockEarningsCollector]";
 
 	private mySQLPool: mysql.Pool;
-	private databaseStock: DatabaseStock;
-	private databaseStockEarnings: DatabaseStockEarnings;
+	private tableStock: TableStock;
+	private tableStockEarnings: TableStockEarnings;
 
 
 	/**
@@ -59,8 +59,8 @@ export default class StockEarnings extends
 
 		this.mySQLPool = mySQLPool;
 
-		this.databaseStock = new DatabaseStock(this.mySQLPool);
-		this.databaseStockEarnings = new DatabaseStockEarnings(this.mySQLPool);
+		this.tableStock = new TableStock(this.mySQLPool);
+		this.tableStockEarnings = new TableStockEarnings(this.mySQLPool);
 	}
 
 
@@ -73,7 +73,7 @@ export default class StockEarnings extends
 			throw new Error(`${this.LABEL} Symbol ${row.symbol} is blacklisted`);
 		}
 
-		let stock: IStock[] = await this.databaseStock.getStock({ symbol: row.symbol });
+		let stock: IStock[] = await this.tableStock.getStock({ symbol: row.symbol });
 
 		if (!stock.length)
 		{
@@ -83,11 +83,11 @@ export default class StockEarnings extends
 				symbol: row.symbol
 			});
 
-			await this.databaseStock.create(stockFromExtAPI);
+			await this.tableStock.createRow(stockFromExtAPI);
 
 			logger.info(`${this.LABEL} Created stock row with symbol ${row.symbol} in the database`);
 
-			stock = await this.databaseStock.getStock({ symbol: row.symbol });
+			stock = await this.tableStock.getStock({ symbol: row.symbol });
 		}
 
 		const stockEarnings: CreateStockEarnings = {
@@ -99,7 +99,7 @@ export default class StockEarnings extends
 			revenueActual: row.revenueActual,
 		};
 
-		await this.databaseStockEarnings.create(stockEarnings);
+		await this.tableStockEarnings.createRow(stockEarnings);
 	}
 
 	private async collectEarningsReports()

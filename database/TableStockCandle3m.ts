@@ -1,13 +1,13 @@
 import mysql from "mysql2";
 
-import Database from "./Database";
+import Table from "./Table";
 import config from "../config";
 
 import { CreateStockCandle3m } from "./row/IStockCandle3m";
 
 
-export default class DatabaseStockCandle3m extends
-	Database
+export default class TableStockCandle3m extends
+	Table
 {
 	constructor(mySQLPool: mysql.Pool)
 	{
@@ -24,7 +24,7 @@ export default class DatabaseStockCandle3m extends
 	* @param revenueEstimated
 	* @param revenueActual
 	*/
-	override create = async (stockEarnings: CreateStockCandle3m): Promise<void> =>
+	override createRow = async (stockEarnings: CreateStockCandle3m): Promise<void> =>
 	{
 		await this.mySQLPool.promise().query(
 			`

@@ -2,8 +2,8 @@ import mysql from "mysql2";
 
 import Handler from "../Handler";
 import extAPIDataProviderCryptocurrency from "../../external-interfacer/data-provision/data-provider-cryptocurrency";
-import DatabaseCryptocurrency from "../../database/DatabaseCryptocurrency";
-import DatabaseQueryCryptocurrency from "../../database/DatabaseQueryCryptocurrency";
+import TableCryptocurrency from "../../database/TableCryptocurrency";
+import TableQueryCryptocurrency from "../../database/TableQueryCryptocurrency";
 
 
 const ONE_WEEK_IN_MINUTES: number = 10080;
@@ -13,9 +13,9 @@ const ONE_WEEK_IN_MS: number = ONE_WEEK_IN_MINUTES * 60 * 100;
 export default class Cryptocurrency extends
     Handler
 {
-    private _databaseCryptocurrency: DatabaseCryptocurrency;
+    private _tableCryptocurrency: TableCryptocurrency;
 
-    private _databaseQueryCryptocurrency: DatabaseQueryCryptocurrency;
+    private _tableQueryCryptocurrency: TableQueryCryptocurrency;
 
     public ERROR_STOCK_PROFILE_EXTERNALLY_NOT_FOUND: string = "⚠️ Nothing returned from external source for symbol";
 
@@ -24,8 +24,8 @@ export default class Cryptocurrency extends
     {
         super();
 
-        this._databaseCryptocurrency = new DatabaseCryptocurrency(mySQLPool);
-        this._databaseQueryCryptocurrency = new DatabaseQueryCryptocurrency(mySQLPool);
+        this._tableCryptocurrency = new TableCryptocurrency(mySQLPool);
+        this._tableQueryCryptocurrency = new TableQueryCryptocurrency(mySQLPool);
     }
 
 
@@ -37,11 +37,11 @@ export default class Cryptocurrency extends
         // Add it to the database if it doesnt exist already
         for (let i: number = 0; i < cryptoResults.length; i++)
         {
-            let cryptocurrencyWithId = await this._databaseCryptocurrency.getCryptocurrencyById(cryptoResults[i].id);
+            let cryptocurrencyWithId = await this._tableCryptocurrency.getCryptocurrencyById(cryptoResults[i].id);
 
             if (cryptocurrencyWithId.length == 0)
             {
-                await this._databaseCryptocurrency.create(
+                await this._tableCryptocurrency.createRow(
                     {
                         id: cryptoResults[i].id,
                         name: cryptoResults[i].name,
@@ -57,7 +57,7 @@ export default class Cryptocurrency extends
 
     public createNewAssetById = async (id: string): Promise<ICryptocurrency> =>
     {
-        const dBAsset: ICryptocurrency[] = await this._databaseCryptocurrency.getCryptocurrencyById(id);
+        const dBAsset: ICryptocurrency[] = await this._tableCryptocurrency.getCryptocurrencyById(id);
 
         if (dBAsset.length > 0)
         {
@@ -71,14 +71,14 @@ export default class Cryptocurrency extends
             throw new Error(this.ERROR_STOCK_PROFILE_EXTERNALLY_NOT_FOUND);
         }
 
-        await this._databaseCryptocurrency.create(externalCryptocurrency);
+        await this._tableCryptocurrency.createRow(externalCryptocurrency);
 
         return externalCryptocurrency;
     };
 
     public readCryptocurrencyById = async (id: string): Promise<ICryptocurrency> =>
     {
-        const dBAsset: ICryptocurrency[] = await this._databaseCryptocurrency.getCryptocurrencyById(id);
+        const dBAsset: ICryptocurrency[] = await this._tableCryptocurrency.getCryptocurrencyById(id);
 
         if (dBAsset.length == 0)
         {
@@ -99,7 +99,7 @@ export default class Cryptocurrency extends
         {
             const now: number = (new Date()).getTime();
 
-            const queryCrypto: IQueryCryptocurrency[] = await this._databaseQueryCryptocurrency.getByQuery(query);
+            const queryCrypto: IQueryCryptocurrency[] = await this._tableQueryCryptocurrency.getByQuery(query);
 
             if (queryCrypto.length > 0)
             {
@@ -114,7 +114,7 @@ export default class Cryptocurrency extends
             }
             else
             {
-                await this._databaseQueryCryptocurrency.create(query);
+                await this._tableQueryCryptocurrency.createRow(query);
 
                 updateDBRequired = true;
             }
@@ -123,13 +123,13 @@ export default class Cryptocurrency extends
             {
                 await this._getCryptocurrencyLikeQuery(query);
 
-                await this._databaseQueryCryptocurrency.updatedNow(query);
+                await this._tableQueryCryptocurrency.updatedNow(query);
             }
         }
 
         return {
             updatedDB: updateDBRequired,
-            results: await this._databaseCryptocurrency.getCryptocurrencyByLikeSymbol(query),
+            results: await this._tableCryptocurrency.getCryptocurrencyByLikeSymbol(query),
         };
     };
 }

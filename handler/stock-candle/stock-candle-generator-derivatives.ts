@@ -4,12 +4,12 @@ import { DateTime } from "luxon";
 
 import { SupportedCandleInterval, SUPPORTED_INTERVALS } from "./constants";
 import logger from "../../util/logger";
-import DatabaseStockCandle1m from "../../database/DatabaseStockCandle1m";
-import DatabaseStockCandle3m from "../../database/DatabaseStockCandle3m";
-import DatabaseStockCandle5m from "../../database/DatabaseStockCandle5m";
-import DatabaseStockCandle15m from "../../database/DatabaseStockCandle15m";
-import DatabaseStockCandle60m from "../../database/DatabaseStockCandle60m";
-import DatabaseStockCandle1440m from "../../database/DatabaseStockCandle1440m";
+import TableStockCandle1m from "../../database/TableStockCandle1m";
+import TableStockCandle3m from "../../database/TableStockCandle3m";
+import TableStockCandle5m from "../../database/TableStockCandle5m";
+import TableStockCandle15m from "../../database/TableStockCandle15m";
+import TableStockCandle60m from "../../database/TableStockCandle60m";
+import TableStockCandle1440m from "../../database/TableStockCandle1440m";
 
 
 const MS_15_MINUTES: number = 15 * 60 * 1000;
@@ -125,16 +125,16 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 			switch (candleInterval)
 			{
 				case 3: {
-					const databaseStockCandle1m: DatabaseStockCandle1m = new DatabaseStockCandle1m(mySQLPool);
-					const databaseStockCandle3m: DatabaseStockCandle3m = new DatabaseStockCandle3m(mySQLPool);
+					const tableStockCandle1m: TableStockCandle1m = new TableStockCandle1m(mySQLPool);
+					const tableStockCandle3m: TableStockCandle3m = new TableStockCandle3m(mySQLPool);
 
-					const candles = await databaseStockCandle1m.getBySymbolStartEnd(symbol, start, end);
+					const candles = await tableStockCandle1m.getBySymbolStartEnd(symbol, start, end);
 
 					if (candles.length === 0) continue;
 
 					const hOLCV: HOLCV = computeHOLCV(candles);
 
-					await databaseStockCandle3m.create({
+					await tableStockCandle3m.createRow({
 						symbol,
 						open: hOLCV.open,
 						close: hOLCV.close,
@@ -145,22 +145,22 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 						unix_ms_end: end,
 					});
 
-					await databaseStockCandle3m.deleteOldCandlesBySymbol(symbol);
+					await tableStockCandle3m.deleteOldCandlesBySymbol(symbol);
 
 					break;
 				}
 
 				case 5: {
-					const databaseStockCandle1m: DatabaseStockCandle1m = new DatabaseStockCandle1m(mySQLPool);
-					const databaseStockCandle5m: DatabaseStockCandle5m = new DatabaseStockCandle5m(mySQLPool);
+					const tableStockCandle1m: TableStockCandle1m = new TableStockCandle1m(mySQLPool);
+					const tableStockCandle5m: TableStockCandle5m = new TableStockCandle5m(mySQLPool);
 
-					const candles = await databaseStockCandle1m.getBySymbolStartEnd(symbol, start, end);
+					const candles = await tableStockCandle1m.getBySymbolStartEnd(symbol, start, end);
 
 					if (candles.length === 0) continue;
 
 					const hOLCV: HOLCV = computeHOLCV(candles);
 
-					await databaseStockCandle5m.create({
+					await tableStockCandle5m.createRow({
 						symbol,
 						open: hOLCV.open,
 						close: hOLCV.close,
@@ -171,22 +171,22 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 						unix_ms_end: end,
 					});
 
-					await databaseStockCandle5m.deleteOldCandlesBySymbol(symbol);
+					await tableStockCandle5m.deleteOldCandlesBySymbol(symbol);
 
 					break;
 				}
 
 				case 15: {
-					const databaseStockCandle5m: DatabaseStockCandle5m = new DatabaseStockCandle5m(mySQLPool);
-					const databaseStockCandle15m: DatabaseStockCandle15m = new DatabaseStockCandle15m(mySQLPool);
+					const tableStockCandle5m: TableStockCandle5m = new TableStockCandle5m(mySQLPool);
+					const tableStockCandle15m: TableStockCandle15m = new TableStockCandle15m(mySQLPool);
 
-					const candles = await databaseStockCandle5m.getBySymbolStartEnd(symbol, start, end);
+					const candles = await tableStockCandle5m.getBySymbolStartEnd(symbol, start, end);
 
 					if (candles.length === 0) continue;
 
 					const hOLCV: HOLCV = computeHOLCV(candles);
 
-					await databaseStockCandle15m.create({
+					await tableStockCandle15m.createRow({
 						symbol,
 						open: hOLCV.open,
 						close: hOLCV.close,
@@ -197,22 +197,22 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 						unix_ms_end: end,
 					});
 
-					await databaseStockCandle15m.deleteOldCandlesBySymbol(symbol);
+					await tableStockCandle15m.deleteOldCandlesBySymbol(symbol);
 
 					break;
 				}
 
 				case 60: {
-					const databaseStockCandle15m: DatabaseStockCandle15m = new DatabaseStockCandle15m(mySQLPool);
-					const databaseStockCandle60m: DatabaseStockCandle60m = new DatabaseStockCandle60m(mySQLPool);
+					const tableStockCandle15m: TableStockCandle15m = new TableStockCandle15m(mySQLPool);
+					const tableStockCandle60m: TableStockCandle60m = new TableStockCandle60m(mySQLPool);
 
-					const candles = await databaseStockCandle15m.getBySymbolStartEnd(symbol, start, end);
+					const candles = await tableStockCandle15m.getBySymbolStartEnd(symbol, start, end);
 
 					if (candles.length === 0) continue;
 
 					const hOLCV: HOLCV = computeHOLCV(candles);
 
-					await databaseStockCandle60m.create({
+					await tableStockCandle60m.createRow({
 						symbol,
 						open: hOLCV.open,
 						close: hOLCV.close,
@@ -223,22 +223,22 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 						unix_ms_end: end,
 					});
 
-					await databaseStockCandle60m.deleteOldCandlesBySymbol(symbol);
+					await tableStockCandle60m.deleteOldCandlesBySymbol(symbol);
 
 					break;
 				}
 
 				case 1440: {
-					const databaseStockCandle60m: DatabaseStockCandle60m = new DatabaseStockCandle60m(mySQLPool);
-					const databaseStockCandle1440m: DatabaseStockCandle1440m = new DatabaseStockCandle1440m(mySQLPool);
+					const tableStockCandle60m: TableStockCandle60m = new TableStockCandle60m(mySQLPool);
+					const tableStockCandle1440m: TableStockCandle1440m = new TableStockCandle1440m(mySQLPool);
 
-					const candles = await databaseStockCandle60m.getBySymbolStartEnd(symbol, start, end);
+					const candles = await tableStockCandle60m.getBySymbolStartEnd(symbol, start, end);
 
 					if (candles.length === 0) continue;
 
 					const hOLCV: HOLCV = computeHOLCV(candles);
 
-					await databaseStockCandle1440m.create({
+					await tableStockCandle1440m.createRow({
 						symbol,
 						open: hOLCV.open,
 						close: hOLCV.close,
@@ -249,7 +249,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 						unix_ms_end: end,
 					});
 
-					await databaseStockCandle1440m.deleteOldCandlesBySymbol(symbol);
+					await tableStockCandle1440m.deleteOldCandlesBySymbol(symbol);
 
 					break;
 				}

@@ -6,13 +6,13 @@ type GetStockParameters = {
 
 import mysql from "mysql2";
 
-import Database from "./Database";
+import Table from "./Table";
 
 import { sanitizeQuery, sanitizeSymbolQuery } from "../util/sanitizer";
 
 
-export default class DatabaseStock extends
-	Database
+export default class TableStock extends
+	Table
 {
 	constructor(mySQLPool: mysql.Pool)
 	{
@@ -69,7 +69,7 @@ export default class DatabaseStock extends
 	* @implements Database
 	* @param stock {IStock}
 	*/
-	override create = async (stock: IStock): Promise<void> =>
+	override createRow = async (stock: IStock): Promise<void> =>
 	{
 		await this.mySQLPool.promise().query(
 			`
@@ -127,6 +127,7 @@ export default class DatabaseStock extends
 			]
 		);
 	};
+
 
 	public deleteStock = async (cik: string): Promise<IStock[]> =>
 	{

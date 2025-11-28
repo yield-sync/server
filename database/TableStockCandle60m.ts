@@ -1,13 +1,13 @@
 import mysql from "mysql2";
 
-import Database from "./Database";
+import Table from "./Table";
 import config from "../config";
 
-import { CreateStockCandle1m } from "./row/IStockCandle1m";
+import { CreateStockCandle60m } from "./row/IStockCandle60m";
 
 
-export default class DatabaseStockCandle1m extends
-	Database
+export default class TableStockCandle60m extends
+	Table
 {
 	constructor(mySQLPool: mysql.Pool)
 	{
@@ -16,7 +16,7 @@ export default class DatabaseStockCandle1m extends
 
 
 	/**
-	* @implements Database
+	*
 	* @param stockCik
 	* @param date
 	* @param epsEstimated
@@ -24,12 +24,12 @@ export default class DatabaseStockCandle1m extends
 	* @param revenueEstimated
 	* @param revenueActual
 	*/
-	override create = async (stockEarnings: CreateStockCandle1m): Promise<void> =>
+	override createRow = async (stockEarnings: CreateStockCandle60m): Promise<void> =>
 	{
 		await this.mySQLPool.promise().query(
 			`
 				INSERT INTO
-					stock_candle_1m (
+					stock_candle_60m (
 					symbol,
 					open,
 					close,
@@ -60,6 +60,36 @@ export default class DatabaseStockCandle1m extends
 		);
 	};
 
+
+	/**
+	* @param symbol
+	* @param start
+	* @param end
+	* @returns
+	*/
+	public getBySymbolStartEnd = async (symbol: string, start: number, end: number): Promise<any[]> =>
+	{
+		const [
+			candles,
+		]: any[
+		] = await this.mySQLPool.promise().query(
+			`
+				SELECT *
+				FROM stock_candle_60m
+				WHERE symbol = ?
+				AND unix_ms_start >= ?
+				AND unix_ms_end < ?
+				ORDER BY unix_ms_start ASC;
+			`,
+			[
+				symbol,
+				start,
+				end,
+			]
+		);
+
+		return candles;
+	};
 	/**
 	* @param symbol
 	*/
@@ -68,7 +98,7 @@ export default class DatabaseStockCandle1m extends
 		await this.mySQLPool.promise().query(
 			`
 				DELETE FROM
-					stock_candle_1m
+					stock_candle_60m
 				WHERE
 					symbol = ?
 				AND id NOT IN (
@@ -76,7 +106,7 @@ export default class DatabaseStockCandle1m extends
 						SELECT
 							id
 						FROM
-							stock_candle_1m
+							stock_candle_60m
 						WHERE
 							symbol = ?
 						ORDER BY
@@ -94,43 +124,12 @@ export default class DatabaseStockCandle1m extends
 		);
 	};
 
-	/**
-	* @param symbol
-	* @param start
-	* @param end
-	* @returns
-	*/
-	public getBySymbolStartEnd = async (symbol: string, start: number, end: number): Promise<any[]> =>
-	{
-		const [
-			candles,
-		]: any[
-		] = await this.mySQLPool.promise().query(
-			`
-				SELECT *
-				FROM stock_candle_1m
-				WHERE symbol = ?
-				AND unix_ms_start >= ?
-				AND unix_ms_end < ?
-				ORDER BY unix_ms_start ASC;
-			`,
-			[
-				symbol,
-				start,
-				end,
-			]
-		);
 
-		return candles;
-	};
-
-
-
-	public getStockCandle1mBySymbol = async (symbol: string): Promise<IStockCandle1m[]> =>
+	public getStockCandle60mBySymbol = async (symbol: string): Promise<any[]> =>
 	{
 		let [
 			stocks,
-		] = await this.mySQLPool.promise().query<IStockCandle1m[]>(
+		] = await this.mySQLPool.promise().query<any[]>(
 			`
 				SELECT
 					open,
@@ -141,7 +140,7 @@ export default class DatabaseStockCandle1m extends
 					start,
 					end
 				FROM
-					stock_candle_1m
+					stock_candle_60m
 				WHERE
 					symbol = ?
 				ORDER BY

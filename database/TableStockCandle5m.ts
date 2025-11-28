@@ -1,13 +1,13 @@
 import mysql from "mysql2";
 
-import Database from "./Database";
+import Table from "./Table";
 import config from "../config";
 
-import { CreateStockCandle60m } from "./row/IStockCandle60m";
+import { CreateStockCandle5m } from "./row/IStockCandle5m";
 
 
-export default class DatabaseStockCandle60m extends
-	Database
+export default class TableStockCandle5m extends
+	Table
 {
 	constructor(mySQLPool: mysql.Pool)
 	{
@@ -16,7 +16,7 @@ export default class DatabaseStockCandle60m extends
 
 
 	/**
-	*
+	* @implements Database
 	* @param stockCik
 	* @param date
 	* @param epsEstimated
@@ -24,12 +24,12 @@ export default class DatabaseStockCandle60m extends
 	* @param revenueEstimated
 	* @param revenueActual
 	*/
-	public create = async (stockEarnings: CreateStockCandle60m): Promise<void> =>
+	override createRow = async (stockEarnings: CreateStockCandle5m): Promise<void> =>
 	{
 		await this.mySQLPool.promise().query(
 			`
 				INSERT INTO
-					stock_candle_60m (
+					stock_candle_5m (
 					symbol,
 					open,
 					close,
@@ -75,7 +75,7 @@ export default class DatabaseStockCandle60m extends
 		] = await this.mySQLPool.promise().query(
 			`
 				SELECT *
-				FROM stock_candle_60m
+				FROM stock_candle_5m
 				WHERE symbol = ?
 				AND unix_ms_start >= ?
 				AND unix_ms_end < ?
@@ -90,6 +90,7 @@ export default class DatabaseStockCandle60m extends
 
 		return candles;
 	};
+
 	/**
 	* @param symbol
 	*/
@@ -98,7 +99,7 @@ export default class DatabaseStockCandle60m extends
 		await this.mySQLPool.promise().query(
 			`
 				DELETE FROM
-					stock_candle_60m
+					stock_candle_5m
 				WHERE
 					symbol = ?
 				AND id NOT IN (
@@ -106,7 +107,7 @@ export default class DatabaseStockCandle60m extends
 						SELECT
 							id
 						FROM
-							stock_candle_60m
+							stock_candle_5m
 						WHERE
 							symbol = ?
 						ORDER BY
@@ -125,7 +126,7 @@ export default class DatabaseStockCandle60m extends
 	};
 
 
-	public getStockCandle60mBySymbol = async (symbol: string): Promise<any[]> =>
+	public getStockCandle5mBySymbol = async (symbol: string): Promise<any[]> =>
 	{
 		let [
 			stocks,
@@ -140,7 +141,7 @@ export default class DatabaseStockCandle60m extends
 					start,
 					end
 				FROM
-					stock_candle_60m
+					stock_candle_5m
 				WHERE
 					symbol = ?
 				ORDER BY

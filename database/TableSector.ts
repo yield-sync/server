@@ -1,10 +1,10 @@
 import mysql from "mysql2";
 
-import Database from "./Database";
+import Table from "./Table";
 
 
-export default class DatabaseSector extends
-	Database
+export default class TableSector extends
+	Table
 {
 	constructor(mySQLPool: mysql.Pool)
 	{
@@ -15,7 +15,7 @@ export default class DatabaseSector extends
 	/**
 	* @implements Database
 	*/
-	override create = async (): Promise<void> =>
+	override createRow = async (): Promise<void> =>
 	{};
 
 

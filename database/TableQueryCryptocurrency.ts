@@ -1,10 +1,10 @@
 import mysql from "mysql2";
 
-import Database from "./Database";
+import Table from "./Table";
 
 
-export default class DatabaseQueryCryptocurrency extends
-	Database
+export default class TableQueryCryptocurrency extends
+	Table
 {
 	constructor(mySQLPool: mysql.Pool)
 	{
@@ -15,7 +15,7 @@ export default class DatabaseQueryCryptocurrency extends
 	* @implements Database
 	* @param query
 	*/
-	override create = async (query): Promise<void> =>
+	override createRow = async (query): Promise<void> =>
 	{
 		await this.mySQLPool.promise().query<IQueryCryptocurrency[]>(
 			"INSERT INTO query_cryptocurrency (query, last_updated) VALUES (?, ?);",

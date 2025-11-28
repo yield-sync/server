@@ -4,13 +4,13 @@ import mysql from "mysql2";
 import userToken from "../../../middleware/user-token";
 
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "../../../constants";
-import DatabaseStockCandle5m from "../../../database/DatabaseStockCandle5m";
+import TableStockCandle5m from "../../../database/TableStockCandle5m";
 import { sanitizeSymbolQuery } from "../../../util/sanitizer";
 
 
 export default (mySQLPool: mysql.Pool): express.Router =>
 {
-	const databaseStockCandle5m: DatabaseStockCandle5m = new DatabaseStockCandle5m(mySQLPool);
+	const tableStockCandle5m: TableStockCandle5m = new TableStockCandle5m(mySQLPool);
 
 	return express.Router().get(
 		/**
@@ -28,7 +28,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 				const { symbol, } = req.params;
 
 				res.status(HTTPStatus.OK).json({
-					candles: await databaseStockCandle5m.getStockCandle5mBySymbol(sanitizeSymbolQuery(symbol))
+					candles: await tableStockCandle5m.getStockCandle5mBySymbol(sanitizeSymbolQuery(symbol))
 				});
 			}
 			catch (error: Error | any)

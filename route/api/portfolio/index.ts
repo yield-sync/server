@@ -2,14 +2,14 @@ import express from "express";
 import mysql from "mysql2";
 
 import { INTERNAL_SERVER_ERROR, HTTPStatus } from "../../../constants";
-import DatabaseSector from "../../../database/DatabaseSector";
+import TableSector from "../../../database/TableSector";
 import { loadRequired } from "../../../middleware/load";
 import userToken from "../../../middleware/user-token";
 
 
 export default (mySQLPool: mysql.Pool): express.Router =>
 {
-	let databaseSector: DatabaseSector = new DatabaseSector(mySQLPool);
+	let tableSector: TableSector = new TableSector(mySQLPool);
 
 	return express.Router().get(
 		/**
@@ -148,7 +148,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 				const sectorAllocations: Record<string, number> = {
 				};
 
-				const sectors: ISector[] = await databaseSector.getSectors();
+				const sectors: ISector[] = await tableSector.getSectors();
 
 				// Add up all the percent allocations by sector
 				for (let i = 0; i < sectors.length; i++)
