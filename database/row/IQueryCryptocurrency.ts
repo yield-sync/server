@@ -7,4 +7,4 @@ export default interface IQueryCryptocurrency extends
 	id: number;
 	query: string;
 	last_updated: Date;
-}
+};

@@ -10,4 +10,4 @@ export default interface IUser extends
 	admin: number;
 	verified: number;
 	created: Date;
-}
+};

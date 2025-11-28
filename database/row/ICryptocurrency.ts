@@ -9,4 +9,4 @@ export default interface ICryptocurrency extends
 	symbol: string;
 	sector: string;
 	industry: string;
-}
+};

@@ -40,8 +40,10 @@ declare global
 	interface IVerification extends _IVerification {}
 
 	// Classes
-	class ExternalRequestException extends Error {}
-	class InvalidParametersException extends Error {}
+	class ExternalRequestException extends Error 
+	{}
+	class InvalidParametersException extends Error 
+	{}
 
 	declare namespace Express {
 		export interface Request {

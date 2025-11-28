@@ -8,4 +8,4 @@ export default interface IPortfolio extends
 	user_id: number;
 	name: string;
 	create: number;
-}
+};

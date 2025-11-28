@@ -26,6 +26,7 @@ export default class StockCandleGenerator extends
 	readonly LABEL: string = "[StockCandleGenerator]";
 
 	private mySQLPool: mysql.Pool;
+
 	private delayedCandles: boolean;
 
 

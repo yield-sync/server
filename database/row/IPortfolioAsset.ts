@@ -10,4 +10,4 @@ export default interface IPortfolioAsset extends
 	stock_cik: string;
 	percent_allocation: number;
 	created: number;
-}
+};

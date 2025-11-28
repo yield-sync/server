@@ -32,4 +32,4 @@ export default interface IStock extends
 
 	share_class_shares_outstanding?: string;
 	weighted_shares_outstanding?: string;
-}
+};

@@ -10,4 +10,4 @@ export default interface IRecovery extends
 	name: string;
 	pin: string;
 	created: Date;
-}
+};

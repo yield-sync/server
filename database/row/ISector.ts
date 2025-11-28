@@ -5,4 +5,4 @@ export default interface ISector extends
 	Row
 {
 	sector: string;
-}
+};

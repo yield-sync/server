@@ -144,7 +144,7 @@ export default class TableStock extends
 		return stocks;
 	};
 
-	public getStock = async ({ cik = null, symbol = null }: GetStockParameters): Promise<IStock[]> =>
+	public getStock = async ({ cik = null, symbol = null, }: GetStockParameters): Promise<IStock[]> =>
 	{
 		if (cik)
 		{

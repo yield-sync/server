@@ -10,7 +10,9 @@ import logger from "../../util/logger";
 export default class StockCandleGeneratorMinute
 {
 	readonly MS_BASE_DELAY: number = 2000;
+
 	readonly MS_MAX_DELAY: number = 60000 * 5;
+
 	readonly LABEL: string = "[StockCandleGeneratorMinute]";
 
 
@@ -74,7 +76,8 @@ export default class StockCandleGeneratorMinute
 			{
 				let messages;
 
-				const blacklist: string[] = process.env.BLACK_LISTED_SYMBOLS?.split(',') ?? [];
+				const blacklist: string[] = process.env.BLACK_LISTED_SYMBOLS?.split(",") ?? [
+				];
 
 				try
 				{
@@ -181,7 +184,7 @@ export default class StockCandleGeneratorMinute
 				setTimeout(this.connectWebSocket, delay);
 			}
 		);
-	}
+	};
 
 
 	public async run(): Promise<void>

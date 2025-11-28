@@ -65,7 +65,7 @@ export default class TableStockEarnings extends
 				// Identifier
 				cik,
 				// Limit
-				limit
+				limit,
 			]
 		);
 

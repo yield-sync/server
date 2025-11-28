@@ -30,7 +30,7 @@ export const stockExchanges: string[] = [
 	"KRX",
 	"SGX",
 	"NSE",
-	"BSE"
+	"BSE",
 ];
 
 export const HTTPStatus = {

@@ -11,4 +11,4 @@ export default interface IVerification extends
 	name: string;
 	pin: string;
 	created: Date;
-}
+};

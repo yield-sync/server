@@ -90,6 +90,7 @@ export default class TableStockCandle60m extends
 
 		return candles;
 	};
+
 	/**
 	* @param symbol
 	*/
