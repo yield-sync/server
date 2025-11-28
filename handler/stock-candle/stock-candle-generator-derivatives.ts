@@ -12,6 +12,7 @@ import DatabaseStockCandle60m from "../../database/DatabaseStockCandle60m";
 import DatabaseStockCandle1440m from "../../database/DatabaseStockCandle1440m";
 
 
+const MS_15_MINUTES: number = 15 * 60 * 1000;
 const LABEL: string = "🔔 [StockCandleGeneratorDerivatives";
 
 
