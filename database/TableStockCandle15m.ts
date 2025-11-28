@@ -67,7 +67,7 @@ export default class TableStockCandle15m extends
 	* @param end
 	* @returns
 	*/
-	public getBySymbolStartEnd = async (symbol: string, start: number, end: number): Promise<any[]> =>
+	public selectBySymbolStartEnd = async (symbol: string, start: number, end: number): Promise<any[]> =>
 	{
 		const [
 			candles,
@@ -126,7 +126,7 @@ export default class TableStockCandle15m extends
 	};
 
 
-	public getStockCandle15mBySymbol = async (symbol: string): Promise<any[]> =>
+	public selectBySymbol = async (symbol: string): Promise<any[]> =>
 	{
 		let [
 			stocks,

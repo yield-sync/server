@@ -128,7 +128,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 					const tableStockCandle1m: TableStockCandle1m = new TableStockCandle1m(mySQLPool);
 					const tableStockCandle3m: TableStockCandle3m = new TableStockCandle3m(mySQLPool);
 
-					const candles = await tableStockCandle1m.getBySymbolStartEnd(symbol, start, end);
+					const candles = await tableStockCandle1m.selectBySymbolStartEnd(symbol, start, end);
 
 					if (candles.length === 0) continue;
 
@@ -154,7 +154,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 					const tableStockCandle1m: TableStockCandle1m = new TableStockCandle1m(mySQLPool);
 					const tableStockCandle5m: TableStockCandle5m = new TableStockCandle5m(mySQLPool);
 
-					const candles = await tableStockCandle1m.getBySymbolStartEnd(symbol, start, end);
+					const candles = await tableStockCandle1m.selectBySymbolStartEnd(symbol, start, end);
 
 					if (candles.length === 0) continue;
 
@@ -180,7 +180,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 					const tableStockCandle5m: TableStockCandle5m = new TableStockCandle5m(mySQLPool);
 					const tableStockCandle15m: TableStockCandle15m = new TableStockCandle15m(mySQLPool);
 
-					const candles = await tableStockCandle5m.getBySymbolStartEnd(symbol, start, end);
+					const candles = await tableStockCandle5m.selectBySymbolStartEnd(symbol, start, end);
 
 					if (candles.length === 0) continue;
 
@@ -206,7 +206,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 					const tableStockCandle15m: TableStockCandle15m = new TableStockCandle15m(mySQLPool);
 					const tableStockCandle60m: TableStockCandle60m = new TableStockCandle60m(mySQLPool);
 
-					const candles = await tableStockCandle15m.getBySymbolStartEnd(symbol, start, end);
+					const candles = await tableStockCandle15m.selectBySymbolStartEnd(symbol, start, end);
 
 					if (candles.length === 0) continue;
 
@@ -232,7 +232,7 @@ async function aggregateCandles(mySQLPool: mysql.Pool, relevantTime: Date, candl
 					const tableStockCandle60m: TableStockCandle60m = new TableStockCandle60m(mySQLPool);
 					const tableStockCandle1440m: TableStockCandle1440m = new TableStockCandle1440m(mySQLPool);
 
-					const candles = await tableStockCandle60m.getBySymbolStartEnd(symbol, start, end);
+					const candles = await tableStockCandle60m.selectBySymbolStartEnd(symbol, start, end);
 
 					if (candles.length === 0) continue;
 

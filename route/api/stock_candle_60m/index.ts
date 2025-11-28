@@ -28,7 +28,7 @@ export default (mySQLPool: mysql.Pool): express.Router =>
 				const { symbol, } = req.params;
 
 				res.status(HTTPStatus.OK).json({
-					candles: await tableStockCandle3m.getStockCandle60mBySymbol(sanitizeSymbolQuery(symbol))
+					candles: await tableStockCandle3m.selectBySymbol(sanitizeSymbolQuery(symbol))
 				});
 			}
 			catch (error: Error | any)
