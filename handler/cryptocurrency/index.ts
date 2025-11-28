@@ -11,126 +11,126 @@ const ONE_WEEK_IN_MS: number = ONE_WEEK_IN_MINUTES * 60 * 100;
 
 
 export default class Cryptocurrency extends
-    Handler
+	Handler
 {
-    private _tableCryptocurrency: TableCryptocurrency;
+	private _tableCryptocurrency: TableCryptocurrency;
 
-    private _tableQueryCryptocurrency: TableQueryCryptocurrency;
+	private _tableQueryCryptocurrency: TableQueryCryptocurrency;
 
-    public ERROR_STOCK_PROFILE_EXTERNALLY_NOT_FOUND: string = "⚠️ Nothing returned from external source for symbol";
-
-
-    constructor(mySQLPool: mysql.Pool)
-    {
-        super();
-
-        this._tableCryptocurrency = new TableCryptocurrency(mySQLPool);
-        this._tableQueryCryptocurrency = new TableQueryCryptocurrency(mySQLPool);
-    }
+	public ERROR_STOCK_PROFILE_EXTERNALLY_NOT_FOUND: string = "⚠️ Nothing returned from external source for symbol";
 
 
-    private async _getCryptocurrencyLikeQuery(query: string)
-    {
-        // Get from external source the crypto that fit the query
-        const cryptoResults: CoingeckoCoin[] = await extAPIDataProviderCryptocurrency.queryForCryptocurrency(query);
+	constructor(mySQLPool: mysql.Pool)
+	{
+		super();
 
-        // Add it to the database if it doesnt exist already
-        for (let i: number = 0; i < cryptoResults.length; i++)
-        {
-            let cryptocurrencyWithId = await this._tableCryptocurrency.getCryptocurrencyById(cryptoResults[i].id);
+		this._tableCryptocurrency = new TableCryptocurrency(mySQLPool);
+		this._tableQueryCryptocurrency = new TableQueryCryptocurrency(mySQLPool);
+	}
 
-            if (cryptocurrencyWithId.length == 0)
-            {
-                await this._tableCryptocurrency.createRow(
+
+	private async _getCryptocurrencyLikeQuery(query: string)
+	{
+		// Get from external source the crypto that fit the query
+		const cryptoResults: CoingeckoCoin[] = await extAPIDataProviderCryptocurrency.queryForCryptocurrency(query);
+
+		// Add it to the database if it doesnt exist already
+		for (let i: number = 0; i < cryptoResults.length; i++)
+		{
+			let cryptocurrencyWithId = await this._tableCryptocurrency.getCryptocurrencyById(cryptoResults[i].id);
+
+			if (cryptocurrencyWithId.length == 0)
+			{
+				await this._tableCryptocurrency.createRow(
                     {
-                        id: cryptoResults[i].id,
-                        name: cryptoResults[i].name,
-                        symbol: cryptoResults[i].symbol,
-                        sector: "Decentralized Protocol",
-                        industry: "Decentralized Protocol",
+                    	id: cryptoResults[i].id,
+                    	name: cryptoResults[i].name,
+                    	symbol: cryptoResults[i].symbol,
+                    	sector: "Decentralized Protocol",
+                    	industry: "Decentralized Protocol",
                     } as ICryptocurrency
-                );
-            }
-        }
-    }
+				);
+			}
+		}
+	}
 
 
-    public createNewAssetById = async (id: string): Promise<ICryptocurrency> =>
-    {
-        const dBAsset: ICryptocurrency[] = await this._tableCryptocurrency.getCryptocurrencyById(id);
+	public createNewAssetById = async (id: string): Promise<ICryptocurrency> =>
+	{
+		const dBAsset: ICryptocurrency[] = await this._tableCryptocurrency.getCryptocurrencyById(id);
 
-        if (dBAsset.length > 0)
-        {
-            throw new Error("Cryptocurrency already exists");
-        }
+		if (dBAsset.length > 0)
+		{
+			throw new Error("Cryptocurrency already exists");
+		}
 
-        const externalCryptocurrency: ICryptocurrency = await extAPIDataProviderCryptocurrency.getCryptocurrencyProfileById(id);
+		const externalCryptocurrency: ICryptocurrency = await extAPIDataProviderCryptocurrency.getCryptocurrencyProfileById(id);
 
-        if (!externalCryptocurrency)
-        {
-            throw new Error(this.ERROR_STOCK_PROFILE_EXTERNALLY_NOT_FOUND);
-        }
+		if (!externalCryptocurrency)
+		{
+			throw new Error(this.ERROR_STOCK_PROFILE_EXTERNALLY_NOT_FOUND);
+		}
 
-        await this._tableCryptocurrency.createRow(externalCryptocurrency);
+		await this._tableCryptocurrency.createRow(externalCryptocurrency);
 
-        return externalCryptocurrency;
-    };
+		return externalCryptocurrency;
+	};
 
-    public readCryptocurrencyById = async (id: string): Promise<ICryptocurrency> =>
-    {
-        const dBAsset: ICryptocurrency[] = await this._tableCryptocurrency.getCryptocurrencyById(id);
+	public readCryptocurrencyById = async (id: string): Promise<ICryptocurrency> =>
+	{
+		const dBAsset: ICryptocurrency[] = await this._tableCryptocurrency.getCryptocurrencyById(id);
 
-        if (dBAsset.length == 0)
-        {
-            throw new Error("Cryptocurrency not found");
-        }
+		if (dBAsset.length == 0)
+		{
+			throw new Error("Cryptocurrency not found");
+		}
 
-        return dBAsset[0];
-    };
+		return dBAsset[0];
+	};
 
-    public searchCryptocurrencyByLikeSymbol = async (query: string, utilizeExternalSource: boolean = false): Promise<{
+	public searchCryptocurrencyByLikeSymbol = async (query: string, utilizeExternalSource: boolean = false): Promise<{
         updatedDB: boolean,
         results: ICryptocurrency[]
     }> =>
-    {
-        let updateDBRequired: boolean = false;
+	{
+		let updateDBRequired: boolean = false;
 
-        if (utilizeExternalSource)
-        {
-            const now: number = (new Date()).getTime();
+		if (utilizeExternalSource)
+		{
+			const now: number = (new Date()).getTime();
 
-            const queryCrypto: IQueryCryptocurrency[] = await this._tableQueryCryptocurrency.getByQuery(query);
+			const queryCrypto: IQueryCryptocurrency[] = await this._tableQueryCryptocurrency.getByQuery(query);
 
-            if (queryCrypto.length > 0)
-            {
-                const lastRefresh: number = (new Date(queryCrypto[0].last_updated)).getTime();
+			if (queryCrypto.length > 0)
+			{
+				const lastRefresh: number = (new Date(queryCrypto[0].last_updated)).getTime();
 
-                const updatedOverAWeekAgo: boolean = now - lastRefresh >= ONE_WEEK_IN_MS;
+				const updatedOverAWeekAgo: boolean = now - lastRefresh >= ONE_WEEK_IN_MS;
 
-                if (updatedOverAWeekAgo)
-                {
-                    updateDBRequired = true;
-                }
-            }
-            else
-            {
-                await this._tableQueryCryptocurrency.createRow(query);
+				if (updatedOverAWeekAgo)
+				{
+					updateDBRequired = true;
+				}
+			}
+			else
+			{
+				await this._tableQueryCryptocurrency.createRow(query);
 
-                updateDBRequired = true;
-            }
+				updateDBRequired = true;
+			}
 
-            if (updateDBRequired)
-            {
-                await this._getCryptocurrencyLikeQuery(query);
+			if (updateDBRequired)
+			{
+				await this._getCryptocurrencyLikeQuery(query);
 
-                await this._tableQueryCryptocurrency.updatedNow(query);
-            }
-        }
+				await this._tableQueryCryptocurrency.updatedNow(query);
+			}
+		}
 
-        return {
-            updatedDB: updateDBRequired,
-            results: await this._tableCryptocurrency.getCryptocurrencyByLikeSymbol(query),
-        };
-    };
+		return {
+			updatedDB: updateDBRequired,
+			results: await this._tableCryptocurrency.getCryptocurrencyByLikeSymbol(query),
+		};
+	};
 }
 

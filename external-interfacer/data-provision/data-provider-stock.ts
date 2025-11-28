@@ -35,7 +35,7 @@ const getCikFromSymbol = async (symbol: string): Promise<string> =>
 	}
 
 	return polygonioTickerResults.data.results.cik;
-}
+};
 
 const getSymbolFromCik = async (cik: string): Promise<string> =>
 {
@@ -57,12 +57,12 @@ const getSymbolFromCik = async (cik: string): Promise<string> =>
 	}
 
 	return polygonioTickerResults.data.results[0].ticker.toUpperCase();
-}
+};
 
 
 export default
 {
-	getStockProfile: async ({ cik = null, symbol = null }: GetStockProfileParameters): Promise<IStock> =>
+	getStockProfile: async ({ cik = null, symbol = null, }: GetStockProfileParameters): Promise<IStock> =>
 	{
 		if (!cik && !symbol)
 		{
@@ -158,5 +158,5 @@ export default
 		{
 			throw new ExternalRequestException("[getStockFinancialsByCik] Error fetching from external API: " + error);
 		}
-	}
+	},
 };

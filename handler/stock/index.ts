@@ -22,9 +22,11 @@ export default class Stock extends
 	Handler
 {
 	readonly ONE_WEEK_IN_MS: number = 10080 * 60 * 1000;
+
 	readonly LABEL: string = "[StockHandler]";
 
 	private tableStock: TableStock;
+
 	private tableStockEarnings: TableStockEarnings;
 
 
@@ -46,7 +48,9 @@ export default class Stock extends
 	private refreshStock = async (cik: string): Promise<{ dBStockWithExSymbolFound: boolean }> =>
 	{
 		// Check if stock with CIK even exists
-		const query: IStock[] = await this.tableStock.getStock({ cik: cik });
+		const query: IStock[] = await this.tableStock.getStock({
+			cik: cik, 
+		});
 
 		if (!query || query.length == 0)
 		{
@@ -55,7 +59,7 @@ export default class Stock extends
 
 		// Get the stock profile from external source
 		let externalStock: IStock = await extAPIDataProviderStock.getStockProfile({
-			cik: cik
+			cik: cik,
 		});
 
 		if (!externalStock)
@@ -65,7 +69,7 @@ export default class Stock extends
 
 		// Could be possible that the symbol used to belong to another stock that no longer owns it
 		const internalStockWithExternalSymbol: IStock[] = await this.tableStock.getStock({
-			symbol: externalStock.symbol
+			symbol: externalStock.symbol,
 		});
 
 		/**
@@ -78,7 +82,7 @@ export default class Stock extends
 			await this.tableStock.markStockSymbolAsItsCik(internalStockWithExternalSymbol[0].cik);
 
 			const externallySearchedStock: IStock = await extAPIDataProviderStock.getStockProfile({
-				cik: internalStockWithExternalSymbol[0].cik
+				cik: internalStockWithExternalSymbol[0].cik,
 			});
 
 			if (externallySearchedStock)
@@ -118,14 +122,17 @@ export default class Stock extends
 			throw new Error("Invalid symbol provided");
 		}
 
-		const BLACK_LISTED_SYMBOLS = process.env.BLACK_LISTED_SYMBOLS?.split(',') ?? [];
+		const BLACK_LISTED_SYMBOLS = process.env.BLACK_LISTED_SYMBOLS?.split(",") ?? [
+		];
 
 		if (BLACK_LISTED_SYMBOLS.includes(symbol.toUpperCase()))
 		{
 			throw new Error(`${this.LABEL} Symbol ${symbol} is blacklisted`);
 		}
 
-		const dBAsset: IStock[] = await this.tableStock.getStock({ symbol: symbol });
+		const dBAsset: IStock[] = await this.tableStock.getStock({
+			symbol: symbol, 
+		});
 
 		if (dBAsset.length > 0)
 		{
@@ -133,7 +140,7 @@ export default class Stock extends
 		}
 
 		const stockFromExtAPI: IStock = await extAPIDataProviderStock.getStockProfile({
-			symbol: symbol
+			symbol: symbol,
 		});
 
 		if (!stockFromExtAPI)
@@ -158,11 +165,14 @@ export default class Stock extends
 		let response: StockReadByCik = {
 			refreshed: false,
 			stock: null,
-			stockEarnings: [],
+			stockEarnings: [
+			],
 			dBStockWithExSymbolFound: false,
 		};
 
-		const dBStocks: IStock[] = await this.tableStock.getStock({ cik: cik });
+		const dBStocks: IStock[] = await this.tableStock.getStock({
+			cik: cik, 
+		});
 
 		if (dBStocks.length == 0)
 		{
@@ -188,7 +198,9 @@ export default class Stock extends
 			};
 		}
 
-		response.stock = (await this.tableStock.getStock({ cik: cik }))[0];
+		response.stock = (await this.tableStock.getStock({
+			cik: cik, 
+		}))[0];
 
 		return response;
 	};
@@ -206,5 +218,5 @@ export default class Stock extends
 		}
 
 		return this.tableStock.getStockByLikeSymbol(sanitizeSymbolQuery(query));
-	}
+	};
 }

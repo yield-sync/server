@@ -36,7 +36,8 @@ type FetchedStockEarnings = {
 };
 
 
-class ExternalRequestError extends Error {}
+class ExternalRequestError extends Error 
+{}
 
 
 export default class StockEarnings extends
@@ -45,7 +46,9 @@ export default class StockEarnings extends
 	readonly LABEL: string = "[StockEarningsCollector]";
 
 	private mySQLPool: mysql.Pool;
+
 	private tableStock: TableStock;
+
 	private tableStockEarnings: TableStockEarnings;
 
 
@@ -66,28 +69,33 @@ export default class StockEarnings extends
 
 	private async insertEarningsRow(row: FetchedStockEarnings)
 	{
-		const BLACK_LISTED_SYMBOLS = process.env.BLACK_LISTED_SYMBOLS?.split(',') ?? [];
+		const BLACK_LISTED_SYMBOLS = process.env.BLACK_LISTED_SYMBOLS?.split(",") ?? [
+		];
 
 		if (BLACK_LISTED_SYMBOLS.includes(row.symbol.toUpperCase()))
 		{
 			throw new Error(`${this.LABEL} Symbol ${row.symbol} is blacklisted`);
 		}
 
-		let stock: IStock[] = await this.tableStock.getStock({ symbol: row.symbol });
+		let stock: IStock[] = await this.tableStock.getStock({
+			symbol: row.symbol, 
+		});
 
 		if (!stock.length)
 		{
 			logger.info(`${this.LABEL} Skipping: No stock found for symbol ${row.symbol}`);
 
 			const stockFromExtAPI: IStock = await extAPIDataProviderStock.getStockProfile({
-				symbol: row.symbol
+				symbol: row.symbol,
 			});
 
 			await this.tableStock.createRow(stockFromExtAPI);
 
 			logger.info(`${this.LABEL} Created stock row with symbol ${row.symbol} in the database`);
 
-			stock = await this.tableStock.getStock({ symbol: row.symbol });
+			stock = await this.tableStock.getStock({
+				symbol: row.symbol, 
+			});
 		}
 
 		const stockEarnings: CreateStockEarnings = {
@@ -159,7 +167,7 @@ export default class StockEarnings extends
 
 		const intervalMinutes = process.env.STOCK_EARNINGS_RECORDER_INTERVAL ? Number(
 			process.env.STOCK_EARNINGS_RECORDER_INTERVAL
-		) : 360
+		) : 360;
 
 		const intervalMs = intervalMinutes * 60 * 1000;
 
