@@ -9,9 +9,9 @@ import logger from "../../util/logger";
 
 export default class StockCandleGeneratorMinute
 {
-	readonly MS_BASE_DELAY: number = 2000;
+	readonly MS_BASE_DELAY: Milliseconds = 2000;
 
-	readonly MS_MAX_DELAY: number = 60000 * 5;
+	readonly MS_MAX_DELAY: Milliseconds = 60000 * 5;
 
 	readonly LABEL: string = "[StockCandleGeneratorMinute]";
 
@@ -187,7 +187,7 @@ export default class StockCandleGeneratorMinute
 	};
 
 
-	public async run(): Promise<void>
+	public async main(): Promise<void>
 	{
 		logger.info(`🟢 ${this.LABEL} Running`);
 

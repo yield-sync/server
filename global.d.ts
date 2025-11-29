@@ -15,12 +15,14 @@ import _IVerification from "./database/row/IVerification";
 
 declare global
 {
+	type Milliseconds = number;
+
 	// Wrapper Types
 	type FieldPacket = FieldPacket;
 
 	const ONE_WEEK_IN_MINUTES: number = 10080;
-	const ONE_WEEK_IN_MS: number = ONE_WEEK_IN_MINUTES * 60 * 100;
-	const MS_15_MINUTES: number = 15 * 60 * 1000;
+	const ONE_WEEK_IN_MS: Milliseconds = ONE_WEEK_IN_MINUTES * 60 * 100;
+	const MS_15_MINUTES: Milliseconds = 15 * 60 * 1000;
 
 	// Types
 	type Load = object;
@@ -40,9 +42,9 @@ declare global
 	interface IVerification extends _IVerification {}
 
 	// Classes
-	class ExternalRequestException extends Error 
+	class ExternalRequestException extends Error
 	{}
-	class InvalidParametersException extends Error 
+	class InvalidParametersException extends Error
 	{}
 
 	declare namespace Express {

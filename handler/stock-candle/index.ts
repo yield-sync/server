@@ -54,14 +54,14 @@ export default class StockCandleGenerator extends
 
 		logger.info(`🟢 ${this.LABEL} Running`);
 
-		new StockCandleGeneratorMinute(this.mySQLPool, this.delayedCandles).run().catch((err) =>
+		new StockCandleGeneratorMinute(this.mySQLPool, this.delayedCandles).main().catch((err) =>
 		{
 			throw new StockCandleGeneratorMinuteError(`❌ Error: ${err}`);
 		});
 
 		for (const interval of SUPPORTED_INTERVALS)
 		{
-			StockCandleGeneratorDerivatives(this.mySQLPool, interval, this.delayedCandles).catch((err) =>
+			new StockCandleGeneratorDerivatives(this.mySQLPool, interval, this.delayedCandles).main().catch((err) =>
 			{
 				throw new StockCandleGeneratorDerivativesError(`❌ Error (Derivative = ${interval}): ${err}`);
 			});
