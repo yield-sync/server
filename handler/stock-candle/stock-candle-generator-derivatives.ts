@@ -27,7 +27,7 @@ export default class StockCandleGeneratorDerivatives
 {
 	readonly LABEL: string = "🔔 [StockCandleGeneratorDerivatives]";
 
-	readonly MS_15_MINUTES: Milliseconds = 15 * 60 * 1000;
+	readonly MINUTES_15: Milliseconds = 15 * 60 * 1000;
 
 
 	private delayedCandles: boolean;
@@ -277,7 +277,7 @@ export default class StockCandleGeneratorDerivatives
 	*/
 	private async generate()
 	{
-		const relevantTime: Date = this.delayedCandles ? new Date(Date.now() - MS_15_MINUTES) : new Date();
+		const relevantTime: Date = this.delayedCandles ? new Date(Date.now() - this.MINUTES_15) : new Date();
 
 		await this.aggregateCandles(relevantTime);
 
@@ -303,7 +303,7 @@ export default class StockCandleGeneratorDerivatives
 	* @param relevantTime {Date}
 	* @returns number of milliseconds until the next boundary
 	*/
-	private computeMsUntilNextBoundary(relevantTime: Date): number
+	private computeMsUntilNextBoundary(relevantTime: Date = new Date()): number
 	{
 		const nowNY = DateTime.fromJSDate(relevantTime).setZone("America/New_York");
 
@@ -335,9 +335,7 @@ export default class StockCandleGeneratorDerivatives
 
 	public async main()
 	{
-		const delay: Milliseconds = this.computeMsUntilNextBoundary(new Date()) + (
-			this.delayedCandles ? this.MS_15_MINUTES : 0
-		);
+		const delay: Milliseconds = this.computeMsUntilNextBoundary() + (this.delayedCandles ? this.MINUTES_15 : 0);
 
 		const timeFromNow = new Date(Date.now() + delay).toLocaleTimeString(
 			"en-US",

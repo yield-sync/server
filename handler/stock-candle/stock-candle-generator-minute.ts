@@ -9,9 +9,9 @@ import logger from "../../util/logger";
 
 export default class StockCandleGeneratorMinute
 {
-	readonly MS_BASE_DELAY: Milliseconds = 2000;
+	readonly BASE_DELAY: Milliseconds = 2000;
 
-	readonly MS_MAX_DELAY: Milliseconds = 60000 * 5;
+	readonly MAX_DELAY: Milliseconds = 60000 * 5;
 
 	readonly LABEL: string = "[StockCandleGeneratorMinute]";
 
@@ -175,7 +175,7 @@ export default class StockCandleGeneratorMinute
 
 				this.reconnectAttempts++;
 
-				const delay = Math.min(this.MS_BASE_DELAY * 2 ** this.reconnectAttempts, this.MS_MAX_DELAY);
+				const delay = Math.min(this.BASE_DELAY * 2 ** this.reconnectAttempts, this.MAX_DELAY);
 
 				logger.info(
 					`⏳ ${this.LABEL} Reconnecting in ${(delay / 1000).toFixed(1)} seconds (attempt ${this.reconnectAttempts})..`

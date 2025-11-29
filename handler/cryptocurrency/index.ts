@@ -7,7 +7,7 @@ import TableQueryCryptocurrency from "../../database/TableQueryCryptocurrency";
 
 
 const ONE_WEEK_IN_MINUTES: number = 10080;
-const ONE_WEEK_IN_MS: number = ONE_WEEK_IN_MINUTES * 60 * 100;
+const ONE_WEEK: Milliseconds = ONE_WEEK_IN_MINUTES * 60 * 100;
 
 
 export default class Cryptocurrency extends
@@ -105,7 +105,7 @@ export default class Cryptocurrency extends
 			{
 				const lastRefresh: number = (new Date(queryCrypto[0].last_updated)).getTime();
 
-				const updatedOverAWeekAgo: boolean = now - lastRefresh >= ONE_WEEK_IN_MS;
+				const updatedOverAWeekAgo: boolean = now - lastRefresh >= ONE_WEEK;
 
 				if (updatedOverAWeekAgo)
 				{

@@ -16,13 +16,13 @@ import _IVerification from "./database/row/IVerification";
 declare global
 {
 	type Milliseconds = number;
+	type Seconds = number;
 
 	// Wrapper Types
 	type FieldPacket = FieldPacket;
 
-	const ONE_WEEK_IN_MINUTES: number = 10080;
-	const ONE_WEEK_IN_MS: Milliseconds = ONE_WEEK_IN_MINUTES * 60 * 100;
-	const MS_15_MINUTES: Milliseconds = 15 * 60 * 1000;
+	const ONE_WEEK_IN_MINUTES: Seconds = 10080;
+	const ONE_WEEK_IN: Milliseconds = ONE_WEEK_IN_MINUTES * 60 * 100;
 
 	// Types
 	type Load = object;

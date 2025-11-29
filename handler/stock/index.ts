@@ -21,7 +21,7 @@ type StockReadByCik = {
 export default class Stock extends
 	Handler
 {
-	readonly ONE_WEEK_IN_MS: number = 10080 * 60 * 1000;
+	readonly ONE_WEEK: Milliseconds = 10080 * 60 * 1000;
 
 	readonly LABEL: string = "[StockHandler]";
 
@@ -49,7 +49,7 @@ export default class Stock extends
 	{
 		// Check if stock with CIK even exists
 		const query: IStock[] = await this.tableStock.getStock({
-			cik: cik, 
+			cik: cik,
 		});
 
 		if (!query || query.length == 0)
@@ -131,7 +131,7 @@ export default class Stock extends
 		}
 
 		const dBAsset: IStock[] = await this.tableStock.getStock({
-			symbol: symbol, 
+			symbol: symbol,
 		});
 
 		if (dBAsset.length > 0)
@@ -171,7 +171,7 @@ export default class Stock extends
 		};
 
 		const dBStocks: IStock[] = await this.tableStock.getStock({
-			cik: cik, 
+			cik: cik,
 		});
 
 		if (dBStocks.length == 0)
@@ -185,7 +185,7 @@ export default class Stock extends
 
 		const now: number = (new Date()).getTime();
 
-		const refreshDue: boolean = now - lastRefresh >= this.ONE_WEEK_IN_MS;
+		const refreshDue: boolean = now - lastRefresh >= this.ONE_WEEK;
 
 		if (refreshDue)
 		{
@@ -199,7 +199,7 @@ export default class Stock extends
 		}
 
 		response.stock = (await this.tableStock.getStock({
-			cik: cik, 
+			cik: cik,
 		}))[0];
 
 		return response;
