@@ -120,6 +120,12 @@ export default class StockCandleGeneratorDerivatives
 
 			end = end1440.getTime();
 			start = start1440.getTime();
+
+			logger.info(
+			`${this.LABEL} 1440 candle interval ${new Date(start).toLocaleTimeString()} - ${
+				new Date(end).toLocaleTimeString()
+			}..`
+		);
 		}
 		else
 		{
