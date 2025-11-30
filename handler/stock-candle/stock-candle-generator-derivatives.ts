@@ -93,16 +93,16 @@ export default class StockCandleGeneratorDerivatives
 
 		function computeIntervalRelevantStartAndEnd(_relevantTime: Date): { start: number, end: number }
 		{
-			const candleIntervalMS = this.candleInterval * 60 * 1000;
+			const candleInterval: Milliseconds = this.candleInterval * 60 * 1000;
 
 			// choose the last completed interval relative to relevantTime
 			const t = _relevantTime.getTime();
 
 			// subtract 1ms so that exact boundary yields the previous interval
-			const end = Math.floor((t - 1) / candleIntervalMS) * candleIntervalMS;
+			const end = Math.floor((t - 1) / candleInterval) * candleInterval;
 
 			// start is one full interval before end
-			const start = end - candleIntervalMS;
+			const start = end - candleInterval;
 
 			return {
 				start, end,
