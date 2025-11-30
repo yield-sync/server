@@ -54,25 +54,6 @@ export default class StockCandleGeneratorDerivatives
 	*/
 	private async createCandles()
 	{
-		const computeIntervalRelevantStartAndEnd = (_relevantTime: Date): { start: number, end: number } =>
-		{
-			const _candleInterval: Milliseconds = this.candleInterval * 60 * 1000;
-
-			// choose the last completed interval relative to relevantTime
-			const t = _relevantTime.getTime();
-
-			// subtract 1ms so that exact boundary yields the previous interval
-			const end = Math.floor((t - 1) / _candleInterval) * _candleInterval;
-
-			// start is one full interval before end
-			const start = end - _candleInterval;
-
-			return {
-				start,
-				end,
-			};
-		}
-
 		const computeHOLCV = (candles: Candle[]): HOLCV =>
 		{
 			const open = candles[0].open;
@@ -118,16 +99,38 @@ export default class StockCandleGeneratorDerivatives
 			];
 		});
 
-		const relevantTime: Date =  new Date(Date.now() - (this.delayedCandles ? this.MINUTES_15 : 0));
+		const candleIntervalMS: Milliseconds = this.candleInterval * 60 * 1000;
 
-		const { start, end, }: { start: number, end: number } = computeIntervalRelevantStartAndEnd(relevantTime);
+		const relevantTime: Date = new Date(Date.now() - (this.delayedCandles ? this.MINUTES_15 : 0));
 
-		const startLocale: string = new Date(start).toLocaleTimeString();
+		let end: number;
+		let start: number;
 
-		const endLocale: string = new Date(end).toLocaleTimeString();
+		if (this.candleInterval === 1440)
+		{
+			let end1440 = new Date(relevantTime);
+
+			// today at midnight
+			end1440.setHours(0, 0, 0, 0);
+
+			// yesterday midnight
+			let start1440 = new Date(end1440.getTime() - 24 * 60 * 60 * 1000);
+
+			end = end1440.getTime();
+			start = start1440.getTime();
+		}
+		else
+		{
+			end = Math.floor(relevantTime.getTime() / candleIntervalMS) * candleIntervalMS;
+			start = end - candleIntervalMS;
+		}
 
 		logger.debug(
-			`${this.LABEL} [${this.candleInterval}m] Creating candle for interval ${startLocale} - ${endLocale}..`
+			`${this.LABEL} [${this.candleInterval}m] Creating candle for interval ${
+				new Date(start).toLocaleTimeString()
+			} - ${
+				new Date(end).toLocaleTimeString()
+			}..`
 		);
 
 		for (const row of symbols)
