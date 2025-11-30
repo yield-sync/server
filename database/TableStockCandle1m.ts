@@ -160,7 +160,7 @@ export default class TableStockCandle1m extends
 
 	public selectDistinctSymbolsFrom1mCandle = async (mySQLPool: mysql.Pool): Promise<string[]> =>
 	{
-		let symbols: string[];
+		let symbols: string[] = [];
 
 		const [
 			rows,
