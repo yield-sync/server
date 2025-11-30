@@ -25,16 +25,18 @@ type HOLCV = Candle;
 
 export default class StockCandleGeneratorDerivatives
 {
-	readonly LABEL: string = "🔔 [StockCandleGeneratorDerivatives]";
+	readonly LABEL: string = "💹 [StockCandleGeneratorDerivatives]";
 
 	readonly MINUTES_15: Milliseconds = 15 * 60 * 1000;
 
 
 	private delayedCandles: boolean;
+	private initialRun: boolean = true;
 
 	private mySQLPool: mysql.Pool;
 
 	private candleInterval: SupportedCandleInterval;
+	private tableStockCandle1m: TableStockCandle1m;
 
 
 	constructor(mySQLPool: mysql.Pool, candleInterval: SupportedCandleInterval, delayedCandles: boolean)
@@ -42,26 +44,36 @@ export default class StockCandleGeneratorDerivatives
 		this.mySQLPool = mySQLPool;
 		this.candleInterval = candleInterval;
 		this.delayedCandles = delayedCandles;
+
+		this.tableStockCandle1m = new TableStockCandle1m(this.mySQLPool)
 	}
 
 
 	/**
-	* @param relevantTime
+	* Aggregate Candles
 	*/
-	private async aggregateCandles(relevantTime: Date)
+	private async createCandles()
 	{
-		async function getDistinctSymbolsFrom1mCandle(): Promise<{ symbol: string }[]>
+		const computeIntervalRelevantStartAndEnd = (_relevantTime: Date): { start: number, end: number } =>
 		{
-			// Aggregate Xm candles into Xm candles for each symbol
-			const [
-				symbols,
-			]: any[
-			] = await this.mySQLPool.promise().query("SELECT DISTINCT symbol FROM stock_candle_1m;");
+			const _candleInterval: Milliseconds = this.candleInterval * 60 * 1000;
 
-			return symbols;
+			// choose the last completed interval relative to relevantTime
+			const t = _relevantTime.getTime();
+
+			// subtract 1ms so that exact boundary yields the previous interval
+			const end = Math.floor((t - 1) / _candleInterval) * _candleInterval;
+
+			// start is one full interval before end
+			const start = end - _candleInterval;
+
+			return {
+				start,
+				end,
+			};
 		}
 
-		function computeHOLCV(candles: Candle[]): HOLCV
+		const computeHOLCV = (candles: Candle[]): HOLCV =>
 		{
 			const open = candles[0].open;
 
@@ -91,30 +103,22 @@ export default class StockCandleGeneratorDerivatives
 			};
 		}
 
-		function computeIntervalRelevantStartAndEnd(_relevantTime: Date): { start: number, end: number }
-		{
-			const candleInterval: Milliseconds = this.candleInterval * 60 * 1000;
-
-			// choose the last completed interval relative to relevantTime
-			const t = _relevantTime.getTime();
-
-			// subtract 1ms so that exact boundary yields the previous interval
-			const end = Math.floor((t - 1) / candleInterval) * candleInterval;
-
-			// start is one full interval before end
-			const start = end - candleInterval;
-
-			return {
-				start, end,
-			};
-		}
-
 		if (!SUPPORTED_INTERVALS.includes(this.candleInterval))
 		{
 			logger.error(`${this.LABEL} Unsupported interval: ${this.candleInterval}`);
 
 			return;
 		}
+
+		const symbols = await this.tableStockCandle1m.selectDistinctSymbolsFrom1mCandle(this.mySQLPool).catch((err) =>
+		{
+			logger.error(this.LABEL, "error fetching symbols", err);
+
+			return [
+			];
+		});
+
+		const relevantTime: Date =  new Date(Date.now() - (this.delayedCandles ? this.MINUTES_15 : 0));
 
 		const { start, end, }: { start: number, end: number } = computeIntervalRelevantStartAndEnd(relevantTime);
 
@@ -123,16 +127,8 @@ export default class StockCandleGeneratorDerivatives
 		const endLocale: string = new Date(end).toLocaleTimeString();
 
 		logger.debug(
-			`${this.LABEL} Generating ${this.candleInterval} min candles for interval ${startLocale} - ${endLocale}..`
+			`${this.LABEL} [${this.candleInterval}m] Creating candle for interval ${startLocale} - ${endLocale}..`
 		);
-
-		const symbols = await getDistinctSymbolsFrom1mCandle().catch((err) =>
-		{
-			logger.error(this.LABEL, "error fetching symbols", err);
-
-			return [
-			];
-		});
 
 		for (const row of symbols)
 		{
@@ -142,10 +138,9 @@ export default class StockCandleGeneratorDerivatives
 			{
 				if (this.candleInterval == 3)
 				{
-					const tableStockCandle1m: TableStockCandle1m = new TableStockCandle1m(this.mySQLPool);
 					const tableStockCandle3m: TableStockCandle3m = new TableStockCandle3m(this.mySQLPool);
 
-					const candles = await tableStockCandle1m.selectBySymbolStartEnd(symbol, start, end);
+					const candles = await this.tableStockCandle1m.selectBySymbolStartEnd(symbol, start, end);
 
 					if (candles.length === 0) continue;
 
@@ -166,10 +161,9 @@ export default class StockCandleGeneratorDerivatives
 				}
 				else if (this.candleInterval == 5)
 				{
-					const tableStockCandle1m: TableStockCandle1m = new TableStockCandle1m(this.mySQLPool);
 					const tableStockCandle5m: TableStockCandle5m = new TableStockCandle5m(this.mySQLPool);
 
-					const candles = await tableStockCandle1m.selectBySymbolStartEnd(symbol, start, end);
+					const candles = await this.tableStockCandle1m.selectBySymbolStartEnd(symbol, start, end);
 
 					if (candles.length === 0) continue;
 
@@ -267,7 +261,7 @@ export default class StockCandleGeneratorDerivatives
 			}
 			catch (error)
 			{
-				logger.error(this.LABEL, `error for symbol ${row.symbol}`, error);
+				logger.error(`${this.LABEL} error for symbol ${row.symbol}: ${error}`);
 			}
 		}
 	}
@@ -275,69 +269,51 @@ export default class StockCandleGeneratorDerivatives
 	/**
 	* Generate the candles
 	*/
-	private async generate()
+	public async createCandlesRecursively()
 	{
-		const relevantTime: Date = this.delayedCandles ? new Date(Date.now() - this.MINUTES_15) : new Date();
-
-		await this.aggregateCandles(relevantTime);
-
-		const nextDelay = this.computeMsUntilNextBoundary(relevantTime);
-
-		const timeFromNow = new Date(Date.now() + nextDelay).toLocaleTimeString("en-US", {
-			timeZone: "America/New_York",
-		});
-
-		logger.debug(
-			`${this.LABEL} Next ${this.candleInterval} min candle at ${timeFromNow} (T-plus ${nextDelay / 1000} seconds)`
-		);
-
-		setTimeout(this.generate, nextDelay);
-	}
-
-
-	/**
-	* Compute milliseconds until next boundary for the given interval.
-	* For minute-based intervals this returns time until the next x-minute mark.
-	* For daily (1440) it returns time until midnight in America/New_York.
-	*
-	* @param relevantTime {Date}
-	* @returns number of milliseconds until the next boundary
-	*/
-	private computeMsUntilNextBoundary(relevantTime: Date = new Date()): number
-	{
-		const nowNY = DateTime.fromJSDate(relevantTime).setZone("America/New_York");
-
-		if (this.candleInterval === 1440)
+		/**
+		* Compute milliseconds until next boundary for the given interval.
+		* For minute-based intervals this returns time until the next x-minute mark.
+		* For daily (1440) it returns time until midnight in America/New_York.
+		*
+		* @returns number of milliseconds until the next boundary
+		*/
+		const computeMsUntilNextBoundary = (): number =>
 		{
-			const nextMidnight = nowNY.plus({
-				days: 1,
-			}).startOf("day");
+			const nowNY = DateTime.fromJSDate(new Date()).setZone("America/New_York");
 
-			return nextMidnight.toMillis() - nowNY.toMillis();
+			if (this.candleInterval === 1440)
+			{
+				const nextMidnight = nowNY.plus({
+					days: 1,
+				}).startOf("day");
+
+				return nextMidnight.toMillis() - nowNY.toMillis();
+			}
+
+			// Round down to the minute
+			const now = nowNY.set({
+				second: 0, millisecond: 0,
+			});
+
+			const remainder = now.minute % this.candleInterval;
+
+			const minutesToNext = remainder === 0 ? this.candleInterval : this.candleInterval - remainder;
+
+			const nextBoundary = now.plus({
+				minutes: minutesToNext,
+			});
+
+			return nextBoundary.toMillis() - nowNY.toMillis();
 		}
 
-		// Round down to the minute
-		const now = nowNY.set({
-			second: 0, millisecond: 0,
-		});
+		const delay: Milliseconds = computeMsUntilNextBoundary() + (
+			this.initialRun && this.delayedCandles ? this.MINUTES_15 : 0
+		);
 
-		const remainder = now.minute % this.candleInterval;
+		this.initialRun = false;
 
-		const minutesToNext = remainder === 0 ? this.candleInterval : this.candleInterval - remainder;
-
-		const nextBoundary = now.plus({
-			minutes: minutesToNext,
-		});
-
-		return nextBoundary.toMillis() - nowNY.toMillis();
-	}
-
-
-	public async main()
-	{
-		const delay: Milliseconds = this.computeMsUntilNextBoundary() + (this.delayedCandles ? this.MINUTES_15 : 0);
-
-		const timeFromNow = new Date(Date.now() + delay).toLocaleTimeString(
+		const timeAtEndOfDelay = new Date(Date.now() + delay).toLocaleTimeString(
 			"en-US",
 			{
 				timeZone: "America/New_York",
@@ -345,9 +321,13 @@ export default class StockCandleGeneratorDerivatives
 		);
 
 		logger.debug(
-			`${this.LABEL} Next ${this.candleInterval} min candle at ${timeFromNow} (T-plus ${delay / 1000} seconds)`
+			`${this.LABEL} [${this.candleInterval}m] Waiting to create candle at ${timeAtEndOfDelay} (T-plus ${delay / 1000}s)`
 		);
 
-		setTimeout(this.generate, delay);
+		await new Promise((resolve) => setTimeout(resolve, delay));
+
+		this.createCandles();
+
+		this.createCandlesRecursively();
 	}
 };

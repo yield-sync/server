@@ -124,8 +124,6 @@ export default class TableStockCandle1m extends
 		return candles;
 	};
 
-
-
 	public selectBySymbol = async (symbol: string): Promise<IStockCandle1m[]> =>
 	{
 		let [
@@ -158,5 +156,15 @@ export default class TableStockCandle1m extends
 		);
 
 		return stocks;
+	};
+
+	public selectDistinctSymbolsFrom1mCandle = async (mySQLPool: mysql.Pool): Promise<{ symbol: string }[]> =>
+	{
+		const [
+			symbols,
+		]: any[
+		] = await mySQLPool.promise().query("SELECT DISTINCT symbol FROM stock_candle_1m;");
+
+		return symbols;
 	};
 }

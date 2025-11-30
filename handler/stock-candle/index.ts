@@ -61,10 +61,13 @@ export default class StockCandleGenerator extends
 
 		for (const interval of SUPPORTED_INTERVALS)
 		{
-			new StockCandleGeneratorDerivatives(this.mySQLPool, interval, this.delayedCandles).main().catch((err) =>
-			{
-				throw new StockCandleGeneratorDerivativesError(`❌ Error (Derivative = ${interval}): ${err}`);
-			});
+			new StockCandleGeneratorDerivatives(this.mySQLPool, interval, this.delayedCandles).createCandlesRecursively(
+			).catch(
+				(err) =>
+				{
+					throw new StockCandleGeneratorDerivativesError(`❌ Error (Derivative = ${interval}): ${err}`);
+				}
+			);
 		}
 	}
 }
