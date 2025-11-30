@@ -91,13 +91,15 @@ export default class StockCandleGeneratorDerivatives
 			return;
 		}
 
-		const symbols = await this.tableStockCandle1m.selectDistinctSymbolsFrom1mCandle(this.mySQLPool).catch((err) =>
-		{
-			logger.error(this.LABEL, "error fetching symbols", err);
+		const symbols: string[] = await this.tableStockCandle1m.selectDistinctSymbolsFrom1mCandle(this.mySQLPool).catch(
+			(err) =>
+			{
+				logger.error(this.LABEL, "error fetching symbols", err);
 
-			return [
-			];
-		});
+				return [
+				];
+			}
+		);
 
 		const candleIntervalMS: Milliseconds = this.candleInterval * 60 * 1000;
 
@@ -133,10 +135,8 @@ export default class StockCandleGeneratorDerivatives
 			}..`
 		);
 
-		for (const row of symbols)
+		for (const symbol of symbols)
 		{
-			const symbol = row.symbol;
-
 			try
 			{
 				if (this.candleInterval == 3)
@@ -264,7 +264,7 @@ export default class StockCandleGeneratorDerivatives
 			}
 			catch (error)
 			{
-				logger.error(`${this.LABEL} error for symbol ${row.symbol}: ${error}`);
+				logger.error(`${this.LABEL} error for symbol ${symbol}: ${error}`);
 			}
 		}
 	}

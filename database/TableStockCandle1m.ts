@@ -158,12 +158,19 @@ export default class TableStockCandle1m extends
 		return stocks;
 	};
 
-	public selectDistinctSymbolsFrom1mCandle = async (mySQLPool: mysql.Pool): Promise<{ symbol: string }[]> =>
+	public selectDistinctSymbolsFrom1mCandle = async (mySQLPool: mysql.Pool): Promise<string[]> =>
 	{
+		let symbols: string[];
+
 		const [
-			symbols,
+			rows,
 		]: any[
 		] = await mySQLPool.promise().query("SELECT DISTINCT symbol FROM stock_candle_1m;");
+
+		for (let i = 0; i < rows.length; i++)
+		{
+			symbols.push(rows[i].symbol);
+		}
 
 		return symbols;
 	};
