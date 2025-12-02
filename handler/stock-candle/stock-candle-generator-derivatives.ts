@@ -28,6 +28,10 @@ export default class StockCandleGeneratorDerivatives
 	readonly LABEL: string = "💹 [StockCandleGeneratorDerivatives]";
 
 	readonly MINUTES_15: Milliseconds = 15 * 60 * 1000;
+	readonly HOURS_24: Milliseconds = 24 * 60 * 60 * 1000;
+	readonly SECONDS_1: Milliseconds = 1000;
+	readonly NYC_TIMEZONE_OFFSET: Milliseconds = 300 * 60000;
+
 
 
 	private delayedCandles: boolean;
@@ -110,22 +114,18 @@ export default class StockCandleGeneratorDerivatives
 
 		if (this.candleInterval === 1440)
 		{
-			let end1440 = new Date(relevantTime);
+			/**
+			* @dev Wait a second just in case we havent passed yesterdays midnight lol
+			*/
+			end = Math.floor(
+				(Date.now() - this.NYC_TIMEZONE_OFFSET) /  this.HOURS_24
+			) * this.HOURS_24 + this.NYC_TIMEZONE_OFFSET - this.HOURS_24;
 
-			// today at midnight
-			end1440.setHours(0, 0, 0, 0);
-
-			// yesterday midnight
-			let start1440 = new Date(end1440.getTime() - 24 * 60 * 60 * 1000);
-
-			end = end1440.getTime();
-			start = start1440.getTime();
+			start = end - this.HOURS_24;
 
 			logger.info(
-			`${this.LABEL} 1440 candle interval ${new Date(start).toLocaleTimeString()} - ${
-				new Date(end).toLocaleTimeString()
-			}..`
-		);
+				`${this.LABEL} 1440 candle interval ${new Date(start)} - ${new Date(end)} | (${start} - ${end})`
+			);
 		}
 		else
 		{
