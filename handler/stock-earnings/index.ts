@@ -154,6 +154,12 @@ export default class StockEarnings extends
 
 						return;
 					}
+					else if (err instanceof Error && err.message.startsWith("Duplicate entry"))
+					{
+						logger.error(`${this.LABEL} Error inserting earnings for ${row.symbol}: Duplicate entry`);
+
+						return;
+					}
 
 					logger.error(`${this.LABEL} Error inserting earnings for ${row.symbol}:`, err);
 				}
