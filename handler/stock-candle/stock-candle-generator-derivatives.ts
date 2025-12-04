@@ -119,7 +119,7 @@ export default class StockCandleGeneratorDerivatives
 
 			end = lastNYCMidnightEpoch;
 
-			start = end - this.HOURS_24;``
+			start = end - this.HOURS_24;
 
 			logger.info(
 				`${this.LABEL} 1440 candle interval ${new Date(start)} - ${new Date(end)} | (${start} - ${end})`
