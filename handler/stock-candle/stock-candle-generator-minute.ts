@@ -144,11 +144,7 @@ export default class StockCandleGeneratorMinute
 						}
 						catch (err)
 						{
-							logger.info(
-								`${this.LABEL} Error occured for symbol ${msg.sym} to see error enable debug logging`
-							);
-
-							logger.debug(`${this.LABEL} DB insert error:`, err);
+							logger.debug(`${this.LABEL} Error occured for symbol ${msg.sym} error:`, err);
 						}
 					}
 				}

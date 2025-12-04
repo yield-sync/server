@@ -29,7 +29,6 @@ export default class StockCandleGeneratorDerivatives
 
 	readonly MINUTES_15: Milliseconds = 15 * 60 * 1000;
 	readonly HOURS_24: Milliseconds = 24 * 60 * 60 * 1000;
-	readonly SECONDS_1: Milliseconds = 1000;
 	readonly NYC_TIMEZONE_OFFSET: Milliseconds = 300 * 60000;
 
 
@@ -114,14 +113,13 @@ export default class StockCandleGeneratorDerivatives
 
 		if (this.candleInterval === 1440)
 		{
-			/**
-			* @dev Wait a second just in case we havent passed yesterdays midnight lol
-			*/
-			end = Math.floor(
-				(Date.now() - this.NYC_TIMEZONE_OFFSET) /  this.HOURS_24
-			) * this.HOURS_24 + this.NYC_TIMEZONE_OFFSET - this.HOURS_24;
+			const lastNYCMidnightEpoch: number = DateTime.now().setZone("America/New_York").startOf("day").minus({
+				hours: 24
+			}).toMillis()
 
-			start = end - this.HOURS_24;
+			end = lastNYCMidnightEpoch;
+
+			start = end - this.HOURS_24;``
 
 			logger.info(
 				`${this.LABEL} 1440 candle interval ${new Date(start)} - ${new Date(end)} | (${start} - ${end})`
@@ -289,7 +287,7 @@ export default class StockCandleGeneratorDerivatives
 		*/
 		const computeMsUntilNextBoundary = (): number =>
 		{
-			const nowNY = DateTime.fromJSDate(new Date()).setZone("America/New_York");
+			const nowNY: DateTime = DateTime.fromJSDate(new Date()).setZone("America/New_York");
 
 			if (this.candleInterval === 1440)
 			{
@@ -301,8 +299,9 @@ export default class StockCandleGeneratorDerivatives
 			}
 
 			// Round down to the minute
-			const now = nowNY.set({
-				second: 0, millisecond: 0,
+			const now: DateTime = nowNY.set({
+				millisecond: 0,
+				second: 0,
 			});
 
 			const remainder = now.minute % this.candleInterval;
