@@ -114,8 +114,8 @@ export default class StockCandleGeneratorDerivatives
 		if (this.candleInterval === 1440)
 		{
 			const lastNYCMidnightEpoch: number = DateTime.now().setZone("America/New_York").startOf("day").minus({
-				hours: 24
-			}).toMillis()
+				days: 1
+			}).toUTC().toMillis();
 
 			end = lastNYCMidnightEpoch;
 
