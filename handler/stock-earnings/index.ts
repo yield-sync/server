@@ -36,7 +36,10 @@ type FetchedStockEarnings = {
 };
 
 
-class ExternalRequestError extends Error 
+class ExternalRequestError extends Error
+{}
+
+class BlackListedError extends Error
 {}
 
 
@@ -74,11 +77,11 @@ export default class StockEarnings extends
 
 		if (BLACK_LISTED_SYMBOLS.includes(row.symbol.toUpperCase()))
 		{
-			throw new Error(`${this.LABEL} Symbol ${row.symbol} is blacklisted`);
+			throw new BlackListedError(`${this.LABEL} Symbol ${row.symbol} is blacklisted`);
 		}
 
 		let stock: IStock[] = await this.tableStock.getStock({
-			symbol: row.symbol, 
+			symbol: row.symbol,
 		});
 
 		if (!stock.length)
@@ -94,7 +97,7 @@ export default class StockEarnings extends
 			logger.info(`${this.LABEL} Created stock row with symbol ${row.symbol} in the database`);
 
 			stock = await this.tableStock.getStock({
-				symbol: row.symbol, 
+				symbol: row.symbol,
 			});
 		}
 
@@ -145,6 +148,13 @@ export default class StockEarnings extends
 				}
 				catch (err)
 				{
+					if (err instanceof BlackListedError)
+					{
+						logger.debug(`${this.LABEL} Error inserting earnings for ${row.symbol}:`, err);
+
+						return;
+					}
+
 					logger.error(`${this.LABEL} Error inserting earnings for ${row.symbol}:`, err);
 				}
 			}
