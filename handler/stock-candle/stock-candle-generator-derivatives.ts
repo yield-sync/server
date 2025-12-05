@@ -268,7 +268,7 @@ export default class StockCandleGeneratorDerivatives
 			}
 			catch (error)
 			{
-				logger.error(`${this.LABEL} error for symbol ${symbol}: ${error}`);
+				logger.error(`${this.LABEL} ${this.candleInterval} error for symbol ${symbol}: ${error}`);
 			}
 		}
 	}
