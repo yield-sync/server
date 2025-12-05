@@ -28,7 +28,7 @@ export default class StockCandleGeneratorDerivatives
 	readonly LABEL: string = "💹 [StockCandleGeneratorDerivatives]";
 
 	readonly MINUTES_15: Milliseconds = 15 * 60 * 1000;
-	readonly HOURS_24: Milliseconds = 24 * 60 * 60 * 1000;
+	readonly DAYS_1: Milliseconds = 24 * 60 * 60 * 1000;
 	readonly NYC_TIMEZONE_OFFSET: Milliseconds = 300 * 60000;
 
 
@@ -104,30 +104,29 @@ export default class StockCandleGeneratorDerivatives
 			}
 		);
 
-		const candleIntervalMS: Milliseconds = this.candleInterval * 60 * 1000;
-
-		const relevantTime: Date = new Date(Date.now() - (this.delayedCandles ? this.MINUTES_15 : 0));
-
-		let end: number;
-		let start: number;
+		let end: Milliseconds;
+		let start: Milliseconds;
 
 		if (this.candleInterval === 1440)
 		{
-			const lastNYCMidnightEpoch: number = DateTime.now().setZone("America/New_York").startOf("day").minus({
+			const lastNYCMidnightEpoch: Milliseconds = DateTime.now().setZone("America/New_York").startOf("day").minus({
 				days: 1
 			}).toUTC().toMillis();
 
 			end = lastNYCMidnightEpoch;
 
-			start = end - this.HOURS_24;
+			start = end - this.DAYS_1;
 
-			logger.info(
-				`${this.LABEL} 1440 candle interval ${new Date(start)} - ${new Date(end)} | (${start} - ${end})`
-			);
+			logger.info(`${this.LABEL} 1440 candle interval: ${start} - ${end}`);
 		}
 		else
 		{
-			end = Math.floor(relevantTime.getTime() / candleIntervalMS) * candleIntervalMS;
+			const candleIntervalMS: Milliseconds = this.candleInterval * 60 * 1000;
+
+			end = Math.floor(
+				new Date(Date.now() - (this.delayedCandles ? this.MINUTES_15 : 0)).getTime() / candleIntervalMS
+			) * candleIntervalMS;
+
 			start = end - candleIntervalMS;
 		}
 
@@ -268,7 +267,7 @@ export default class StockCandleGeneratorDerivatives
 			}
 			catch (error)
 			{
-				logger.error(`${this.LABEL} ${this.candleInterval} error for symbol ${symbol}: ${error}`);
+				logger.error(`${this.LABEL}[${this.candleInterval}m] error for symbol ${symbol}: ${error}`);
 			}
 		}
 	}
