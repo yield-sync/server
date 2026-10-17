@@ -28,17 +28,19 @@ export default class StockCandleGeneratorDerivatives
 	readonly LABEL: string = "💹 [StockCandleGeneratorDerivatives]";
 
 	readonly MINUTES_15: Milliseconds = 15 * 60 * 1000;
+
 	readonly DAYS_1: Milliseconds = 24 * 60 * 60 * 1000;
+
 	readonly NYC_TIMEZONE_OFFSET: Milliseconds = 300 * 60000;
 
-
-
 	private delayedCandles: boolean;
+
 	private initialRun: boolean = true;
 
 	private mySQLPool: mysql.Pool;
 
 	private candleInterval: SupportedCandleInterval;
+
 	private tableStockCandle1m: TableStockCandle1m;
 
 
@@ -110,7 +112,7 @@ export default class StockCandleGeneratorDerivatives
 		if (this.candleInterval === 1440)
 		{
 			const lastNYCMidnightEpoch: Milliseconds = DateTime.now().setZone("America/New_York").startOf("day").minus({
-				days: 1
+				days: 1,
 			}).toUTC().toMillis();
 
 			end = lastNYCMidnightEpoch;
