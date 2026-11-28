@@ -40,7 +40,8 @@ export default
 			user: process.env.APP__DATABASE__USER,
 			password: process.env.APP__DATABASE__PASSWORD,
 			port: process.env.APP__DATABASE__PORT,
-			name: "yield_sync",
+			// Schema is owned by the database-initializer repo (yield_sync_v1)
+			name: process.env.APP__DATABASE__NAME || "yield_sync_v1",
 		},
 
 		candlesticks: {
