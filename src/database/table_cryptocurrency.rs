@@ -2,7 +2,6 @@ use chrono::NaiveDateTime;
 use serde::Serialize;
 use sqlx::{ FromRow, MySqlPool };
 
-use crate::database::table_asset::{ self, AssetType };
 
 
 /// "Decentralized Protocol" is an industry, not a sector, in the v1 reference data
@@ -62,7 +61,11 @@ pub async fn search(db: &MySqlPool, symbol_prefix: &str, limit: u32) -> Result<V
 }
 
 /**
-* Insert asset + cryptocurrency in one transaction (no orphaned asset if the second insert fails)
+* Create the asset and cryptocurrency rows in one transaction (stored procedure create_cryptocurrency, defined by
+* database-initializer). Any failure rolls both back and keeps its MySQL error, so duplicates still map to 409.
+* NULL sector / industry fall back to "Other" / "Decentralized Protocol" in the procedure. Returns the new asset id.
+*
+* @dev Must not run inside an open transaction: the procedure's START TRANSACTION would commit it.
 */
 pub async fn insert(
 	db: &MySqlPool,
@@ -73,26 +76,19 @@ pub async fn insert(
 	industry: Option<&str>,
 ) -> Result<i32, sqlx::Error>
 {
-	let mut transaction = db.begin().await?;
-
-	let asset_id: i32 = table_asset::insert(
-		&mut *transaction,
-		name,
-		AssetType::Cryptocurrency,
-		sector,
-		industry,
-		DEFAULT_CRYPTOCURRENCY_INDUSTRY,
-	).await?;
-
-	sqlx::query("INSERT INTO cryptocurrency (asset_id, coingecko_id, symbol) VALUES (?, ?, ?)").bind(asset_id).bind(
+	let (asset_id,): (i32,) = sqlx::query_as("CALL create_cryptocurrency(?, ?, ?, ?, ?)").bind(
 		coingecko_id
 	).bind(
 		symbol
-	).execute(
-		&mut *transaction
+	).bind(
+		name
+	).bind(
+		sector
+	).bind(
+		industry
+	).fetch_one(
+		db
 	).await?;
-
-	transaction.commit().await?;
 
 	Ok(asset_id)
 }

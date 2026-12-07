@@ -21,7 +21,6 @@ sqlx = { version = "0.7", default-features = false, features = [
 	"macros",
 	"mysql",
 	"runtime-tokio",
-	"runtime-tokio-rustls",
 	"rust_decimal",
 	"tls-rustls",
 ] }

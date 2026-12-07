@@ -36,13 +36,7 @@ struct CreateBody
 
 pub fn router() -> Router<AppState>
 {
-	Router::new().route(
-		"/",
-		axum::routing::post(create)
-	).route(
-		"/search",
-		get(search).post(search_external)
-	).route(
+	Router::new().route("/", axum::routing::post(create)).route("/search", get(search).post(search_external)).route(
 		"/:id",
 		get(read).delete(remove)
 	)

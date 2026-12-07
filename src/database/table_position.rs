@@ -47,25 +47,39 @@ pub async fn select_detail_by_portfolio(db: &MySqlPool, portfolio_id: i32) -> Re
 	sqlx::query_as::<_, PositionDetail>(
 		r#"
 			SELECT
-				id,
-				asset_id,
-				balance,
-				percent_allocation,
-				sector_override,
-				created,
-				asset_type,
-				name,
-				sector,
-				industry,
-				effective_sector,
-				cik,
-				price,
-				exchange,
-				coingecko_id,
-				symbol
-			FROM v_position_detail
-			WHERE portfolio_id = ?
-			ORDER BY percent_allocation DESC, id
+				p.id,
+				p.asset_id,
+				p.balance,
+				p.percent_allocation,
+				p.sector_override,
+				p.created,
+
+				a.type AS asset_type,
+				a.name,
+				a.sector,
+				a.industry,
+				COALESCE(p.sector_override, a.sector) AS effective_sector,
+
+				s.cik,
+				s.price_on_refresh AS price,
+				primary_ticker.exchange,
+
+				c.coingecko_id,
+
+				COALESCE(primary_ticker.ticker, c.symbol) AS symbol
+			FROM `position` p
+			JOIN asset a ON a.id = p.asset_id
+			LEFT JOIN security s ON s.asset_id = a.id
+			LEFT JOIN cryptocurrency c ON c.asset_id = a.id
+			LEFT JOIN LATERAL (
+				SELECT sxt.ticker, sxt.exchange
+				FROM security_exchange_ticker sxt
+				WHERE sxt.security_cik = s.cik
+				ORDER BY sxt.ticker, sxt.exchange
+				LIMIT 1
+			) primary_ticker ON TRUE
+			WHERE p.portfolio_id = ?
+			ORDER BY p.percent_allocation DESC, p.id
 		"#
 	).bind(
 		portfolio_id

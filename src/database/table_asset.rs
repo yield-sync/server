@@ -3,28 +3,6 @@ use sqlx::{ Executor, FromRow, MySql, MySqlPool };
 use crate::util::cik::cik_variants;
 
 
-pub const DEFAULT_SECTOR: &str = "Other";
-
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AssetType
-{
-	Cryptocurrency,
-}
-
-
-impl AssetType
-{
-	pub fn as_str(self) -> &'static str
-	{
-		match self
-		{
-			AssetType::Cryptocurrency => "cryptocurrency",
-		}
-	}
-}
-
-
 #[derive(Debug, FromRow)]
 pub struct SecurityKey
 {
@@ -32,52 +10,6 @@ pub struct SecurityKey
 }
 
 
-
-/**
-* Insert an asset. sector / industry are foreign keys, so values missing from the reference tables fall back to the
-* given defaults instead of failing the insert.
-*
-* Accepts any executor (the pool or a transaction).
-*/
-pub async fn insert<'e, E>(
-	executor: E,
-	name: &str,
-	asset_type: AssetType,
-	sector: Option<&str>,
-	industry: Option<&str>,
-	default_industry: &str,
-) -> Result<i32, sqlx::Error>
-where
-	E: Executor<'e, Database = MySql>,
-{
-	let result = sqlx::query(
-		r#"
-			INSERT INTO asset (name, type, sector, industry)
-			VALUES (
-				?,
-				?,
-				COALESCE((SELECT s.sector FROM sector s WHERE s.sector = ?), ?),
-				COALESCE((SELECT i.industry FROM industry i WHERE i.industry = ?), ?)
-			)
-		"#
-	).bind(
-		name
-	).bind(
-		asset_type.as_str()
-	).bind(
-		sector
-	).bind(
-		DEFAULT_SECTOR
-	).bind(
-		industry
-	).bind(
-		default_industry
-	).execute(
-		executor
-	).await?;
-
-	Ok(result.last_insert_id() as i32)
-}
 
 pub async fn delete(db: &MySqlPool, asset_id: i32) -> Result<bool, sqlx::Error>
 {
