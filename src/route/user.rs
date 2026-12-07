@@ -77,7 +77,16 @@ pub fn router(state: AppState) -> Router<AppState>
 		from_fn_with_state(state, rate_limit::email)
 	);
 
-	Router::new().route("/", get(profile)).route("/register", post(register)).route("/login", post(login)).route(
+	Router::new().route(
+		"/",
+		get(profile)
+	).route(
+		"/register",
+		post(register)
+	).route(
+		"/login",
+		post(login)
+	).route(
 		"/password",
 		put(update_password)
 	).route(
