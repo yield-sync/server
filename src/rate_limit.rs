@@ -92,7 +92,8 @@ pub fn client_ip(headers: &HeaderMap, peer: Option<SocketAddr>, trust_proxy: boo
 		}
 	}
 
-	peer.map(|p| p.ip())
+	// The listener is dual-stack, so IPv4 peers arrive as ::ffff:a.b.c.d; keep them as plain IPv4
+	peer.map(|p| p.ip().to_canonical())
 }
 
 fn too_many(retry_after: u64) -> Response

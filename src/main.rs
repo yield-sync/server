@@ -14,7 +14,7 @@ mod state;
 mod util;
 
 use std::error::Error;
-use std::net::SocketAddr;
+use std::net::{ Ipv6Addr, SocketAddr };
 use std::str::FromStr;
 use std::time::Duration;
 
@@ -112,7 +112,9 @@ async fn main() -> AppResult<()>
 
 	let state: AppState = AppState::new(pool.clone(), config)?;
 
-	let address: SocketAddr = SocketAddr::from(([0, 0, 0, 0], state.config.port));
+	// `::` is dual-stack on Linux: Railway's private network (*.railway.internal) can be IPv6-only, while public traffic
+	// arrives over IPv4
+	let address: SocketAddr = SocketAddr::from((Ipv6Addr::UNSPECIFIED, state.config.port));
 
 	let listener: TcpListener = TcpListener::bind(address).await?;
 
