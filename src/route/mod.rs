@@ -1,0 +1,86 @@
+pub mod cryptocurrency;
+pub mod portfolio;
+pub mod stock;
+pub mod user;
+
+use std::path::Path;
+
+use axum::extract::State;
+use axum::http::Uri;
+use axum::middleware::from_fn_with_state;
+use axum::response::IntoResponse;
+use axum::routing::get;
+use axum::{ Json, Router };
+use chrono::Utc;
+use serde_json::{ json, Value };
+use tower_http::cors::CorsLayer;
+use tower_http::services::{ ServeDir, ServeFile };
+
+use crate::database::table_sector;
+use crate::error::{ ApiError, ApiResult };
+use crate::rate_limit;
+use crate::state::AppState;
+use crate::log_info;
+
+
+/// GET /api
+async fn status() -> Json<Value>
+{
+	Json(json!({ "name": "yield_sync_server", "version": env!("CARGO_PKG_VERSION"), "timestamp": Utc::now() }))
+}
+
+/// GET /api/sector
+async fn sectors(State(state): State<AppState>) -> ApiResult<Json<Vec<String>>>
+{
+	Ok(Json(table_sector::select_all(&state.db).await?))
+}
+
+async fn api_not_found(uri: Uri) -> impl IntoResponse
+{
+	ApiError::not_found(format!("Route not found: {}", uri.path()))
+}
+
+
+pub fn router(state: AppState) -> Router
+{
+	let api: Router<AppState> = Router::new().route(
+		"/",
+		get(status)
+	).route(
+		"/sector",
+		get(sectors)
+	).nest(
+		"/user",
+		user::router(state.clone())
+	).nest(
+		"/portfolio",
+		portfolio::router()
+	).nest(
+		"/stock",
+		stock::router()
+	).nest(
+		"/cryptocurrency",
+		cryptocurrency::router()
+	).fallback(
+		api_not_found
+	);
+
+	let mut app: Router<AppState> = Router::new().nest("/api", api);
+
+	// Serve the frontend build (SPA: unknown paths fall back to index.html) when it is present
+	let frontend: &Path = Path::new(&state.config.frontend_dir);
+	let index = frontend.join("index.html");
+
+	if index.is_file()
+	{
+		log_info!("Serving frontend from {}", frontend.display());
+
+		app = app.fallback_service(ServeDir::new(frontend).fallback(ServeFile::new(index)));
+	}
+	else
+	{
+		app = app.fallback(api_not_found);
+	}
+
+	app.layer(from_fn_with_state(state.clone(), rate_limit::global)).layer(CorsLayer::permissive()).with_state(state)
+}

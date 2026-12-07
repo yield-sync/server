@@ -1,91 +1,49 @@
 # Yield Sync Server
 
-## Automated Testing
-Run the following to run automated tests.
+Rust API server for Yield Sync (axum + sqlx on MySQL). It replaces the TypeScript server and works on the
+`yield_sync_v1` schema.
+
+- **database-initializer** builds the schema. This server never creates tables.
+- **database-security-synchronizer** fills securities, tickers and filings from the SEC.
+- **candle-generator** (separate repo) stores Massive minute candles and builds the 3m/5m/15m/60m/daily rollups, only
+  for securities already in the database.
+- **This server** handles users and portfolios and serves the data the other services write. It runs no background
+  jobs, calls no market-data providers and never creates securities or candles.
+
+See [API.md](API.md) for the endpoints and the migration table from the TypeScript routes.
+
+## Run
 
 ```shell
-npm run test
+cp .env.example .env    # then fill it in
+cargo run --release
 ```
 
-This is great to keep a record of what all the current functions (or should be).
+At startup the server checks that the database has the v1 tables and exits with a clear error if it is pointed at the
+old `yield_sync` database.
 
-## ENV
-SERVER__DATABASE__HOST=
-SERVER__DATABASE__USER=
-SERVER__DATABASE__PASSWORD=
+Docker:
 
-## Initialize MySQL Database
 ```shell
-npm run initializedb
+docker build -t yield-sync-server .
+docker run --env-file .env -p 5000:5000 yield-sync-server
 ```
 
-# For Developers
+## Tests
 
-## Logic Flow
+```shell
+cargo test                                   # unit tests
+```
 
-CLIENT → HANDLER → SERVICE → DATABASE
+Database-backed tests and the end-to-end smoke test need a fresh `yield_sync_v1` built by database-initializer, loaded
+with the test data:
 
-### HANDLER
+```shell
+mysql yield_sync_v1 < tests/integration/seed.sql
+TEST_DATABASE_URL=mysql://root:password@127.0.0.1:3306/yield_sync_v1 cargo test -- --ignored --test-threads=1
 
-A handler is the part of the system that deals with incoming requests.
+# reload the seed, start the server with ENABLE_USER_CREATION=true, then:
+BASE_URL=http://127.0.0.1:5000 python3 tests/integration/smoke_test.py
+```
 
-Think: “What do I do when a request arrives?”
-
-#### Handler Function
-
-* Is tied to I/O or routing
-* Parses the request (HTTP, RPC, message queue, websocket, etc.)\
-* Validates parameters
-* Calls internal business logic (usually a service)
-* Returns a response
-
-##### Examples:
-
-1) Express.js route handler
-2) FastAPI endpoint function
-3) AWS Lambda invocation handler
-4) Gin/Golang HTTP handler
-5) gRPC handler (server-side method)
-
-#### What Handlers Do NOT Do
-
-1) ❌ contain business rules
-2) ❌ talk to the database directly (ideally)
-3) ❌ implement domain logic
-
-The handler’s job is request in → call service → response out.
-
-### SERVICE
-
-A service holds the system’s business logic. It is the functional brain of the application.
-
-Think: “What should the system actually do?”
-
-#### Service Function
-
-Contains domain logic
-
-Performs operations independent of transport (HTTP/REST/CLI/etc.)
-
-Talks to repositories or databases
-
-Enforces business rules
-
-##### Examples:
-
-`UserService.createUser()`
-
-`OrderService.calculateCartTotal()`
-
-`WalletService.transferTokens()`
-
-`AuthService.verifyPassword()`
-
-Services are pure application logic and can be used by:
-
-1) HTTP handlers
-2) CLI tools
-3) Batch jobs
-4) Schedulers
-5) WebSockets
-6) Unit tests
+Both modify data, so reload `seed.sql` before each run.
