@@ -24,9 +24,16 @@ use crate::log_info;
 
 
 /// GET /api
-async fn status() -> Json<Value>
+async fn status(State(state): State<AppState>) -> Json<Value>
 {
-	Json(json!({ "name": "yield_sync_server", "version": env!("CARGO_PKG_VERSION"), "timestamp": Utc::now() }))
+	Json(
+		json!({
+			"name": "yield_sync_server",
+			"version": env!("CARGO_PKG_VERSION"),
+			"timestamp": Utc::now(),
+			"user_creation_enabled": state.config.enable_user_creation,
+		})
+	)
 }
 
 /// GET /api/sector

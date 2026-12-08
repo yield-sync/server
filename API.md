@@ -31,7 +31,8 @@ Rate limits per IP: 500 requests / 15 minutes overall; 5 / 2 hours on the two em
 
 ## Status
 
-`GET /api` → `{ "name", "version", "timestamp" }`
+`GET /api` → `{ "name", "version", "timestamp", "user_creation_enabled" }`. `user_creation_enabled` mirrors
+`ENABLE_USER_CREATION`, so clients can hide sign-up when it is off.
 
 `GET /api/sector` → `["Basic Materials", "Cash", ...]`
 
