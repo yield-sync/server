@@ -39,6 +39,12 @@ async fn reads_seeded_data()
 	let aapl = table_stock::select_by_cik(&db, "0000320193").await.unwrap().unwrap();
 
 	assert_eq!((aapl.cik.as_str(), aapl.symbol.as_deref()), ("320193", Some("AAPL")));
+	assert_eq!((aapl.sic.as_deref(), aapl.website.as_deref()), (Some("3571"), Some("apple.com")));
+
+	// A security without a security_profile row still loads, with its profile fields null
+	let berkshire = table_stock::select_by_cik(&db, "1067983").await.unwrap().unwrap();
+
+	assert_eq!((berkshire.sic, berkshire.website), (None, None));
 
 	// Candles come back oldest first, newest `limit` kept
 	let candles = table_asset_candle::select_recent(&db, aapl.asset_id, 1, 2).await.unwrap();
