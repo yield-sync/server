@@ -1,8 +1,9 @@
 # What this service owns
 
-server owns the `user`, `user_recovery` and `user_verification` tables in the shared yield_sync_v1 database. They were
-created by the retired database-initializer; server doesn't create or migrate them yet. It reads tables other services
-own (assets, securities, candles, portfolios, cryptocurrencies) and never changes their shape.
+server owns the `user`, `user_recovery` and `user_verification` tables in the shared yield_sync_v1 database. It creates
+them on start; change them only by adding a new numbered migration in `src/database/database_schema.rs` (recorded in
+`server_schema_migration`), never by editing a deployed one. It reads tables other services own (assets, securities,
+candles, portfolios, cryptocurrencies) and never changes their shape.
 
 # Yield Sync services
 

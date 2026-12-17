@@ -19,9 +19,10 @@ tables, listed here. It can read the others, but never changes them.
 
 The code that actually creates each service's tables is its migrations file.
 
-- **database-initializer** builds the schema. This server never creates tables.
-- **database-security-synchronizer** fills securities, tickers and filings from the SEC.
-- **candle-generator** (separate repo) stores Massive minute candles and builds the 3m/5m/15m/60m/daily rollups, only
+- **This server** creates its own `user`, `user_recovery` and `user_verification` tables on start (migrations in
+  `src/database/database_schema.rs`, recorded in `server_schema_migration`). It never creates other services' tables.
+- **service-security** fills securities, tickers and filings from the SEC.
+- **service-candle** stores Massive minute candles and builds the 3m/5m/15m/60m/daily rollups, only
   for securities already in the database.
 - **This server** handles users and portfolios and serves the data the other services write. It runs no background
   jobs, calls no market-data providers and never creates securities or candles.
@@ -51,8 +52,8 @@ docker run --env-file .env -p 5000:5000 yield-sync-server
 cargo test                                   # unit tests
 ```
 
-Database-backed tests and the end-to-end smoke test need a fresh `yield_sync_v1` built by database-initializer, loaded
-with the test data:
+Database-backed tests and the end-to-end smoke test need a fresh `yield_sync_v1` that every service has set up (start
+each once, in deploy order), loaded with the test data:
 
 ```shell
 mysql yield_sync_v1 < tests/integration/seed.sql
