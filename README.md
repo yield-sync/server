@@ -3,6 +3,22 @@
 Rust API server for Yield Sync (axum + sqlx on MySQL). It replaces the TypeScript server and works on the
 `yield_sync_v1` schema.
 
+## Who owns which tables
+
+Every Yield Sync service shares one MySQL 8 database (`yield_sync_v1`). Each service creates and changes only its own
+tables, listed here. It can read the others, but never changes them.
+
+| Service | Owns |
+|---|---|
+| server | `user`, `user_recovery`, `user_verification` |
+| service-asset | `asset`, `sector`, `industry` |
+| service-security | `security`, `security_profile`, `security_exchange_ticker`, `security_estimated_earnings_and_revenue`, `filing`, the `filing_*` tables, `sec_filing_info`, `sec_submission_file_hash`, and the `v_asset_security`, `v_security_*` and `v_stock` views |
+| service-cryptocurrency | `cryptocurrency`, `cryptocurrency_platform`, `query_cryptocurrency`, the `v_asset_cryptocurrency` view and the `create_cryptocurrency` procedure |
+| service-portfolio | `portfolio`, `portfolio_allocation_sector`, `position`, its triggers and the `v_position_detail` view |
+| service-candle | `asset_candle` and the `v_candle_*` views |
+
+The code that actually creates each service's tables is its migrations file.
+
 - **database-initializer** builds the schema. This server never creates tables.
 - **database-security-synchronizer** fills securities, tickers and filings from the SEC.
 - **candle-generator** (separate repo) stores Massive minute candles and builds the 3m/5m/15m/60m/daily rollups, only
