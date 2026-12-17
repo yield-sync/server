@@ -180,14 +180,16 @@ pub async fn select_by_cik(db: &MySqlPool, normalized_cik: &str) -> Result<Optio
 		r#"
 			SELECT
 				a.id AS asset_id, s.cik, a.name, a.sector, a.industry, a.updated_at,
-				s.sic, s.ein, s.entity_type, s.ipo_date, s.ceo, s.full_time_employees, s.website, s.phone,
-				s.description,
-				s.business_street1, s.business_street2, s.business_city, s.business_state, s.business_country,
-				s.business_zip,
-				s.mailing_street1, s.mailing_street2, s.mailing_city, s.mailing_state, s.mailing_country, s.mailing_zip,
+				sp.sic, sp.ein, sp.entity_type, s.ipo_date, s.ceo, s.full_time_employees, sp.website, sp.phone,
+				sp.description,
+				sp.business_street1, sp.business_street2, sp.business_city, sp.business_state, sp.business_country,
+				sp.business_zip,
+				sp.mailing_street1, sp.mailing_street2, sp.mailing_city, sp.mailing_state, sp.mailing_country,
+				sp.mailing_zip,
 				s.price_on_refresh
 			FROM security s
 			JOIN asset a ON a.id = s.asset_id
+			LEFT JOIN security_profile sp ON sp.security_cik = s.cik
 			WHERE s.cik IN (?, ?)
 			LIMIT 1
 		"#

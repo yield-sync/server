@@ -5,8 +5,9 @@ SET time_zone = '+00:00';
 
 -- Security created the way the synchronizer does it (sector/industry "Other", unpadded CIK)
 INSERT INTO asset (id, industry, sector, name, type) VALUES (1, 'Other', 'Other', 'Apple Inc.', 'security');
-INSERT INTO security (asset_id, cik, sic, entity_type, business_street1, business_city, business_state, business_zip, business_country, phone, website, description)
-VALUES (1, '320193', '3571', 'operating', 'One Apple Park Way', 'Cupertino', 'CA', '95014', 'US', '408-996-1010', 'apple.com', 'Phones');
+INSERT INTO security (asset_id, cik) VALUES (1, '320193');
+INSERT INTO security_profile (security_cik, sic, entity_type, business_street1, business_city, business_state, business_zip, business_country, phone, website, description)
+VALUES ('320193', '3571', 'operating', 'One Apple Park Way', 'Cupertino', 'CA', '95014', 'US', '408-996-1010', 'apple.com', 'Phones');
 INSERT INTO security_exchange_ticker (security_cik, exchange, ticker) VALUES ('320193', 'Nasdaq', 'AAPL');
 
 -- Class shares: two tickers, SEC dash format
