@@ -2,7 +2,7 @@
 """
 End-to-end checks against a running server and a database loaded with tests/integration/seed.sql.
 
-	BASE_URL=http://127.0.0.1:5000 python3 tests/integration/smoke_test.py
+	BASE_URL=http://127.0.0.1:8080 python3 tests/integration/smoke_test.py
 
 The server must run with ENABLE_USER_CREATION=true, and service-portfolio must be running with the server's
 APP__SERVICE_PORTFOLIO__URL/KEY pointing at it (the portfolio checks go through it). Standard library only.
@@ -15,7 +15,7 @@ import urllib.parse
 import urllib.request
 
 
-BASE = os.environ.get("BASE_URL", "http://127.0.0.1:5000").rstrip("/") + "/api"
+BASE = os.environ.get("BASE_URL", "http://127.0.0.1:8080").rstrip("/") + "/api"
 PASSWORD = "Password123!"
 failures = []
 
