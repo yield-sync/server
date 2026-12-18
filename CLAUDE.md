@@ -1,7 +1,7 @@
 # What this service owns
 
 server owns the `user`, `user_recovery` and `user_verification` tables in the shared yield_sync_v1 database. It creates
-them on start; change them only by adding a new numbered migration in `src/database/database_schema.rs` (recorded in
+them on start; change them only by adding a new numbered migration in `src/database_schema/migration.rs` (recorded in
 `server_schema_migration`), never by editing a deployed one. It reads tables other services own (assets, securities,
 candles, cryptocurrencies) and never changes their shape. It has no portfolio code: `src/route/portfolio.rs` only
 forwards those requests to service-portfolio.
