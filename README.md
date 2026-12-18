@@ -46,7 +46,7 @@ Docker:
 
 ```shell
 docker build -t yield-sync-server .
-docker run --env-file .env -p 5000:5000 yield-sync-server
+docker run --env-file .env -p 8080:8080 yield-sync-server
 ```
 
 ## Tests
@@ -64,7 +64,7 @@ TEST_DATABASE_URL=mysql://root:password@127.0.0.1:3306/yield_sync_v1 cargo test 
 
 # reload the seed, start service-portfolio, start the server with ENABLE_USER_CREATION=true and the
 # APP__SERVICE_PORTFOLIO__URL/KEY pointing at it, then:
-BASE_URL=http://127.0.0.1:5000 python3 tests/integration/smoke_test.py
+BASE_URL=http://127.0.0.1:8080 python3 tests/integration/smoke_test.py
 ```
 
 Both modify data, so reload `seed.sql` before each run.
