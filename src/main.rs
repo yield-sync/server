@@ -25,21 +25,21 @@ use tokio::net::TcpListener;
 use tokio::signal::unix::{ signal, SignalKind };
 
 use crate::config::Config;
+use crate::database::database_schema;
 use crate::state::AppState;
 
 type AppResult<T> = Result<T, Box<dyn Error>>;
 
 
-/// Tables this server needs. Missing tables usually mean the URL points at the old yield_sync (v0) database.
-const REQUIRED_TABLES: [&str; 8] = [
+/// Tables other services own that this server reads. Missing tables mean those services haven't run yet, or the URL
+/// points at the old yield_sync (v0) database.
+const REQUIRED_TABLES: [&str; 6] = [
 	"asset",
 	"asset_candle",
 	"cryptocurrency",
 	"position",
 	"security",
 	"security_exchange_ticker",
-	"user_recovery",
-	"user_verification",
 ];
 
 
@@ -57,6 +57,8 @@ async fn connect(config: &Config) -> AppResult<MySqlPool>
 	).connect_with(
 		options
 	).await?;
+
+	database_schema::prepare(&pool).await?;
 
 	let found: Vec<(String,)> = sqlx::query_as(
 		"SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()"
