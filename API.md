@@ -102,7 +102,7 @@ All routes need a user token.
 | GET | `/stock/search?q=AAP&limit=25` | `[{ asset_id, cik, name, sector, industry, symbol, exchange }]`. Prefix match on ticker, exact match first, one row per ticker |
 | GET | `/stock/:cik` | `{ stock, earnings }` |
 | GET | `/stock/symbol/:symbol` | Same as above, by ticker |
-| GET | `/stock/:cik/candles?timeframe=1&limit=600` | `{ asset_id, timeframe, candles: [{ open, close, high, low, volume, start, end, unix_ms_start, unix_ms_end }] }`, oldest first. Timeframes: 1, 3, 5, 15, 60, 1440 |
+| GET | `/stock/:cik/candles?timeframe=1&limit=600` | `{ asset_id, timeframe, candles: [{ open, close, high, low, volume, start, end, unix_ms_start, unix_ms_end }] }`, oldest first. Timeframes: 1, 3, 5, 15, 60, 1440. Served by service-candle (503 if it or service-asset is down) |
 
 `stock`:
 

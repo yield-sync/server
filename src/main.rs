@@ -33,9 +33,8 @@ type AppResult<T> = Result<T, Box<dyn Error>>;
 
 /// Tables other services own that this server reads. Missing tables mean those services haven't run yet, or the URL
 /// points at the old yield_sync (v0) database.
-const REQUIRED_TABLES: [&str; 6] = [
+const REQUIRED_TABLES: [&str; 5] = [
 	"asset",
-	"asset_candle",
 	"cryptocurrency",
 	"position",
 	"security",

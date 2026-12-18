@@ -4,8 +4,9 @@ End-to-end checks against a running server and a database loaded with tests/inte
 
 	BASE_URL=http://127.0.0.1:8080 python3 tests/integration/smoke_test.py
 
-The server must run with ENABLE_USER_CREATION=true, and service-portfolio must be running with the server's
-APP__SERVICE_PORTFOLIO__URL/KEY pointing at it (the portfolio checks go through it). Standard library only.
+The server must run with ENABLE_USER_CREATION=true. service-asset, service-candle and service-portfolio must be running,
+with the server's APP__SERVICE_ASSET__*, APP__SERVICE_CANDLE__* and APP__SERVICE_PORTFOLIO__* pointing at them (the
+candle and portfolio checks go through them). Standard library only.
 """
 import json
 import os

@@ -1,5 +1,4 @@
 pub mod table_asset;
-pub mod table_asset_candle;
 pub mod table_cryptocurrency;
 pub mod table_earnings;
 pub mod table_query_cryptocurrency;

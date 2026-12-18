@@ -11,7 +11,7 @@ use rust_decimal::Decimal;
 use sqlx::mysql::{ MySqlConnectOptions, MySqlPoolOptions };
 use sqlx::MySqlPool;
 
-use crate::database::{ table_asset_candle, table_cryptocurrency, table_earnings, table_stock };
+use crate::database::{ table_cryptocurrency, table_earnings, table_stock };
 
 
 async fn pool() -> MySqlPool
@@ -45,13 +45,6 @@ async fn reads_seeded_data()
 	let berkshire = table_stock::select_by_cik(&db, "1067983").await.unwrap().unwrap();
 
 	assert_eq!((berkshire.sic, berkshire.website), (None, None));
-
-	// Candles come back oldest first, newest `limit` kept
-	let candles = table_asset_candle::select_recent(&db, aapl.asset_id, 1, 2).await.unwrap();
-
-	let starts: Vec<i64> = candles.iter().map(|c| c.unix_ms_start).collect();
-
-	assert_eq!(starts, vec![1_764_000_060_000, 1_764_000_120_000]);
 
 	// Estimates merged with SEC actuals, newest first
 	let earnings = table_earnings::select_by_cik(&db, "320193", 8).await.unwrap();
