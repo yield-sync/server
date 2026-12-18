@@ -24,8 +24,11 @@ The code that actually creates each service's tables is its migrations file.
 - **service-security** fills securities, tickers and filings from the SEC.
 - **service-candle** stores Massive minute candles and builds the 3m/5m/15m/60m/daily rollups, only
   for securities already in the database.
-- **This server** handles users and portfolios and serves the data the other services write. It runs no background
-  jobs, calls no market-data providers and never creates securities or candles.
+- **This server** handles users and serves the data the other services write. It runs no background jobs, calls no
+  market-data providers and never creates securities or candles.
+- **service-portfolio** handles every `/api/portfolio/...` route. The server checks the user's login, then forwards
+  the request there unchanged and returns its answer. If service-portfolio is down or not configured
+  (`APP__SERVICE_PORTFOLIO__URL`, `APP__SERVICE_PORTFOLIO__KEY`), those routes answer 503.
 
 See [API.md](API.md) for the endpoints and the migration table from the TypeScript routes.
 
@@ -59,7 +62,8 @@ each once, in deploy order), loaded with the test data:
 mysql yield_sync_v1 < tests/integration/seed.sql
 TEST_DATABASE_URL=mysql://root:password@127.0.0.1:3306/yield_sync_v1 cargo test -- --ignored --test-threads=1
 
-# reload the seed, start the server with ENABLE_USER_CREATION=true, then:
+# reload the seed, start service-portfolio, start the server with ENABLE_USER_CREATION=true and the
+# APP__SERVICE_PORTFOLIO__URL/KEY pointing at it, then:
 BASE_URL=http://127.0.0.1:5000 python3 tests/integration/smoke_test.py
 ```
 

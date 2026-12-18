@@ -3,7 +3,8 @@
 server owns the `user`, `user_recovery` and `user_verification` tables in the shared yield_sync_v1 database. It creates
 them on start; change them only by adding a new numbered migration in `src/database/database_schema.rs` (recorded in
 `server_schema_migration`), never by editing a deployed one. It reads tables other services own (assets, securities,
-candles, portfolios, cryptocurrencies) and never changes their shape.
+candles, cryptocurrencies) and never changes their shape. It has no portfolio code: `src/route/portfolio.rs` only
+forwards those requests to service-portfolio.
 
 # Yield Sync services
 
@@ -27,7 +28,10 @@ tables. It may read another service's tables, but never changes them: it asks th
 - `asset` holds the CIK (`security_cik`) and CoinGecko id (`cryptocurrency_coingecko_id`), so other services identify
   an asset by those, not by storing `asset_id` themselves.
 - Calls to service-asset send `Authorization: Bearer <key>`, matching service-asset's `APP__SERVICE_KEY`.
-- service-portfolio and service-cryptocurrency own their tables only for now; their logic still lives in server.
+- server → service-portfolio: server checks the user's login, then forwards every `/api/portfolio/...` request to
+  service-portfolio `/portfolio/...` unchanged, with `Authorization: Bearer <key>` (service-portfolio's
+  `APP__SERVICE_KEY`) and `X-User-Id`.
+- service-cryptocurrency owns its tables only for now; its logic still lives in server.
 
 ## Tables and migrations
 

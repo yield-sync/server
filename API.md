@@ -54,7 +54,8 @@ Passwords: ASCII, longer than 8 characters, with a special character. Pins: 6 le
 
 ## Portfolio
 
-All routes need a user token. Other users' portfolios answer 404.
+All routes need a user token. Other users' portfolios answer 404. service-portfolio handles these; the server checks
+the token and forwards the request. If service-portfolio is down, they answer 503.
 
 | Method | Path | Body | Response |
 |---|---|---|---|

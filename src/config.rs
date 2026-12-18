@@ -32,6 +32,11 @@ pub struct Config
 	pub maximum_candles_per_interval: u32,
 
 	pub enable_user_creation: bool,
+
+	/// service-portfolio, which handles every /api/portfolio route (e.g. http://service-portfolio.railway.internal:8080)
+	pub service_portfolio_url: Option<String>,
+	/// Must match service-portfolio's APP__SERVICE_KEY
+	pub service_portfolio_key: Option<String>,
 }
 
 
@@ -105,6 +110,19 @@ impl Config
 			crate::log_warn!("APP__SECRET_KEY is shorter than 32 characters; consider a longer random key");
 		}
 
+		let service_portfolio_url: Option<String> = var("APP__SERVICE_PORTFOLIO__URL").map(
+			|url| url.trim_end_matches('/').to_string()
+		);
+
+		let service_portfolio_key: Option<String> = var("APP__SERVICE_PORTFOLIO__KEY");
+
+		if service_portfolio_url.is_none() || service_portfolio_key.is_none()
+		{
+			crate::log_warn!(
+				"APP__SERVICE_PORTFOLIO__URL or APP__SERVICE_PORTFOLIO__KEY is not set; portfolio routes will answer 503"
+			);
+		}
+
 		Ok(
 			Self
 			{
@@ -130,6 +148,9 @@ impl Config
 				maximum_candles_per_interval: var_parse("APP__CANDLESTICKS__MAXIMUM_CANDLES_PER_INTERVAL", 600).max(1),
 
 				enable_user_creation: var_bool("ENABLE_USER_CREATION"),
+
+				service_portfolio_url,
+				service_portfolio_key,
 			}
 		)
 	}
