@@ -18,15 +18,6 @@ pub async fn delete(db: &MySqlPool, asset_id: i32) -> Result<bool, sqlx::Error>
 	Ok(result.rows_affected() > 0)
 }
 
-pub async fn exists(db: &MySqlPool, asset_id: i32) -> Result<bool, sqlx::Error>
-{
-	let row: Option<(i32,)> = sqlx::query_as("SELECT id FROM asset WHERE id = ?").bind(asset_id).fetch_optional(
-		db
-	).await?;
-
-	Ok(row.is_some())
-}
-
 /**
 * Find a security by (normalized) CIK, matching the padded and unpadded stored forms
 */

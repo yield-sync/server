@@ -1,453 +1,95 @@
-use std::collections::BTreeMap;
-
-use axum::extract::State;
-use axum::http::StatusCode;
-use axum::routing::{ get, put };
-use axum::{ Json, Router };
-use rust_decimal::Decimal;
-use serde::{ Deserialize, Deserializer, Serialize };
-use serde_json::{ json, Value };
+use axum::body::{ Body, Bytes };
+use axum::extract::{ OriginalUri, State };
+use axum::http::{ header, HeaderMap, HeaderValue, Method, StatusCode };
+use axum::response::Response;
+use axum::routing::any;
+use axum::Router;
 
 use crate::auth::AuthUser;
-use crate::database::table_asset;
-use crate::database::table_portfolio::{ self, PortfolioRow, MAX_PORTFOLIOS_PER_USER };
-use crate::database::table_position::{ self, PositionDetail, MAX_POSITIONS_PER_PORTFOLIO };
-use crate::database::table_sector;
-use crate::database::table_sector_allocation::{ self, SectorAllocationRow };
-use crate::error::{ ApiError, ApiResult, JsonBody, PathParam };
+use crate::error::{ ApiError, ApiResult };
 use crate::state::AppState;
-use crate::util::cik::normalize_cik;
-use crate::util::sanitize::sanitize_coingecko_id;
+use crate::{ log_error, log_warn };
 
-
-#[derive(Deserialize)]
-struct PortfolioBody
-{
-	name: String,
-}
 
 /**
-* Exactly one of asset_id / cik / coingecko_id identifies the asset
+* service-portfolio handles every portfolio route. server checks the user's login, then passes the request on unchanged
+* with the service key and the user's id, and returns service-portfolio's response as it is.
 */
-#[derive(Deserialize)]
-struct PositionCreate
-{
-	asset_id: Option<i32>,
-	cik: Option<String>,
-	coingecko_id: Option<String>,
-	percent_allocation: Decimal,
-	balance: Decimal,
-	sector_override: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct PositionUpdate
-{
-	percent_allocation: Option<Decimal>,
-	balance: Option<Decimal>,
-	/// Absent = keep, null = clear, string = set
-	#[serde(default, deserialize_with = "double_option")]
-	sector_override: Option<Option<String>>,
-}
-
-#[derive(Deserialize)]
-struct SectorAllocationBody
-{
-	percent_allocation: Decimal,
-}
-
-#[derive(Serialize)]
-struct SectorSummary
-{
-	sector: String,
-	/// Sum of position allocations in this sector (sector_override wins over the asset's sector)
-	actual_percent: Decimal,
-	/// Target from the portfolio's sector allocations; null if none is set
-	target_percent: Option<Decimal>,
-}
-
-impl SectorSummary
-{
-	fn empty(sector: &str) -> Self
-	{
-		SectorSummary { sector: sector.to_string(), actual_percent: Decimal::ZERO, target_percent: None }
-	}
-}
-
-#[derive(Serialize)]
-struct PortfolioDetail
-{
-	portfolio: PortfolioRow,
-	positions: Vec<PositionDetail>,
-	total_percent_allocation: Decimal,
-	sectors: Vec<SectorSummary>,
-}
-
-
-fn double_option<'de, D>(deserializer: D) -> Result<Option<Option<String>>, D::Error>
-where
-	D: Deserializer<'de>,
-{
-	Option::<String>::deserialize(deserializer).map(Some)
-}
-
-
 pub fn router() -> Router<AppState>
 {
-	Router::new().route(
-		"/",
-		get(list).post(create)
-	).route(
-		"/:id",
-		get(read).put(rename).delete(remove)
-	).route(
-		"/:id/position",
-		axum::routing::post(create_position)
-	).route(
-		"/:id/position/:position_id",
-		put(update_position).delete(delete_position)
-	).route(
-		"/:id/sector-allocation",
-		get(list_sector_allocations)
-	).route(
-		"/:id/sector-allocation/:sector",
-		put(set_sector_allocation).delete(delete_sector_allocation)
-	)
+	Router::new().route("/", any(forward)).route("/*path", any(forward))
 }
 
 
-fn valid_name(name: &str) -> ApiResult<String>
-{
-	let name: String = name.trim().to_string();
-
-	if name.is_empty() || name.chars().count() > 255
-	{
-		return Err(ApiError::bad_request("Portfolio name must be 1-255 characters"));
-	}
-
-	Ok(name)
-}
-
-/// DECIMAL(5,2) between 0 and 100
-fn valid_percent(value: Decimal) -> ApiResult<Decimal>
-{
-	if value < Decimal::ZERO || value > Decimal::ONE_HUNDRED
-	{
-		return Err(ApiError::bad_request("percent_allocation must be between 0 and 100"));
-	}
-
-	Ok(value.round_dp(2))
-}
-
-/// DECIMAL(20,8), not negative
-fn valid_balance(value: Decimal) -> ApiResult<Decimal>
-{
-	if value < Decimal::ZERO || value >= Decimal::from(1_000_000_000_000i64)
-	{
-		return Err(ApiError::bad_request("balance must be between 0 and 999,999,999,999"));
-	}
-
-	Ok(value.round_dp(8))
-}
-
-async fn valid_sector(state: &AppState, sector: &str) -> ApiResult<()>
-{
-	if !table_sector::exists(&state.db, sector).await?
-	{
-		return Err(ApiError::bad_request(format!("Unknown sector: {}", sector)));
-	}
-
-	Ok(())
-}
-
-/// 404 (not 403) for portfolios the user does not own, so ids of other users' portfolios are not revealed
-async fn owned(state: &AppState, user_id: i32, id: i32) -> ApiResult<PortfolioRow>
-{
-	table_portfolio::select_owned(&state.db, user_id, id).await?.ok_or_else(
-		|| ApiError::not_found("Portfolio not found")
-	)
-}
-
-
-/// GET /api/portfolio
-async fn list(State(state): State<AppState>, AuthUser(user): AuthUser) -> ApiResult<Json<Vec<PortfolioRow>>>
-{
-	Ok(Json(table_portfolio::select_by_user(&state.db, user.id).await?))
-}
-
-/// POST /api/portfolio
-async fn create(
+/// /api/portfolio/... -> service-portfolio /portfolio/...
+async fn forward(
 	State(state): State<AppState>,
 	AuthUser(user): AuthUser,
-	JsonBody(body): JsonBody<PortfolioBody>,
-) -> ApiResult<(StatusCode, Json<PortfolioRow>)>
+	method: Method,
+	OriginalUri(uri): OriginalUri,
+	headers: HeaderMap,
+	body: Bytes,
+) -> ApiResult<Response>
 {
-	let name: String = valid_name(&body.name)?;
-
-	if table_portfolio::count_by_user(&state.db, user.id).await? >= MAX_PORTFOLIOS_PER_USER
+	let (service_url, service_key) = match (&state.config.service_portfolio_url, &state.config.service_portfolio_key)
 	{
-		return Err(ApiError::forbidden(format!("You can only create up to {} portfolios", MAX_PORTFOLIOS_PER_USER)));
-	}
-
-	let id: i32 = table_portfolio::insert(&state.db, user.id, &name).await?;
-
-	Ok((StatusCode::CREATED, Json(owned(&state, user.id, id).await?)))
-}
-
-/// GET /api/portfolio/:id
-async fn read(
-	State(state): State<AppState>,
-	AuthUser(user): AuthUser,
-	PathParam(id): PathParam<i32>,
-) -> ApiResult<Json<PortfolioDetail>>
-{
-	let portfolio: PortfolioRow = owned(&state, user.id, id).await?;
-
-	let positions: Vec<PositionDetail> = table_position::select_detail_by_portfolio(&state.db, id).await?;
-
-	let targets: Vec<SectorAllocationRow> = table_sector_allocation::select_by_portfolio(&state.db, id).await?;
-
-	let mut sectors: BTreeMap<String, SectorSummary> = BTreeMap::new();
-
-	for position in &positions
-	{
-		sectors.entry(position.effective_sector.clone()).or_insert_with(
-			|| SectorSummary::empty(&position.effective_sector)
-		).actual_percent += position.percent_allocation;
-	}
-
-	for target in targets
-	{
-		sectors.entry(target.sector.clone()).or_insert_with(
-			|| SectorSummary::empty(&target.sector)
-		).target_percent = Some(target.percent_allocation);
-	}
-
-	Ok(
-		Json(
-			PortfolioDetail
-			{
-				portfolio,
-				total_percent_allocation: positions.iter().map(|p| p.percent_allocation).sum(),
-				positions,
-				sectors: sectors.into_values().collect(),
-			}
-		)
-	)
-}
-
-/// PUT /api/portfolio/:id
-async fn rename(
-	State(state): State<AppState>,
-	AuthUser(user): AuthUser,
-	PathParam(id): PathParam<i32>,
-	JsonBody(body): JsonBody<PortfolioBody>,
-) -> ApiResult<Json<PortfolioRow>>
-{
-	let name: String = valid_name(&body.name)?;
-
-	owned(&state, user.id, id).await?;
-
-	table_portfolio::rename(&state.db, user.id, id, &name).await?;
-
-	Ok(Json(owned(&state, user.id, id).await?))
-}
-
-/// DELETE /api/portfolio/:id
-async fn remove(
-	State(state): State<AppState>,
-	AuthUser(user): AuthUser,
-	PathParam(id): PathParam<i32>,
-) -> ApiResult<StatusCode>
-{
-	if !table_portfolio::delete(&state.db, user.id, id).await?
-	{
-		return Err(ApiError::not_found("Portfolio not found"));
-	}
-
-	Ok(StatusCode::NO_CONTENT)
-}
-
-/// POST /api/portfolio/:id/position
-async fn create_position(
-	State(state): State<AppState>,
-	AuthUser(user): AuthUser,
-	PathParam(id): PathParam<i32>,
-	JsonBody(body): JsonBody<PositionCreate>,
-) -> ApiResult<(StatusCode, Json<Value>)>
-{
-	owned(&state, user.id, id).await?;
-
-	let percent_allocation: Decimal = valid_percent(body.percent_allocation)?;
-	let balance: Decimal = valid_balance(body.balance)?;
-
-	if let Some(sector) = &body.sector_override
-	{
-		valid_sector(&state, sector).await?;
-	}
-
-	let asset_id: Option<i32> = match (body.asset_id, body.cik.as_deref(), body.coingecko_id.as_deref())
-	{
-		(Some(asset_id), None, None) => table_asset::exists(&state.db, asset_id).await?.then_some(asset_id),
-		(None, Some(cik), None) =>
-		{
-			let cik: String = normalize_cik(cik).ok_or_else(|| ApiError::bad_request("Invalid cik"))?;
-
-			table_asset::security_by_cik(&state.db, &cik).await?.map(|s| s.asset_id)
-		}
-		(None, None, Some(coingecko_id)) =>
-		{
-			let coingecko_id: String = sanitize_coingecko_id(coingecko_id).ok_or_else(
-				|| ApiError::bad_request("Invalid coingecko_id")
-			)?;
-
-			table_asset::asset_id_by_coingecko_id(&state.db, &coingecko_id).await?
-		}
-		_ => return Err(ApiError::bad_request("Provide exactly one of asset_id, cik, or coingecko_id")),
+		(Some(service_url), Some(service_key)) => (service_url, service_key),
+		_ => return Err(ApiError::ServiceUnavailable("Portfolio service is not configured".to_string())),
 	};
 
-	let asset_id: i32 = asset_id.ok_or_else(|| ApiError::not_found("Asset not found"))?;
+	let path_and_query: &str = uri.path_and_query().map(|p| p.as_str()).unwrap_or("/api/portfolio");
+	let path_and_query: &str = path_and_query.strip_prefix("/api").unwrap_or(path_and_query);
 
-	if table_position::count_by_portfolio(&state.db, id).await? >= MAX_POSITIONS_PER_PORTFOLIO
+	let mut request = state.http.request(method, format!("{}{}", service_url, path_and_query)).bearer_auth(
+		service_key
+	).header(
+		"x-user-id",
+		user.id.to_string(),
+	).body(
+		body
+	);
+
+	if let Some(content_type) = headers.get(header::CONTENT_TYPE)
 	{
-		return Err(
-			ApiError::forbidden(
-				format!("You can only create up to {} positions per portfolio", MAX_POSITIONS_PER_PORTFOLIO)
-			)
-		);
+		request = request.header(header::CONTENT_TYPE, content_type);
 	}
 
-	let position_id: i32 = table_position::insert(
-		&state.db,
-		id,
-		asset_id,
-		percent_allocation,
-		balance,
-		body.sector_override.as_deref(),
-	).await.map_err(
+	let response = request.send().await.map_err(
 		|error|
 		{
-			match ApiError::from(error)
-			{
-				ApiError::Conflict(_) => ApiError::conflict("This asset is already in the portfolio"),
-				other => other,
-			}
+			log_warn!("Portfolio service request failed: {}", error);
+
+			ApiError::ServiceUnavailable("Portfolio service is unavailable".to_string())
 		}
 	)?;
 
-	Ok((StatusCode::CREATED, Json(json!({ "id": position_id, "asset_id": asset_id }))))
-}
+	let status: StatusCode = response.status();
 
-/// PUT /api/portfolio/:id/position/:position_id
-async fn update_position(
-	State(state): State<AppState>,
-	AuthUser(user): AuthUser,
-	PathParam((id, position_id)): PathParam<(i32, i32)>,
-	JsonBody(body): JsonBody<PositionUpdate>,
-) -> ApiResult<Json<Value>>
-{
-	owned(&state, user.id, id).await?;
-
-	if !table_position::exists_in_portfolio(&state.db, id, position_id).await?
+	// The user's login was already checked here, so a 401 means service-portfolio rejected our service key
+	if status == StatusCode::UNAUTHORIZED
 	{
-		return Err(ApiError::not_found("Position not found"));
+		log_error!("Portfolio service rejected the service key. Check APP__SERVICE_PORTFOLIO__KEY");
+
+		return Err(ApiError::ServiceUnavailable("Portfolio service is unavailable".to_string()));
 	}
 
-	let percent_allocation: Option<Decimal> = body.percent_allocation.map(valid_percent).transpose()?;
-	let balance: Option<Decimal> = body.balance.map(valid_balance).transpose()?;
+	let content_type: Option<HeaderValue> = response.headers().get(header::CONTENT_TYPE).cloned();
 
-	if let Some(Some(sector)) = &body.sector_override
+	let bytes: Bytes = response.bytes().await.map_err(
+		|error|
+		{
+			log_warn!("Portfolio service response failed: {}", error);
+
+			ApiError::ServiceUnavailable("Portfolio service is unavailable".to_string())
+		}
+	)?;
+
+	let mut builder = Response::builder().status(status);
+
+	if let Some(content_type) = content_type
 	{
-		valid_sector(&state, sector).await?;
+		builder = builder.header(header::CONTENT_TYPE, content_type);
 	}
 
-	if percent_allocation.is_none() && balance.is_none() && body.sector_override.is_none()
-	{
-		return Err(ApiError::bad_request("Nothing to update: provide percent_allocation, balance, or sector_override"));
-	}
-
-	table_position::update(
-		&state.db,
-		id,
-		position_id,
-		percent_allocation,
-		balance,
-		body.sector_override.as_ref().map(|o| o.as_deref()),
-	).await?;
-
-	Ok(Json(json!({ "message": "Position updated" })))
-}
-
-/// DELETE /api/portfolio/:id/position/:position_id
-async fn delete_position(
-	State(state): State<AppState>,
-	AuthUser(user): AuthUser,
-	PathParam((id, position_id)): PathParam<(i32, i32)>,
-) -> ApiResult<StatusCode>
-{
-	owned(&state, user.id, id).await?;
-
-	if !table_position::delete(&state.db, id, position_id).await?
-	{
-		return Err(ApiError::not_found("Position not found"));
-	}
-
-	Ok(StatusCode::NO_CONTENT)
-}
-
-/// GET /api/portfolio/:id/sector-allocation
-async fn list_sector_allocations(
-	State(state): State<AppState>,
-	AuthUser(user): AuthUser,
-	PathParam(id): PathParam<i32>,
-) -> ApiResult<Json<Vec<SectorAllocationRow>>>
-{
-	owned(&state, user.id, id).await?;
-
-	Ok(Json(table_sector_allocation::select_by_portfolio(&state.db, id).await?))
-}
-
-/// PUT /api/portfolio/:id/sector-allocation/:sector  (create or update)
-async fn set_sector_allocation(
-	State(state): State<AppState>,
-	AuthUser(user): AuthUser,
-	PathParam((id, sector)): PathParam<(i32, String)>,
-	JsonBody(body): JsonBody<SectorAllocationBody>,
-) -> ApiResult<Json<SectorAllocationRow>>
-{
-	owned(&state, user.id, id).await?;
-
-	valid_sector(&state, &sector).await?;
-
-	let percent_allocation: Decimal = valid_percent(body.percent_allocation)?;
-
-	let others: Decimal = table_sector_allocation::total_excluding(&state.db, id, &sector).await?;
-
-	if others + percent_allocation > Decimal::ONE_HUNDRED
-	{
-		return Err(
-			ApiError::bad_request(format!("Sector targets would total {}%, over 100%", others + percent_allocation))
-		);
-	}
-
-	table_sector_allocation::upsert(&state.db, id, &sector, percent_allocation).await?;
-
-	Ok(Json(SectorAllocationRow { sector, percent_allocation }))
-}
-
-/// DELETE /api/portfolio/:id/sector-allocation/:sector
-async fn delete_sector_allocation(
-	State(state): State<AppState>,
-	AuthUser(user): AuthUser,
-	PathParam((id, sector)): PathParam<(i32, String)>,
-) -> ApiResult<StatusCode>
-{
-	owned(&state, user.id, id).await?;
-
-	if !table_sector_allocation::delete(&state.db, id, &sector).await?
-	{
-		return Err(ApiError::not_found("No target set for this sector"));
-	}
-
-	Ok(StatusCode::NO_CONTENT)
+	builder.body(Body::from(bytes)).map_err(|error| ApiError::Internal(error.to_string()))
 }
