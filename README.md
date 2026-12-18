@@ -20,7 +20,7 @@ tables, listed here. It can read the others, but never changes them.
 The code that actually creates each service's tables is its migrations file.
 
 - **This server** creates its own `user`, `user_recovery` and `user_verification` tables on start (migrations in
-  `src/database/database_schema.rs`, recorded in `server_schema_migration`). It never creates other services' tables.
+  `src/database_schema/migration.rs`, recorded in `server_schema_migration`). It never creates other services' tables.
 - **service-security** fills securities, tickers and filings from the SEC.
 - **service-candle** stores Massive minute candles and builds the 3m/5m/15m/60m/daily rollups, only
   for securities already in the database.

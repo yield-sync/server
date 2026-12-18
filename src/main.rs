@@ -4,6 +4,7 @@
 mod auth;
 mod config;
 mod database;
+mod database_schema;
 mod error;
 mod external;
 mod handler;
@@ -25,7 +26,6 @@ use tokio::net::TcpListener;
 use tokio::signal::unix::{ signal, SignalKind };
 
 use crate::config::Config;
-use crate::database::database_schema;
 use crate::state::AppState;
 
 type AppResult<T> = Result<T, Box<dyn Error>>;
