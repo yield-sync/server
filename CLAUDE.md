@@ -31,6 +31,8 @@ tables. It may read another service's tables, but never changes them: it asks th
 - server → service-portfolio: server checks the user's login, then forwards every `/api/portfolio/...` request to
   service-portfolio `/portfolio/...` unchanged, with `Authorization: Bearer <key>` (service-portfolio's
   `APP__SERVICE_KEY`) and `X-User-Id`.
+- server → service-asset `GET /asset/security/:cik` for a stock's asset id, then service-candle
+  `GET /candles/:asset_id` for its candles (`src/route/stock.rs`). It never reads `asset_candle`.
 - service-cryptocurrency owns its tables only for now; its logic still lives in server.
 
 ## Tables and migrations

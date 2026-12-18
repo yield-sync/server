@@ -28,15 +28,22 @@ pub struct Config
 	/// Trust X-Forwarded-For for the client IP (set when running behind a proxy such as Railway)
 	pub trust_proxy: bool,
 
-	/// Most candles one request can return (the candle-generator keeps this many per asset per timeframe)
-	pub maximum_candles_per_interval: u32,
-
 	pub enable_user_creation: bool,
 
 	/// service-portfolio, which handles every /api/portfolio route (e.g. http://service-portfolio.railway.internal:8080)
 	pub service_portfolio_url: Option<String>,
 	/// Must match service-portfolio's APP__SERVICE_KEY
 	pub service_portfolio_key: Option<String>,
+
+	/// service-asset, asked for a stock's asset id (e.g. http://service-asset.railway.internal:8080)
+	pub service_asset_url: Option<String>,
+	/// Must match service-asset's APP__SERVICE_KEY
+	pub service_asset_key: Option<String>,
+
+	/// service-candle, asked for a stock's candles (e.g. http://service-candle.railway.internal:8080)
+	pub service_candle_url: Option<String>,
+	/// Must match service-candle's APP__SERVICE_KEY
+	pub service_candle_key: Option<String>,
 }
 
 
@@ -123,6 +130,32 @@ impl Config
 			);
 		}
 
+		let service_asset_url: Option<String> = var("APP__SERVICE_ASSET__URL").map(
+			|url| url.trim_end_matches('/').to_string()
+		);
+
+		let service_asset_key: Option<String> = var("APP__SERVICE_ASSET__KEY");
+
+		let service_candle_url: Option<String> = var("APP__SERVICE_CANDLE__URL").map(
+			|url| url.trim_end_matches('/').to_string()
+		);
+
+		let service_candle_key: Option<String> = var("APP__SERVICE_CANDLE__KEY");
+
+		if service_asset_url.is_none() || service_asset_key.is_none()
+		{
+			crate::log_warn!(
+				"APP__SERVICE_ASSET__URL or APP__SERVICE_ASSET__KEY is not set; stock candles will answer 503"
+			);
+		}
+
+		if service_candle_url.is_none() || service_candle_key.is_none()
+		{
+			crate::log_warn!(
+				"APP__SERVICE_CANDLE__URL or APP__SERVICE_CANDLE__KEY is not set; stock candles will answer 503"
+			);
+		}
+
 		Ok(
 			Self
 			{
@@ -145,12 +178,16 @@ impl Config
 
 				trust_proxy: var_bool("APP__TRUST_PROXY"),
 
-				maximum_candles_per_interval: var_parse("APP__CANDLESTICKS__MAXIMUM_CANDLES_PER_INTERVAL", 600).max(1),
-
 				enable_user_creation: var_bool("ENABLE_USER_CREATION"),
 
 				service_portfolio_url,
 				service_portfolio_key,
+
+				service_asset_url,
+				service_asset_key,
+
+				service_candle_url,
+				service_candle_key,
 			}
 		)
 	}

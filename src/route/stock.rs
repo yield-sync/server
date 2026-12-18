@@ -1,15 +1,17 @@
 use axum::extract::State;
+use axum::http::StatusCode;
 use axum::routing::get;
 use axum::{ Json, Router };
 use serde::{ Deserialize, Serialize };
+use serde_json::Value;
 
 use crate::auth::AuthUser;
-use crate::database::table_asset_candle::{ self, Candle, TIMEFRAMES };
 use crate::database::table_earnings::{ self, Earnings };
 use crate::database::table_stock::{ self, Stock, StockSummary };
 use crate::error::{ ApiError, ApiResult, PathParam, QueryParam };
 use crate::state::AppState;
 use crate::util::cik::normalize_cik;
+use crate::{ log_error, log_warn };
 use crate::util::sanitize::normalize_ticker;
 
 
@@ -39,12 +41,10 @@ struct StockResponse
 	earnings: Vec<Earnings>,
 }
 
-#[derive(Serialize)]
-struct CandleResponse
+#[derive(Deserialize)]
+struct AssetResponse
 {
 	asset_id: i32,
-	timeframe: u16,
-	candles: Vec<Candle>,
 }
 
 
@@ -126,36 +126,101 @@ async fn read_by_symbol(
 	stock_response(&state, stock).await
 }
 
-/// GET /api/stock/:cik/candles?timeframe=5&limit=600
+/**
+* GET /api/stock/:cik/candles?timeframe=5&limit=600
+*
+* Asks service-asset for the stock's asset id, then service-candle for its candles, and returns service-candle's
+* answer as it is: `{ asset_id, timeframe, candles }`. service-candle checks timeframe and caps limit.
+*/
 async fn candles(
 	State(state): State<AppState>,
 	_user: AuthUser,
 	PathParam(cik): PathParam<String>,
 	QueryParam(query): QueryParam<CandleQuery>,
-) -> ApiResult<Json<CandleResponse>>
+) -> ApiResult<Json<Value>>
 {
-	let timeframe: u16 = query.timeframe.unwrap_or(1);
+	let cik: String = parse_cik(&cik)?;
 
-	if !TIMEFRAMES.contains(&timeframe)
+	let (asset_url, asset_key, candle_url, candle_key) = match (
+		&state.config.service_asset_url,
+		&state.config.service_asset_key,
+		&state.config.service_candle_url,
+		&state.config.service_candle_key,
+	)
 	{
-		return Err(ApiError::bad_request(format!("timeframe must be one of {:?}", TIMEFRAMES)));
-	}
+		(Some(asset_url), Some(asset_key), Some(candle_url), Some(candle_key)) =>
+		{
+			(asset_url, asset_key, candle_url, candle_key)
+		}
+		_ => return Err(ApiError::ServiceUnavailable("Candle service is not configured".to_string())),
+	};
 
-	let security = crate::database::table_asset::security_by_cik(&state.db, &parse_cik(&cik)?).await?.ok_or_else(
-		|| ApiError::not_found("Stock not found")
+	let unavailable = |service: &str, error: String| -> ApiError
+	{
+		log_warn!("{} request failed: {}", service, error);
+
+		ApiError::ServiceUnavailable("Candle service is unavailable".to_string())
+	};
+
+	let asset_response = state.http.get(format!("{}/asset/security/{}", asset_url, cik)).bearer_auth(
+		asset_key
+	).send().await.map_err(
+		|error| unavailable("service-asset", error.to_string())
 	)?;
 
-	let max: u32 = state.config.maximum_candles_per_interval;
-	let limit: u32 = query.limit.unwrap_or(max).clamp(1, max);
+	let asset_id: i32 = match asset_response.status()
+	{
+		StatusCode::OK => asset_response.json::<AssetResponse>().await.map_err(
+			|error| unavailable("service-asset", error.to_string())
+		)?.asset_id,
+		StatusCode::NOT_FOUND => return Err(ApiError::not_found("Stock not found")),
+		status =>
+		{
+			log_error!("service-asset answered {} for an asset id (check APP__SERVICE_ASSET__KEY on a 401)", status);
 
-	Ok(
-		Json(
-			CandleResponse
-			{
-				asset_id: security.asset_id,
-				timeframe,
-				candles: table_asset_candle::select_recent(&state.db, security.asset_id, timeframe, limit).await?,
-			}
-		)
-	)
+			return Err(ApiError::ServiceUnavailable("Candle service is unavailable".to_string()));
+		}
+	};
+
+	let mut candle_query: Vec<(&str, String)> = Vec::new();
+
+	if let Some(timeframe) = query.timeframe
+	{
+		candle_query.push(("timeframe", timeframe.to_string()));
+	}
+
+	if let Some(limit) = query.limit
+	{
+		candle_query.push(("limit", limit.to_string()));
+	}
+
+	let candle_response = state.http.get(format!("{}/candles/{}", candle_url, asset_id)).bearer_auth(
+		candle_key
+	).query(
+		&candle_query
+	).send().await.map_err(
+		|error| unavailable("service-candle", error.to_string())
+	)?;
+
+	match candle_response.status()
+	{
+		StatusCode::OK => Ok(
+			Json(
+				candle_response.json::<Value>().await.map_err(
+					|error| unavailable("service-candle", error.to_string())
+				)?
+			)
+		),
+		StatusCode::BAD_REQUEST => Err(
+			ApiError::bad_request(
+				candle_response.text().await.unwrap_or_else(|_| "Invalid timeframe or limit".to_string())
+			)
+		),
+		status =>
+		{
+			log_error!("service-candle answered {} (check APP__SERVICE_CANDLE__KEY on a 401)", status);
+
+			Err(ApiError::ServiceUnavailable("Candle service is unavailable".to_string()))
+		}
+	}
 }
