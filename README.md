@@ -43,7 +43,8 @@ cp .env.example .env    # then fill it in
 cargo run --release
 ```
 
-At startup the server checks that the database has the v1 tables and exits with a clear error if it is pointed at the
+At startup the server creates the database (e.g. `yield_sync_v1`) if it doesn't exist yet, so the MySQL user needs
+`CREATE` permission on it. It then checks that the database has the v1 tables and exits with a clear error if it is pointed at the
 old `yield_sync` database.
 
 Docker:
