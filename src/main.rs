@@ -51,6 +51,8 @@ async fn connect(config: &Config) -> AppResult<MySqlPool>
 
 	log_info!("Connecting to {}", config.database_url_redacted());
 
+	database_schema::create_database(&options).await?;
+
 	let pool: MySqlPool = MySqlPoolOptions::new().max_connections(10).acquire_timeout(
 		Duration::from_secs(10)
 	).connect_with(
