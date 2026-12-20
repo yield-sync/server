@@ -70,6 +70,8 @@ Each needs its own `.env`. Start this server yourself first (it creates the data
 
 - It builds the repos one at a time before starting anything, because six Rust builds at once can run a laptop out of
   memory. On a weak machine, also cap the cores: `CARGO_BUILD_JOBS=2 ./scripts/run-local.sh`.
+- The top-left pane shows whether each service (server included) answers on its local port (8080–8085), refreshed
+  every 10 seconds.
 - Running it again while the session is up just reattaches.
 - Ctrl-C in a pane stops that one service and leaves a shell; up-arrow + Enter restarts it.
 - If your repos live somewhere else, set `YIELD_SYNC_ROOT=/path/to/folder`.
