@@ -68,7 +68,7 @@ Each needs its own `.env`. Start this server yourself first (it creates the data
 ./scripts/run-local.sh kill      # stop them all
 ```
 
-- It builds the repos one at a time before starting anything, because six Rust builds at once can run a laptop out of
+- It builds the repos one at a time before starting anything, because several Rust builds at once can run a laptop out of
   memory. On a weak machine, also cap the cores: `CARGO_BUILD_JOBS=2 ./scripts/run-local.sh`.
 - The top-left pane shows whether each service (server included) answers on its local port (8080–8085), refreshed
   every 10 seconds.
