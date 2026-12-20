@@ -61,10 +61,10 @@ yield-sync/
 └── service-portfolio/
 ```
 
-Each needs its own `.env`. Then:
+Each needs its own `.env`. Start this server yourself first (it creates the database), then:
 
 ```shell
-./scripts/run-local.sh           # build each repo one at a time, then open a tmux session with one pane per service
+./scripts/run-local.sh           # build each repo one at a time, then open a tmux session with one pane per service (not server)
 ./scripts/run-local.sh kill      # stop them all
 ```
 

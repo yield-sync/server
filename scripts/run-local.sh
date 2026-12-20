@@ -5,9 +5,8 @@ SESSION="yield-sync"
 ROOT="${YIELD_SYNC_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 COMMAND="${YIELD_SYNC_COMMAND:-cargo run}"
 
-# Same as the deploy order: server creates the database, then each service needs the ones before it
+# Deploy order; server isn't here (run it yourself first, it creates the database)
 SERVICES=(
-	server
 	service-asset
 	service-security
 	service-cryptocurrency
