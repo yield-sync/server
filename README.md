@@ -47,6 +47,34 @@ At startup the server creates the database (e.g. `yield_sync_v1`) if it doesn't 
 `CREATE` permission on it. It then checks that the database has the v1 tables and exits with a clear error if it is pointed at the
 old `yield_sync` database.
 
+### Run every service locally
+
+Clone all the service repos into one folder, next to this one:
+
+```
+yield-sync/
+├── server/
+├── service-asset/
+├── service-security/
+├── service-cryptocurrency/
+├── service-candle/
+└── service-portfolio/
+```
+
+Each needs its own `.env`. Then:
+
+```shell
+./scripts/run-local.sh           # build each repo one at a time, then open a tmux session with one pane per service
+./scripts/run-local.sh kill      # stop them all
+```
+
+- It builds the repos one at a time before starting anything, because six Rust builds at once can run a laptop out of
+  memory. On a weak machine, also cap the cores: `CARGO_BUILD_JOBS=2 ./scripts/run-local.sh`.
+- Running it again while the session is up just reattaches.
+- Ctrl-C in a pane stops that one service and leaves a shell; up-arrow + Enter restarts it.
+- If your repos live somewhere else, set `YIELD_SYNC_ROOT=/path/to/folder`.
+- Needs `tmux`.
+
 Docker:
 
 ```shell
