@@ -2,8 +2,9 @@
 
 server owns the `user`, `user_recovery` and `user_verification` tables in the shared yield_sync_v1 database. It creates
 them on start; change them only by adding a new numbered migration in `src/database_schema/migration.rs` (recorded in
-`server_schema_migration`), never by editing a deployed one. It reads tables other services own (assets, securities,
-candles, cryptocurrencies) and never changes their shape. It has no portfolio code: `src/route/portfolio.rs` only
+`server_schema_migration`), never by editing a deployed one. It never reads or writes another service's tables: it
+asks the owning service over HTTP (`src/service.rs`), and a test (`sql_only_touches_servers_own_tables` in
+`src/main.rs`) fails if its SQL touches any other table. It has no portfolio code: `src/route/portfolio.rs` only
 forwards those requests to service-portfolio.
 
 # Yield Sync services
@@ -16,7 +17,7 @@ tables. It may read another service's tables, but never changes them: it asks th
 | server | `user`, `user_recovery`, `user_verification` |
 | service-asset | `asset`, `sector`, `industry` |
 | service-security | `security`, `security_profile`, `security_exchange_ticker`, `security_estimated_earnings_and_revenue`, `filing`, the `filing_*` tables, `sec_filing_info`, `sec_submission_file_hash`, the `v_asset_security` / `v_security_*` / `v_stock` views |
-| service-cryptocurrency | `cryptocurrency`, `cryptocurrency_platform`, `query_cryptocurrency`, `v_asset_cryptocurrency`, the `create_cryptocurrency` procedure |
+| service-cryptocurrency | `cryptocurrency`, `cryptocurrency_platform`, `query_cryptocurrency` |
 | service-portfolio | `portfolio`, `portfolio_allocation_sector`, `position`, its triggers, `v_position_detail` |
 | service-candle | `asset_candle`, the `v_candle_*` views |
 
@@ -33,7 +34,13 @@ tables. It may read another service's tables, but never changes them: it asks th
   `APP__SERVICE_KEY`) and `X-User-Id`.
 - server → service-asset `GET /asset/security/:cik` for a stock's asset id, then service-candle
   `GET /candles/:asset_id` for its candles (`src/route/stock.rs`). It never reads `asset_candle`.
-- service-cryptocurrency owns its tables only for now; its logic still lives in server.
+- server → service-cryptocurrency for every `/api/cryptocurrency` route, service-security (`GET /security/{cik}`,
+  `/security/ticker/{ticker}`, `/security/search`) for `/api/stock`, and service-asset `GET /sector` for `/api/sector`.
+  server checks the user's login and the input, then calls them. It reads no table but its own.
+- service-cryptocurrency → service-asset `POST /asset/cryptocurrency` to create a coin's asset, `POST /asset/batch` for
+  names, sectors and industries, and `DELETE /asset/cryptocurrency/{coingecko_id}` to remove a coin (it cascades to the
+  `cryptocurrency` row and positions). CoinGecko lookups live in service-cryptocurrency.
+- service-security → service-asset `POST /asset/batch` for a stock's name, sector and industry.
 
 ## Tables and migrations
 
@@ -48,6 +55,11 @@ tables. It may read another service's tables, but never changes them: it asks th
 ## Deploy order
 
 server → service-asset → service-security → service-cryptocurrency → service-candle → service-portfolio
+
+Each service creates its own tables on start, then checks only for tables from services earlier in this order, never
+later ones. server checks for nothing: it only uses its own tables. So on an empty database, starting them in this
+order just works. Keep it that way: a service that needs a later service's table would make the two wait on each
+other.
 
 # Code style
 

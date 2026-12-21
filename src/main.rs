@@ -7,10 +7,10 @@ mod database;
 mod database_schema;
 mod error;
 mod external;
-mod handler;
 mod logger;
 mod rate_limit;
 mod route;
+mod service;
 mod state;
 mod util;
 
@@ -31,17 +31,6 @@ use crate::state::AppState;
 type AppResult<T> = Result<T, Box<dyn Error>>;
 
 
-/// Tables other services own that this server reads. Missing tables mean those services haven't run yet, or the URL
-/// points at the old yield_sync (v0) database.
-const REQUIRED_TABLES: [&str; 5] = [
-	"asset",
-	"cryptocurrency",
-	"position",
-	"security",
-	"security_exchange_ticker",
-];
-
-
 async fn connect(config: &Config) -> AppResult<MySqlPool>
 {
 	// Session time zone UTC: DATETIME values are read and written as UTC, and FROM_UNIXTIME() is UTC
@@ -60,21 +49,6 @@ async fn connect(config: &Config) -> AppResult<MySqlPool>
 	).await?;
 
 	database_schema::prepare(&pool).await?;
-
-	let found: Vec<(String,)> = sqlx::query_as(
-		"SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()"
-	).fetch_all(
-		&pool
-	).await?;
-
-	let found: Vec<String> = found.into_iter().map(|r| r.0.to_lowercase()).collect();
-
-	let missing: Vec<&str> = REQUIRED_TABLES.iter().copied().filter(|t| !found.iter().any(|f| f == t)).collect();
-
-	if !missing.is_empty()
-	{
-		return Err(format!("Database is missing tables {:?}. yield_sync_v1.", missing).into());
-	}
 
 	log_info!("🟢 Connected to MySQL");
 
@@ -133,4 +107,70 @@ async fn main() -> AppResult<()>
 	pool.close().await;
 
 	Ok(())
+}
+
+
+#[cfg(test)]
+mod tests
+{
+	use std::path::PathBuf;
+
+
+	/// Tables this server creates; everything else it gets from the service that owns it, over HTTP
+	const OWN_TABLES: [&str; 4] = ["user", "user_recovery", "user_verification", "server_schema_migration"];
+
+	/**
+	* Server must work on a database where no other service has run yet, so its SQL (tests aside) only touches its own
+	* tables
+	*/
+	#[test]
+	fn sql_only_touches_servers_own_tables()
+	{
+		let mut directories: Vec<PathBuf> = vec![PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))];
+		let mut source: String = String::new();
+
+		while let Some(directory) = directories.pop()
+		{
+			for entry in std::fs::read_dir(&directory).unwrap()
+			{
+				let path: PathBuf = entry.unwrap().path();
+
+				if path.is_dir()
+				{
+					directories.push(path);
+				}
+				else if path.extension().is_some_and(|extension| extension == "rs")
+				{
+					let file: String = std::fs::read_to_string(&path).unwrap();
+
+					source.push_str(file.split("#[cfg(test)]").next().unwrap());
+				}
+			}
+		}
+
+		let words: Vec<&str> = source.split_whitespace().collect();
+
+		// "ON DUPLICATE KEY UPDATE column" and "ON UPDATE CURRENT_TIMESTAMP" don't name a table
+		for triple in words.windows(3)
+		{
+			if ["FROM", "JOIN", "INTO", "UPDATE"].contains(&triple[1]) && triple[0] != "KEY" && triple[0] != "ON"
+			{
+				let table: String = triple[2].trim_start_matches('`').chars().take_while(
+					|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '.'
+				).collect();
+
+				// A subquery or a value list, not a table
+				if table.is_empty()
+				{
+					continue;
+				}
+
+				assert!(
+					table.starts_with("information_schema.") || OWN_TABLES.contains(&table.as_str()),
+					"server's SQL touches `{}`, which another service owns",
+					table,
+				);
+			}
+		}
+	}
 }

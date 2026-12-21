@@ -1,22 +1,22 @@
--- Test data for tests/integration/smoke_test.py. Load into a fresh yield_sync_v1 built by database-initializer.
+-- Test data for tests/integration/smoke_test.py. Load into a fresh yield_sync_v1 after every service has started once.
 -- All users have the password: Password123!  (bcryptjs hash, proving hashes from the TypeScript server still verify)
 SET time_zone = '+00:00';
 
 
 -- Security created the way the synchronizer does it (sector/industry "Other", unpadded CIK)
-INSERT INTO asset (id, industry, sector, name, type) VALUES (1, 'Other', 'Other', 'Apple Inc.', 'security');
+INSERT INTO asset (id, industry, sector, name, type, security_cik) VALUES (1, 'Other', 'Other', 'Apple Inc.', 'security', '320193');
 INSERT INTO security (asset_id, cik) VALUES (1, '320193');
 INSERT INTO security_profile (security_cik, sic, entity_type, business_street1, business_city, business_state, business_zip, business_country, phone, website, description)
 VALUES ('320193', '3571', 'operating', 'One Apple Park Way', 'Cupertino', 'CA', '95014', 'US', '408-996-1010', 'apple.com', 'Phones');
 INSERT INTO security_exchange_ticker (security_cik, exchange, ticker) VALUES ('320193', 'Nasdaq', 'AAPL');
 
 -- Class shares: two tickers, SEC dash format
-INSERT INTO asset (id, industry, sector, name, type) VALUES (2, 'Other', 'Other', 'Berkshire Hathaway', 'security');
+INSERT INTO asset (id, industry, sector, name, type, security_cik) VALUES (2, 'Other', 'Other', 'Berkshire Hathaway', 'security', '1067983');
 INSERT INTO security (asset_id, cik) VALUES (2, '1067983');
 INSERT INTO security_exchange_ticker (security_cik, exchange, ticker) VALUES ('1067983', 'NYSE', 'BRK-A'), ('1067983', 'NYSE', 'BRK-B');
 
 -- Security with no ticker and no filings at all
-INSERT INTO asset (id, industry, sector, name, type) VALUES (3, 'Other', 'Other', 'Tickerless Corp', 'security');
+INSERT INTO asset (id, industry, sector, name, type, security_cik) VALUES (3, 'Other', 'Other', 'Tickerless Corp', 'security', '999');
 INSERT INTO security (asset_id, cik) VALUES (3, '999');
 
 -- Filings for Apple
@@ -34,7 +34,7 @@ INSERT INTO security_estimated_earnings_and_revenue VALUES ('320193', '2025-06-2
 INSERT INTO security_estimated_earnings_and_revenue VALUES ('320193', '2025-10-30', 1.77, 102000000000);
 
 -- Cryptocurrency
-INSERT INTO asset (id, industry, sector, name, type) VALUES (10, 'Decentralized Protocol', 'Layer 1', 'Ethereum', 'cryptocurrency');
+INSERT INTO asset (id, industry, sector, name, type, cryptocurrency_coingecko_id) VALUES (10, 'Decentralized Protocol', 'Layer 1', 'Ethereum', 'cryptocurrency', 'ethereum');
 INSERT INTO cryptocurrency (asset_id, coingecko_id, symbol) VALUES (10, 'ethereum', 'eth');
 
 -- User (TINYINT booleans) + portfolio

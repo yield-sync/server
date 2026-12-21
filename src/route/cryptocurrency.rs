@@ -1,15 +1,13 @@
 use axum::extract::State;
-use axum::http::StatusCode;
+use axum::http::{ Method, StatusCode };
 use axum::routing::get;
 use axum::{ Json, Router };
 use serde::Deserialize;
 use serde_json::{ json, Value };
 
 use crate::auth::{ AdminUser, AuthUser };
-use crate::database::{ table_asset, table_cryptocurrency };
-use crate::database::table_cryptocurrency::Cryptocurrency;
 use crate::error::{ ApiError, ApiResult, JsonBody, PathParam, QueryParam };
-use crate::handler::handler_cryptocurrency;
+use crate::service;
 use crate::state::AppState;
 use crate::util::sanitize::{ sanitize_coingecko_id, sanitize_query };
 
@@ -34,6 +32,10 @@ struct CreateBody
 }
 
 
+/**
+* service-cryptocurrency holds the cryptocurrency logic. These routes check the user's login and the input, then call
+* it.
+*/
 pub fn router() -> Router<AppState>
 {
 	Router::new().route("/", axum::routing::post(create)).route("/search", get(search).post(search_external)).route(
@@ -62,14 +64,21 @@ fn parse_query(query: &str) -> ApiResult<String>
 
 
 /// GET /api/cryptocurrency/search?q=eth  (database only)
-async fn search(
-	State(state): State<AppState>,
-	QueryParam(query): QueryParam<SearchQuery>,
-) -> ApiResult<Json<Vec<Cryptocurrency>>>
+async fn search(State(state): State<AppState>, QueryParam(query): QueryParam<SearchQuery>) -> ApiResult<Json<Value>>
 {
 	let q: String = parse_query(&query.q)?;
+	let limit: u32 = query.limit.unwrap_or(25).clamp(1, 100);
 
-	Ok(Json(table_cryptocurrency::search(&state.db, &q, query.limit.unwrap_or(25).clamp(1, 100)).await?))
+	let (_, cryptocurrencies) = service::call(
+		&state,
+		service::cryptocurrency(&state.config),
+		Method::GET,
+		"/cryptocurrency/search",
+		&[("q", q), ("limit", limit.to_string())],
+		None,
+	).await?;
+
+	Ok(Json(cryptocurrencies))
 }
 
 /// POST /api/cryptocurrency/search  { "query": "eth" }  (pulls CoinGecko results in first, at most weekly per query)
@@ -81,19 +90,31 @@ async fn search_external(
 {
 	let q: String = parse_query(&body.query)?;
 
-	let external_request_made: bool = handler_cryptocurrency::refresh_query(&state, &q).await?;
+	let (_, result) = service::call(
+		&state,
+		service::cryptocurrency(&state.config),
+		Method::POST,
+		"/cryptocurrency/search",
+		&[],
+		Some(json!({ "query": q })),
+	).await?;
 
-	let cryptocurrencies: Vec<Cryptocurrency> = table_cryptocurrency::search(&state.db, &q, 25).await?;
-
-	Ok(Json(json!({ "external_request_made": external_request_made, "cryptocurrencies": cryptocurrencies })))
+	Ok(Json(result))
 }
 
 /// GET /api/cryptocurrency/:id
-async fn read(State(state): State<AppState>, PathParam(id): PathParam<String>) -> ApiResult<Json<Cryptocurrency>>
+async fn read(State(state): State<AppState>, PathParam(id): PathParam<String>) -> ApiResult<Json<Value>>
 {
-	table_cryptocurrency::select_by_id(&state.db, &parse_id(&id)?).await?.map(Json).ok_or_else(
-		|| ApiError::not_found("Cryptocurrency not found")
-	)
+	let (_, cryptocurrency) = service::call(
+		&state,
+		service::cryptocurrency(&state.config),
+		Method::GET,
+		&format!("/cryptocurrency/{}", parse_id(&id)?),
+		&[],
+		None,
+	).await?;
+
+	Ok(Json(cryptocurrency))
 }
 
 /// POST /api/cryptocurrency  { "id": "ethereum" }
@@ -101,15 +122,16 @@ async fn create(
 	State(state): State<AppState>,
 	_user: AuthUser,
 	JsonBody(body): JsonBody<CreateBody>,
-) -> ApiResult<(StatusCode, Json<Cryptocurrency>)>
+) -> ApiResult<(StatusCode, Json<Value>)>
 {
-	let id: String = parse_id(&body.id)?;
-
-	handler_cryptocurrency::create(&state, &id).await?;
-
-	let created: Cryptocurrency = table_cryptocurrency::select_by_id(&state.db, &id).await?.ok_or_else(
-		|| ApiError::Internal(format!("Created cryptocurrency {} could not be read back", id))
-	)?;
+	let (_, created) = service::call(
+		&state,
+		service::cryptocurrency(&state.config),
+		Method::POST,
+		"/cryptocurrency",
+		&[],
+		Some(json!({ "coingecko_id": parse_id(&body.id)? })),
+	).await?;
 
 	Ok((StatusCode::CREATED, Json(created)))
 }
@@ -121,11 +143,14 @@ async fn remove(
 	PathParam(id): PathParam<String>,
 ) -> ApiResult<StatusCode>
 {
-	let asset_id: i32 = table_asset::asset_id_by_coingecko_id(&state.db, &parse_id(&id)?).await?.ok_or_else(
-		|| ApiError::not_found("Cryptocurrency not found")
-	)?;
-
-	table_asset::delete(&state.db, asset_id).await?;
+	service::call(
+		&state,
+		service::cryptocurrency(&state.config),
+		Method::DELETE,
+		&format!("/cryptocurrency/{}", parse_id(&id)?),
+		&[],
+		None,
+	).await?;
 
 	Ok(StatusCode::NO_CONTENT)
 }
