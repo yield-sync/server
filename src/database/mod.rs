@@ -1,10 +1,1 @@
-pub mod table_asset;
-pub mod table_cryptocurrency;
-pub mod table_earnings;
-pub mod table_query_cryptocurrency;
-pub mod table_sector;
-pub mod table_stock;
 pub mod table_user;
-
-#[cfg(test)]
-mod db_tests;

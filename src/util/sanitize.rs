@@ -38,14 +38,6 @@ pub fn sanitize_coingecko_id(input: &str) -> Option<String>
 	Some(id)
 }
 
-/**
-* Escape LIKE wildcards so user input is matched literally
-*/
-pub fn escape_like(input: &str) -> String
-{
-	input.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")
-}
-
 
 /**
 * Trim + lowercase an email and do a structural check (local@domain.tld)
@@ -160,11 +152,5 @@ mod tests
 
 		assert_eq!(pin.len(), 6);
 		assert!(sanitize_pin(&pin).is_some());
-	}
-
-	#[test]
-	fn like_escape()
-	{
-		assert_eq!(escape_like("A_B%"), "A\\_B\\%");
 	}
 }

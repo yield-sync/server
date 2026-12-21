@@ -6,7 +6,7 @@ pub mod user;
 use std::path::Path;
 
 use axum::extract::State;
-use axum::http::Uri;
+use axum::http::{ Method, Uri };
 use axum::middleware::from_fn_with_state;
 use axum::response::IntoResponse;
 use axum::routing::get;
@@ -16,9 +16,9 @@ use serde_json::{ json, Value };
 use tower_http::cors::CorsLayer;
 use tower_http::services::{ ServeDir, ServeFile };
 
-use crate::database::table_sector;
 use crate::error::{ ApiError, ApiResult };
 use crate::rate_limit;
+use crate::service;
 use crate::state::AppState;
 use crate::log_info;
 
@@ -36,10 +36,12 @@ async fn status(State(state): State<AppState>) -> Json<Value>
 	)
 }
 
-/// GET /api/sector
-async fn sectors(State(state): State<AppState>) -> ApiResult<Json<Vec<String>>>
+/// GET /api/sector  (from service-asset)
+async fn sectors(State(state): State<AppState>) -> ApiResult<Json<Value>>
 {
-	Ok(Json(table_sector::select_all(&state.db).await?))
+	let (_, sectors) = service::call(&state, service::asset(&state.config), Method::GET, "/sector", &[], None).await?;
+
+	Ok(Json(sectors))
 }
 
 async fn api_not_found(uri: Uri) -> impl IntoResponse

@@ -34,7 +34,7 @@ Rate limits per IP: 500 requests / 15 minutes overall; 5 / 2 hours on the two em
 `GET /api` → `{ "name", "version", "timestamp", "user_creation_enabled" }`. `user_creation_enabled` mirrors
 `ENABLE_USER_CREATION`, so clients can hide sign-up when it is off.
 
-`GET /api/sector` → `["Basic Materials", "Cash", ...]`
+`GET /api/sector` → `["Basic Materials", "Cash", ...]` (from service-asset; 503 if it's down)
 
 ## User
 
@@ -100,7 +100,7 @@ All routes need a user token.
 | Method | Path | Response |
 |---|---|---|
 | GET | `/stock/search?q=AAP&limit=25` | `[{ asset_id, cik, name, sector, industry, symbol, exchange }]`. Prefix match on ticker, exact match first, one row per ticker |
-| GET | `/stock/:cik` | `{ stock, earnings }` |
+| GET | `/stock/:cik` | `{ stock, earnings }`. Search and lookups are served by service-security (503 if it's down) |
 | GET | `/stock/symbol/:symbol` | Same as above, by ticker |
 | GET | `/stock/:cik/candles?timeframe=1&limit=600` | `{ asset_id, timeframe, candles: [{ open, close, high, low, volume, start, end, unix_ms_start, unix_ms_end }] }`, oldest first. Timeframes: 1, 3, 5, 15, 60, 1440. Served by service-candle (503 if it or service-asset is down) |
 
@@ -143,7 +143,8 @@ only one side exists.
 | POST | `/cryptocurrency` `{ id }` | user | 201 `crypto` (by CoinGecko id) |
 | DELETE | `/cryptocurrency/:id` | admin | 204. Also removes positions holding it |
 
-`crypto`: `{ asset_id, id, symbol, name, sector, industry, updated_at }`, where `id` is the CoinGecko id.
+`crypto`: `{ asset_id, id, symbol, name, sector, industry, updated_at }`, where `id` is the CoinGecko id. Every
+cryptocurrency route is served by service-cryptocurrency (503 if it's down).
 
 ## Migrating from the TypeScript server
 

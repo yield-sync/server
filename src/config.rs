@@ -17,8 +17,6 @@ pub struct Config
 	pub secret_key: String,
 
 	pub api_brevo_key: Option<String>,
-	pub api_coingecko_url: String,
-	pub api_coingecko_key: Option<String>,
 
 	pub app_domain: String,
 
@@ -35,7 +33,7 @@ pub struct Config
 	/// Must match service-portfolio's APP__SERVICE_KEY
 	pub service_portfolio_key: Option<String>,
 
-	/// service-asset, asked for a stock's asset id (e.g. http://service-asset.railway.internal:8080)
+	/// service-asset, asked for a stock's asset id and the sectors (e.g. http://service-asset.railway.internal:8080)
 	pub service_asset_url: Option<String>,
 	/// Must match service-asset's APP__SERVICE_KEY
 	pub service_asset_key: Option<String>,
@@ -44,6 +42,16 @@ pub struct Config
 	pub service_candle_url: Option<String>,
 	/// Must match service-candle's APP__SERVICE_KEY
 	pub service_candle_key: Option<String>,
+
+	/// service-cryptocurrency, which handles /api/cryptocurrency (e.g. http://service-cryptocurrency.railway.internal)
+	pub service_cryptocurrency_url: Option<String>,
+	/// Must match service-cryptocurrency's APP__SERVICE_KEY
+	pub service_cryptocurrency_key: Option<String>,
+
+	/// service-security, asked for stocks, their earnings and stock search (e.g. http://service-security.railway.internal)
+	pub service_security_url: Option<String>,
+	/// Must match service-security's APP__SERVICE_KEY
+	pub service_security_key: Option<String>,
 }
 
 
@@ -145,7 +153,7 @@ impl Config
 		if service_asset_url.is_none() || service_asset_key.is_none()
 		{
 			crate::log_warn!(
-				"APP__SERVICE_ASSET__URL or APP__SERVICE_ASSET__KEY is not set; stock candles will answer 503"
+				"APP__SERVICE_ASSET__URL or APP__SERVICE_ASSET__KEY is not set; stock candles and sectors will answer 503"
 			);
 		}
 
@@ -153,6 +161,33 @@ impl Config
 		{
 			crate::log_warn!(
 				"APP__SERVICE_CANDLE__URL or APP__SERVICE_CANDLE__KEY is not set; stock candles will answer 503"
+			);
+		}
+
+		let service_cryptocurrency_url: Option<String> = var("APP__SERVICE_CRYPTOCURRENCY__URL").map(
+			|url| url.trim_end_matches('/').to_string()
+		);
+
+		let service_cryptocurrency_key: Option<String> = var("APP__SERVICE_CRYPTOCURRENCY__KEY");
+
+		if service_cryptocurrency_url.is_none() || service_cryptocurrency_key.is_none()
+		{
+			crate::log_warn!(
+				"APP__SERVICE_CRYPTOCURRENCY__URL or APP__SERVICE_CRYPTOCURRENCY__KEY is not set; {}",
+				"cryptocurrency routes will answer 503"
+			);
+		}
+
+		let service_security_url: Option<String> = var("APP__SERVICE_SECURITY__URL").map(
+			|url| url.trim_end_matches('/').to_string()
+		);
+
+		let service_security_key: Option<String> = var("APP__SERVICE_SECURITY__KEY");
+
+		if service_security_url.is_none() || service_security_key.is_none()
+		{
+			crate::log_warn!(
+				"APP__SERVICE_SECURITY__URL or APP__SERVICE_SECURITY__KEY is not set; stock routes will answer 503"
 			);
 		}
 
@@ -167,10 +202,6 @@ impl Config
 				secret_key,
 
 				api_brevo_key: var("API__BREVO__KEY"),
-				api_coingecko_url: var("API__COINGECKO__URL").unwrap_or_else(
-					|| "https://api.coingecko.com".to_string()
-				).trim_end_matches('/').to_string(),
-				api_coingecko_key: var("API__COINGECKO__KEY"),
 
 				app_domain: var("APP__DOMAIN").unwrap_or_else(|| "yieldsync.xyz".to_string()),
 
@@ -188,6 +219,12 @@ impl Config
 
 				service_candle_url,
 				service_candle_key,
+
+				service_cryptocurrency_url,
+				service_cryptocurrency_key,
+
+				service_security_url,
+				service_security_key,
 			}
 		)
 	}
