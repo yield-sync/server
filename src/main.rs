@@ -33,10 +33,9 @@ type AppResult<T> = Result<T, Box<dyn Error>>;
 
 /// Tables other services own that this server reads. Missing tables mean those services haven't run yet, or the URL
 /// points at the old yield_sync (v0) database.
-const REQUIRED_TABLES: [&str; 5] = [
+const REQUIRED_TABLES: [&str; 4] = [
 	"asset",
 	"cryptocurrency",
-	"position",
 	"security",
 	"security_exchange_ticker",
 ];
@@ -133,4 +132,51 @@ async fn main() -> AppResult<()>
 	pool.close().await;
 
 	Ok(())
+}
+
+
+#[cfg(test)]
+mod tests
+{
+	use std::path::PathBuf;
+
+	use super::REQUIRED_TABLES;
+
+
+	/// Server must never wait on a table its own code doesn't use
+	#[test]
+	fn required_tables_are_queried_by_server()
+	{
+		let mut source: String = String::new();
+		let mut directories: Vec<PathBuf> = vec![PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/src"))];
+
+		while let Some(directory) = directories.pop()
+		{
+			for entry in std::fs::read_dir(&directory).unwrap()
+			{
+				let path: PathBuf = entry.unwrap().path();
+				let name: String = path.file_name().unwrap().to_string_lossy().to_string();
+
+				if path.is_dir()
+				{
+					directories.push(path);
+				}
+				else if name.ends_with(".rs") && name != "main.rs" && !name.ends_with("_tests.rs")
+				{
+					source.push_str(&std::fs::read_to_string(&path).unwrap());
+				}
+			}
+		}
+
+		let words: Vec<&str> = source.split_whitespace().collect();
+
+		for table in REQUIRED_TABLES
+		{
+			let queried: bool = words.windows(2).any(
+				|pair| (pair[0] == "FROM" || pair[0] == "JOIN") && pair[1].trim_matches(['`', ',', ';', '"']) == table
+			);
+
+			assert!(queried, "server requires table `{}` but never queries it", table);
+		}
+	}
 }
