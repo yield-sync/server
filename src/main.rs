@@ -16,44 +16,17 @@ mod util;
 
 use std::error::Error;
 use std::net::{ Ipv6Addr, SocketAddr };
-use std::str::FromStr;
-use std::time::Duration;
 
 use dotenvy::dotenv;
-use sqlx::mysql::{ MySqlConnectOptions, MySqlPoolOptions };
-use sqlx::MySqlPool;
 use tokio::net::TcpListener;
 use tokio::signal::unix::{ signal, SignalKind };
 
 use crate::config::Config;
+use crate::database::database_connection::DatabaseConnection;
 use crate::state::AppState;
 
 type AppResult<T> = Result<T, Box<dyn Error>>;
 
-
-async fn connect(config: &Config) -> AppResult<MySqlPool>
-{
-	// Session time zone UTC: DATETIME values are read and written as UTC, and FROM_UNIXTIME() is UTC
-	let options: MySqlConnectOptions = MySqlConnectOptions::from_str(&config.database_url)?.timezone(
-		Some("+00:00".to_string())
-	);
-
-	log_info!("Connecting to {}", config.database_url_redacted());
-
-	database_schema::create_database(&options).await?;
-
-	let pool: MySqlPool = MySqlPoolOptions::new().max_connections(10).acquire_timeout(
-		Duration::from_secs(10)
-	).connect_with(
-		options
-	).await?;
-
-	database_schema::prepare(&pool).await?;
-
-	log_info!("🟢 Connected to MySQL");
-
-	Ok(pool)
-}
 
 async fn shutdown_signal()
 {
@@ -85,9 +58,9 @@ async fn main() -> AppResult<()>
 
 	let config: Config = Config::from_env()?;
 
-	let pool: MySqlPool = connect(&config).await?;
+	let db_connection: DatabaseConnection = DatabaseConnection::new(&config).await?;
 
-	let state: AppState = AppState::new(pool.clone(), config)?;
+	let state: AppState = AppState::new(db_connection.pool().clone(), config)?;
 
 	// `::` is dual-stack on Linux: Railway's private network (*.railway.internal) can be IPv6-only, while public traffic
 	// arrives over IPv4
@@ -104,7 +77,7 @@ async fn main() -> AppResult<()>
 		shutdown_signal()
 	).await?;
 
-	pool.close().await;
+	db_connection.pool().close().await;
 
 	Ok(())
 }
