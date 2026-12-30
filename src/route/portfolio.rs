@@ -12,7 +12,7 @@ use crate::{ log_error, log_warn };
 
 
 /**
-* service-portfolio handles every portfolio route. server checks the user's login, then passes the request on unchanged
+* service-portfolio handles every portfolio and watchlist route. server checks the user's login, then passes the request on unchanged
 * with the service key and the user's id, and returns service-portfolio's response as it is.
 */
 pub fn router() -> Router<AppState>
@@ -21,7 +21,7 @@ pub fn router() -> Router<AppState>
 }
 
 
-/// /api/portfolio/... -> service-portfolio /portfolio/...
+/// /api/portfolio/... and /api/watchlist/... -> the same path on service-portfolio, without /api
 async fn forward(
 	State(state): State<AppState>,
 	AuthUser(user): AuthUser,

@@ -65,6 +65,9 @@ pub fn router(state: AppState) -> Router
 		"/portfolio",
 		portfolio::router()
 	).nest(
+		"/watchlist",
+		portfolio::router()
+	).nest(
 		"/stock",
 		stock::router()
 	).nest(
