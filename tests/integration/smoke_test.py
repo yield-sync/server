@@ -161,6 +161,21 @@ check("crypto search", [x["id"] for x in call("GET", "/cryptocurrency/search?q=e
 expect("crypto create existing", "POST", "/cryptocurrency", 409, {"id": "ethereum"}, token=admin)
 expect("crypto create needs auth", "POST", "/cryptocurrency", 401, {"id": "bitcoin"})
 
+# ---------- watchlists ----------
+expect("watchlists need auth", "GET", "/watchlist", 401)
+watchlist = expect("create watchlist", "POST", "/watchlist", 201, {"name": "  Tech  "}, token=admin)
+check("watchlist name trimmed", watchlist["name"] == "Tech", watchlist)
+wid = watchlist["id"]
+expect("watch by cik", "POST", f"/watchlist/{wid}/asset", 201, {"cik": "0000320193"}, token=admin)
+watched = expect("watch by coingecko id", "POST", f"/watchlist/{wid}/asset", 201, {"coingecko_id": "ethereum"}, token=admin)
+expect("watch twice", "POST", f"/watchlist/{wid}/asset", 409, {"coingecko_id": "ethereum"}, token=admin)
+detail = expect("read watchlist", "GET", f"/watchlist/{wid}", 200, token=admin)
+check("watchlist has both assets", len(detail["assets"]) == 2, detail)
+expect("rename watchlist", "PUT", f"/watchlist/{wid}", 200, {"name": "Chips"}, token=admin)
+expect("other user's watchlist is 404", "GET", f"/watchlist/{wid}", 404, token=user)
+expect("unwatch", "DELETE", f"/watchlist/{wid}/asset/{watched['asset_id']}", 204, token=admin)
+expect("delete watchlist", "DELETE", f"/watchlist/{wid}", 204, token=admin)
+
 # ---------- portfolios ----------
 expect("list portfolios", "GET", "/portfolio", 200, token=admin)
 created = expect("create portfolio", "POST", "/portfolio", 201, {"name": "  Growth  "}, token=admin)

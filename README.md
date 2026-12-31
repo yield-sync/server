@@ -14,7 +14,7 @@ tables, listed here. It can read the others, but never changes them.
 | service-asset | `asset`, `sector`, `industry` |
 | service-security | `security`, `security_profile`, `security_exchange_ticker`, `security_estimated_earnings_and_revenue`, `filing`, the `filing_*` tables, `sec_filing_info`, `sec_submission_file_hash`, and the `v_asset_security`, `v_security_*` and `v_stock` views |
 | service-cryptocurrency | `cryptocurrency`, `cryptocurrency_platform`, `query_cryptocurrency` |
-| service-portfolio | `portfolio`, `portfolio_allocation_sector`, `position`, its triggers and the `v_position_detail` view |
+| service-portfolio | `portfolio`, `portfolio_allocation_sector`, `position` and its triggers, `watchlist`, `watchlist_asset` |
 | service-candle | `asset_candle` and the `v_candle_*` views |
 
 The code that actually creates each service's tables is its migrations file.
@@ -38,7 +38,7 @@ The code that actually creates each service's tables is its migrations file.
   asset id, then service-candle (`GET /candles/:asset_id`) for its candles, and returns service-candle's answer. It
   never reads `asset_candle`. If either service is down or not configured (`APP__SERVICE_ASSET__URL`/`__KEY`,
   `APP__SERVICE_CANDLE__URL`/`__KEY`), the route answers 503.
-- **service-portfolio** handles every `/api/portfolio/...` route. The server checks the user's login, then forwards
+- **service-portfolio** handles every `/api/portfolio/...` and `/api/watchlist/...` route. The server checks the user's login, then forwards
   the request there unchanged and returns its answer. If service-portfolio is down or not configured
   (`APP__SERVICE_PORTFOLIO__URL`, `APP__SERVICE_PORTFOLIO__KEY`), those routes answer 503.
 

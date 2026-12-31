@@ -5,7 +5,7 @@ them on start; change them only by adding a new numbered migration in `src/datab
 `server_schema_migration`), never by editing a deployed one. It never reads or writes another service's tables: it
 asks the owning service over HTTP (`src/service.rs`), and a test (`sql_only_touches_servers_own_tables` in
 `src/main.rs`) fails if its SQL touches any other table. It has no portfolio code: `src/route/portfolio.rs` only
-forwards those requests to service-portfolio.
+forwards those requests (and `/api/watchlist`) to service-portfolio.
 
 # Yield Sync services
 
@@ -18,7 +18,7 @@ tables. It may read another service's tables, but never changes them: it asks th
 | service-asset | `asset`, `sector`, `industry` |
 | service-security | `security`, `security_profile`, `security_exchange_ticker`, `security_estimated_earnings_and_revenue`, `filing`, the `filing_*` tables, `sec_filing_info`, `sec_submission_file_hash`, the `v_asset_security` / `v_security_*` / `v_stock` views |
 | service-cryptocurrency | `cryptocurrency`, `cryptocurrency_platform`, `query_cryptocurrency` |
-| service-portfolio | `portfolio`, `portfolio_allocation_sector`, `position`, its triggers, `v_position_detail` |
+| service-portfolio | `portfolio`, `portfolio_allocation_sector`, `position`, its triggers, `watchlist`, `watchlist_asset` |
 | service-candle | `asset_candle`, the `v_candle_*` views |
 
 ## How the services talk
@@ -31,7 +31,7 @@ tables. It may read another service's tables, but never changes them: it asks th
 - Calls to service-asset send `Authorization: Bearer <key>`, matching service-asset's `APP__SERVICE_KEY`.
 - server → service-portfolio: server checks the user's login, then forwards every `/api/portfolio/...` request to
   service-portfolio `/portfolio/...` unchanged, with `Authorization: Bearer <key>` (service-portfolio's
-  `APP__SERVICE_KEY`) and `X-User-Id`.
+  `APP__SERVICE_KEY`) and `X-User-Id`. `/api/watchlist/...` is forwarded the same way.
 - server → service-asset `GET /asset/security/:cik` for a stock's asset id, then service-candle
   `GET /candles/:asset_id` for its candles (`src/route/stock.rs`). It never reads `asset_candle`.
 - server → service-cryptocurrency for every `/api/cryptocurrency` route, service-security (`GET /security/{cik}`,
