@@ -44,6 +44,14 @@ async fn sectors(State(state): State<AppState>) -> ApiResult<Json<Value>>
 	Ok(Json(sectors))
 }
 
+/// GET /api/industry  (from service-asset)
+async fn industries(State(state): State<AppState>) -> ApiResult<Json<Value>>
+{
+	let (_, industries) = service::call(&state, service::asset(&state.config), Method::GET, "/industry", &[], None).await?;
+
+	Ok(Json(industries))
+}
+
 async fn api_not_found(uri: Uri) -> impl IntoResponse
 {
 	ApiError::not_found(format!("Route not found: {}", uri.path()))
@@ -58,6 +66,9 @@ pub fn router(state: AppState) -> Router
 	).route(
 		"/sector",
 		get(sectors)
+	).route(
+		"/industry",
+		get(industries)
 	).nest(
 		"/user",
 		user::router(state.clone())
