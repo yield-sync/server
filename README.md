@@ -32,6 +32,7 @@ The code that actually creates each service's tables is its migrations file.
   (`GET /security/:cik`, `/security/ticker/:ticker`, `/security/search`), and the server returns its answer.
 - **Cryptocurrencies** (`/api/cryptocurrency/...`): service-cryptocurrency handles them, CoinGecko lookups included.
 - **Sectors** (`/api/sector`): service-asset answers (`GET /sector`).
+- **Industries** (`/api/industry`): service-asset answers (`GET /industry`).
 - If a service is down or not configured (`APP__SERVICE_<NAME>__URL` / `__KEY`), its routes answer 503. Its 400, 404
   and 409 answers pass through with its message.
 - **Candles** (`/api/stock/:cik/candles`): the server asks service-asset (`GET /asset/security/:cik`) for the stock's
