@@ -18,7 +18,8 @@ tables. It may read another service's tables, but never changes them: it asks th
 | service-asset | `asset`, `sector`, `industry` |
 | service-security | `security`, `security_profile`, `security_exchange_ticker`, `security_estimated_earnings_and_revenue`, `filing`, the `filing_*` tables, `sec_filing_info`, `sec_submission_file_hash`, the `v_asset_security` / `v_security_*` / `v_stock` views |
 | service-cryptocurrency | `cryptocurrency`, `cryptocurrency_platform`, `query_cryptocurrency` |
-| service-portfolio | `portfolio`, `portfolio_allocation_sector`, `position`, its triggers, `watchlist`, `watchlist_asset` |
+| service-portfolio | `portfolio`, `portfolio_allocation_sector`, `position`, its triggers |
+| service-watchlist | `watchlist`, `watchlist_asset` |
 | service-candle | `asset_candle`, the `v_candle_*` views |
 
 ## How the services talk
@@ -31,7 +32,8 @@ tables. It may read another service's tables, but never changes them: it asks th
 - Calls to service-asset send `Authorization: Bearer <key>`, matching service-asset's `APP__SERVICE_KEY`.
 - server → service-portfolio: server checks the user's login, then forwards every `/api/portfolio/...` request to
   service-portfolio `/portfolio/...` unchanged, with `Authorization: Bearer <key>` (service-portfolio's
-  `APP__SERVICE_KEY`) and `X-User-Id`. `/api/watchlist/...` is forwarded the same way.
+  `APP__SERVICE_KEY`) and `X-User-Id`. `/api/watchlist/...` is forwarded the same way to service-watchlist (to
+  service-portfolio until `APP__SERVICE_WATCHLIST__URL` / `__KEY` are set).
 - server → service-asset `GET /asset/security/:cik` for a stock's asset id, then service-candle
   `GET /candles/:asset_id` for its candles (`src/route/stock.rs`). It never reads `asset_candle`.
 - server → service-cryptocurrency for every `/api/cryptocurrency` route, service-security (`GET /security/{cik}`,

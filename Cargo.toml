@@ -27,3 +27,6 @@ tower-http = { version = "0.5", features = ["cors", "fs"] }
 
 [profile.release]
 strip = true
+
+[dev-dependencies]
+tower = { version = "0.4", features = ["util"] }
