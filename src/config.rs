@@ -33,6 +33,11 @@ pub struct Config
 	/// Must match service-portfolio's APP__SERVICE_KEY
 	pub service_portfolio_key: Option<String>,
 
+	/// service-watchlist, which handles every /api/watchlist route. Until both are set, service-portfolio still does
+	pub service_watchlist_url: Option<String>,
+	/// Must match service-watchlist's APP__SERVICE_KEY
+	pub service_watchlist_key: Option<String>,
+
 	/// service-asset, asked for a stock's asset id and the sectors (e.g. http://service-asset.railway.internal:8080)
 	pub service_asset_url: Option<String>,
 	/// Must match service-asset's APP__SERVICE_KEY
@@ -138,6 +143,12 @@ impl Config
 			);
 		}
 
+		let service_watchlist_url: Option<String> = var("APP__SERVICE_WATCHLIST__URL").map(
+			|url| url.trim_end_matches('/').to_string()
+		);
+
+		let service_watchlist_key: Option<String> = var("APP__SERVICE_WATCHLIST__KEY");
+
 		let service_asset_url: Option<String> = var("APP__SERVICE_ASSET__URL").map(
 			|url| url.trim_end_matches('/').to_string()
 		);
@@ -213,6 +224,9 @@ impl Config
 
 				service_portfolio_url,
 				service_portfolio_key,
+
+				service_watchlist_url,
+				service_watchlist_key,
 
 				service_asset_url,
 				service_asset_key,
