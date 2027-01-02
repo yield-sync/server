@@ -7,6 +7,7 @@ use serde_json::{ json, Value };
 
 use crate::auth::{ AdminUser, AuthUser };
 use crate::error::{ ApiError, ApiResult, JsonBody, PathParam, QueryParam };
+use crate::route::candle::{ self, CandleQuery };
 use crate::service;
 use crate::state::AppState;
 use crate::util::sanitize::{ sanitize_coingecko_id, sanitize_query };
@@ -41,6 +42,9 @@ pub fn router() -> Router<AppState>
 	Router::new().route("/", axum::routing::post(create)).route("/search", get(search).post(search_external)).route(
 		"/:id",
 		get(read).delete(remove)
+	).route(
+		"/:id/candles",
+		get(candles)
 	)
 }
 
@@ -153,4 +157,17 @@ async fn remove(
 	).await?;
 
 	Ok(StatusCode::NO_CONTENT)
+}
+
+/// GET /api/cryptocurrency/:id/candles?timeframe=5&limit=600
+async fn candles(
+	State(state): State<AppState>,
+	_user: AuthUser,
+	PathParam(id): PathParam<String>,
+	QueryParam(query): QueryParam<CandleQuery>,
+) -> ApiResult<Json<Value>>
+{
+	let asset_path: String = format!("/asset/cryptocurrency/{}", parse_id(&id)?);
+
+	candle::read(&state, &asset_path, "Cryptocurrency not found", query).await
 }

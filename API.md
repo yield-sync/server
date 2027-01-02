@@ -140,6 +140,7 @@ only one side exists.
 | GET | `/cryptocurrency/search?q=eth&limit=25` | — | `[crypto]` from the database |
 | POST | `/cryptocurrency/search` `{ query }` | user | `{ external_request_made, cryptocurrencies }`. Pulls CoinGecko results in first, at most weekly per query |
 | GET | `/cryptocurrency/:id` | — | `crypto` |
+| GET | `/cryptocurrency/:id/candles?timeframe=1&limit=600` | user | Same shape as stock candles. Crypto volume can be fractional |
 | POST | `/cryptocurrency` `{ id }` | user | 201 `crypto` (by CoinGecko id) |
 | DELETE | `/cryptocurrency/:id` | admin | 204. Also removes positions holding it |
 
