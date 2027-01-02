@@ -39,6 +39,7 @@ The code that actually creates each service's tables is its migrations file.
   asset id, then service-candle (`GET /candles/:asset_id`) for its candles, and returns service-candle's answer. It
   never reads `asset_candle`. If either service is down or not configured (`APP__SERVICE_ASSET__URL`/`__KEY`,
   `APP__SERVICE_CANDLE__URL`/`__KEY`), the route answers 503.
+- **Cryptocurrency candles** (`/api/cryptocurrency/:id/candles`): the same, with `GET /asset/cryptocurrency/:id`.
 - **service-portfolio** handles every `/api/portfolio/...` route and **service-watchlist** every `/api/watchlist/...`
   route (`APP__SERVICE_WATCHLIST__URL` / `__KEY`; until both are set, watchlists still go to service-portfolio). The
   server checks the user's login, then forwards the request there unchanged and returns its answer. If service-portfolio is down or not configured

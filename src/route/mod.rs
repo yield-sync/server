@@ -1,3 +1,4 @@
+pub mod candle;
 pub mod cryptocurrency;
 pub mod portfolio;
 pub mod stock;
